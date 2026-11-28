@@ -6,6 +6,42 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.42.3 patch (2026-11-28) — tuning-effective-display
+
+The v1.42.2 completeness-audit follow-ups: one display fix, one test
+isolation fix, two stale-doc fixes.
+
+- **[fix] tuning list/get/status effective value**: threshold keys
+  registered `Fallback:false, Seed:false` displayed `value:"0"` on any
+  database without a meta row for them (rrf_k, echo_*, decay_rate and the
+  rest of that registration class). Every runtime consumer already guards
+  the zero (SetRRFK, SetEchoThresholds, loadDecayRate, diagThresholds,
+  gap/kreads re-fallbacks), so the effective value is the default — only
+  the display lied, and `tuning status` derived a bogus drift from it
+  (-60 for rrf_k). The three views now render the default when no
+  override row exists; an override row still wins.
+- **[docs] BREW.md rewritten to operating state**: the header still
+  claimed "검토 문서 — tap 개설 없음" and §2/§3/§5 carried the pre-opening
+  proposal (homebrew-flint, binary-archive formula). Replaced with the
+  live shape: synuns/homebrew-tap source-build formula with a manual
+  per-release sha256 update step — the previously implied CI automation
+  does not exist (.goreleaser.yml has no brews block, no workflow
+  mentions brew), so the update is an explicit release-loop task
+  (1.42.1·1.42.2 precedent). README install path 4.
+- **[fix] as-of real-prefix test isolation**: TestParseAsOfSpecRealPrefix
+  derived a minimum-length hash prefix and required it to be unique — on
+  a long-lived engine database the accumulated dolt_log makes short
+  prefixes collide ("matches 3 commits (ambiguous)"), a deterministic
+  failure that never shows on fresh CI engines. The test now walks
+  longer prefixes on ambiguity and only fails on non-ambiguity errors;
+  production ambiguity behavior (fail fast, "use more characters") is
+  unchanged.
+- **[docs] verify-flint write-pipeline map**: the claim gate (v1.36) is
+  now documented — unclaimed knowledge lands pending regardless of
+  confidence, a write-time `claim` gates the verdict only
+  (`dropped keys: claim` warning), and `approve --claim` records it;
+  drives and gotchas updated.
+
 ### v1.42.2 patch (2026-11-28) — asof-zero-retry-patch
 
 The v1.42.1 audit follow-ups: one doc sentence, one flake root-cause fix.

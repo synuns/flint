@@ -646,3 +646,106 @@ func toFloat(v any) (float64, bool) {
 	}
 	return 0, false
 }
+
+func tuningFindRow(t *testing.T, out []byte, key string) map[string]any {
+	t.Helper()
+	var got map[string]any
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatalf("출력 JSON 아님: %q (%v)", out, err)
+	}
+	rows, ok := got["keys"].([]any)
+	if !ok {
+		t.Fatalf("keys 배열 없음: %s", out)
+	}
+	for _, r := range rows {
+		if row, ok := r.(map[string]any); ok && row["key"] == key {
+			return row
+		}
+	}
+	t.Fatalf("키 행 %s 없음: %s", key, out)
+	return nil
+}
+
+func TestTuningListFreshDBEffectiveValue(t *testing.T) {
+	withQuoteJSON(t)
+	ctx := context.Background()
+	st := newWhatIfFake(map[string]string{}, &shadowDist{})
+	var out bytes.Buffer
+	if code := RunTuning(ctx, st, []string{"list"}, nil, &out); code != 0 {
+		t.Fatalf("list exit=%d, want 0: %s", code, out.String())
+	}
+	for key, want := range map[string]string{"rrf_k": "60", "echo_min_score": "0.3", "decay_rate": "1", "conf_floor": "0.8"} {
+		row := tuningFindRow(t, out.Bytes(), key)
+		if row["value"] != want {
+			t.Fatalf("%s value=%v, want %s (미시드 DB 실효값)", key, row["value"], want)
+		}
+		if row["override"] != false {
+			t.Fatalf("%s override=%v, want false", key, row["override"])
+		}
+	}
+}
+
+func TestTuningListOverrideWins(t *testing.T) {
+	withQuoteJSON(t)
+	ctx := context.Background()
+	st := newWhatIfFake(map[string]string{"rrf_k": "80"}, &shadowDist{})
+	var out bytes.Buffer
+	if code := RunTuning(ctx, st, []string{"list"}, nil, &out); code != 0 {
+		t.Fatalf("list exit=%d, want 0: %s", code, out.String())
+	}
+	row := tuningFindRow(t, out.Bytes(), "rrf_k")
+	if row["value"] != "80" || row["override"] != true {
+		t.Fatalf("rrf_k=%v, want value 80·override true", row)
+	}
+	if row := tuningFindRow(t, out.Bytes(), "echo_min_score"); row["value"] != "0.3" {
+		t.Fatalf("echo_min_score value=%v, want 0.3", row["value"])
+	}
+}
+
+func TestTuningGetFreshDBEffectiveValue(t *testing.T) {
+	withQuoteJSON(t)
+	ctx := context.Background()
+	st := newWhatIfFake(map[string]string{}, &shadowDist{})
+	var out bytes.Buffer
+	if code := RunTuning(ctx, st, []string{"get", "rrf_k"}, nil, &out); code != 0 {
+		t.Fatalf("get exit=%d, want 0: %s", code, out.String())
+	}
+	var got map[string]any
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("get 출력 JSON 아님: %q (%v)", out.String(), err)
+	}
+	if got["value"] != "60" || got["override"] != false {
+		t.Fatalf("get rrf_k=%v, want value 60·override false (%s)", got, out.String())
+	}
+}
+
+func TestTuningStatusFreshDBDriftZero(t *testing.T) {
+	withQuoteJSON(t)
+	ctx := context.Background()
+	st := newWhatIfFake(map[string]string{}, &shadowDist{})
+	var out bytes.Buffer
+	if code := RunTuning(ctx, st, []string{"status"}, nil, &out); code != 0 {
+		t.Fatalf("status exit=%d, want 0: %s", code, out.String())
+	}
+	row := tuningFindRow(t, out.Bytes(), "rrf_k")
+	if row["value"] != "60" {
+		t.Fatalf("status rrf_k value=%v, want 60", row["value"])
+	}
+	if d, ok := row["drift"].(float64); ok && d != 0 {
+		t.Fatalf("status rrf_k drift=%v, want 0", d)
+	}
+}
+
+func TestTuningListEmptyMetaRowIsNoOverride(t *testing.T) {
+	withQuoteJSON(t)
+	ctx := context.Background()
+	st := newWhatIfFake(map[string]string{"rrf_k": ""}, &shadowDist{})
+	var out bytes.Buffer
+	if code := RunTuning(ctx, st, []string{"list"}, nil, &out); code != 0 {
+		t.Fatalf("list exit=%d, want 0: %s", code, out.String())
+	}
+	row := tuningFindRow(t, out.Bytes(), "rrf_k")
+	if row["value"] != "60" || row["override"] != false {
+		t.Fatalf("rrf_k=%v, want value 60·override false (빈 meta 행=미설정)", row)
+	}
+}

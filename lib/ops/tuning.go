@@ -273,6 +273,13 @@ func TuningCurrent(ctx context.Context, st wire.Store) (store.Thresholds, map[st
 	return th, raw, nil
 }
 
+func tuningEffectiveValue(info TuningKeyInfo, th store.Thresholds, overridden bool) string {
+	if overridden {
+		return info.Get(th)
+	}
+	return info.Default
+}
+
 func TuningList(ctx context.Context, st wire.Store, stdout io.Writer) int {
 	th, raw, err := TuningCurrent(ctx, st)
 	if err != nil {
@@ -290,9 +297,8 @@ func TuningList(ctx context.Context, st wire.Store, stdout io.Writer) int {
 	out := make([]row, 0, 22)
 	for _, k := range tuningKeyList() {
 		info := km[k]
-		value := info.Get(th)
-		_, overridden := raw[k]
-		out = append(out, row{Key: k, Value: value, Default: info.Default, Consumer: info.Consumer, Override: overridden})
+		overridden := raw[k] != ""
+		out = append(out, row{Key: k, Value: tuningEffectiveValue(info, th, overridden), Default: info.Default, Consumer: info.Consumer, Override: overridden})
 	}
 
 	for _, mk := range TuningMetaKeys() {
@@ -341,9 +347,9 @@ func tuningGet(ctx context.Context, st wire.Store, key string, stdout io.Writer)
 		fmt.Fprintln(stdout, wire.ErrLine(err))
 		return store.MapExit(err)
 	}
-	_, overridden := raw[key]
+	overridden := raw[key] != ""
 	b, _ := json.Marshal(map[string]any{
-		"key": key, "value": info.Get(th), "default": info.Default, "override": overridden,
+		"key": key, "value": tuningEffectiveValue(info, th, overridden), "default": info.Default, "override": overridden,
 	})
 	fmt.Fprintln(stdout, string(b))
 	return 0
@@ -623,7 +629,7 @@ func TuningStatus(ctx context.Context, st wire.Store, stdout io.Writer) int {
 	for _, k := range tuningKeyList() {
 		info := km[k]
 		row := tuningStatusRow{
-			Key: k, Value: info.Get(th), Default: info.Default,
+			Key: k, Value: tuningEffectiveValue(info, th, raw[k] != ""), Default: info.Default,
 			Consumer: info.Consumer, Override: raw[k] != "",
 		}
 		row.Auto = wire.ThresholdAutoGrade(k)

@@ -331,22 +331,22 @@ func TestParseAsOfSpecRealPrefix(t *testing.T) {
 		t.Fatalf("커밋 해시가 너무 짧음: %q", full)
 	}
 
-	pre := ""
-	for i := 0; i+asofMinPrefix <= len(full); i++ {
-		w := full[i : i+asofMinPrefix]
-		if _, err := ParseRelative(w); err != nil {
-			pre = w
-			break
+	var got string
+	for n := asofMinPrefix; n <= len(full); n++ {
+		w := full[:n]
+		if _, rerr := ParseRelative(w); rerr == nil {
+			continue
+		}
+		got, err = ParseAsOfSpec(ctx, real, w)
+		if err == nil {
+			if got != full {
+				t.Fatalf("접두어 정규화=%q, want 전체 해시 %q", got, full)
+			}
+			return
+		}
+		if !strings.Contains(err.Error(), "ambiguous") {
+			t.Fatalf("ParseAsOfSpec(%q) err=%v (base32 해시 완화 확인)", w, err)
 		}
 	}
-	if pre == "" {
-		t.Fatalf("상대 문법과 충돌하지 않는 접두어 창을 못 찾음: %q", full)
-	}
-	got, err := ParseAsOfSpec(ctx, real, pre)
-	if err != nil {
-		t.Fatalf("ParseAsOfSpec(%q) err=%v (base32 해시 완화 확인)", pre, err)
-	}
-	if got != full {
-		t.Fatalf("접두어 정규화=%q, want 전체 해시 %q", got, full)
-	}
+	t.Fatalf("유일 접두어 없음(누적 이력으로 전체 해시까지 모호): %q err=%v", full, err)
 }
