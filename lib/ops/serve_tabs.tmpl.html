@@ -1,0 +1,174 @@
+{{define "tabs_area"}}
+<div class="tabs" id="flint-tabs">
+<style>
+#flint-tabs>input{position:absolute;opacity:0;pointer-events:none}
+#flint-tabs>.tab-panel{display:none}
+#flint-tabs>input:nth-of-type(1):checked~.tab-panel:nth-of-type(1){display:block}
+#flint-tabs>input:nth-of-type(2):checked~.tab-panel:nth-of-type(2){display:block}
+#flint-tabs>input:nth-of-type(3):checked~.tab-panel:nth-of-type(3){display:block}
+#flint-tabs>input:nth-of-type(4):checked~.tab-panel:nth-of-type(4){display:block}
+#flint-tabs>input:nth-of-type(5):checked~.tab-panel:nth-of-type(5){display:block}
+#flint-tabs>.tab-bar{display:flex;gap:4px;flex-wrap:wrap}
+#flint-tabs>.tab-bar label{cursor:pointer;padding:6px 14px;border-radius:999px;font-size:13px;color:var(--ink-2)}
+#flint-tabs>input#flint-tab-health:checked~.tab-bar label[for=flint-tab-health],
+#flint-tabs>input#flint-tab-pending:checked~.tab-bar label[for=flint-tab-pending],
+#flint-tabs>input#flint-tab-maintain:checked~.tab-bar label[for=flint-tab-maintain],
+#flint-tabs>input#flint-tab-tuning:checked~.tab-bar label[for=flint-tab-tuning],
+#flint-tabs>input#flint-tab-ops:checked~.tab-bar label[for=flint-tab-ops]{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+</style>
+<input type="radio" name="flint-tab" id="flint-tab-health" checked>
+<input type="radio" name="flint-tab" id="flint-tab-pending">
+<input type="radio" name="flint-tab" id="flint-tab-maintain">
+<input type="radio" name="flint-tab" id="flint-tab-tuning">
+<input type="radio" name="flint-tab" id="flint-tab-ops">
+<nav class="tab-bar">
+  <label for="flint-tab-health"><span data-i18n="tab.health">건강 신호</span>{{if .Tabs.Health.AlertCount}} <span class="badge badge--warn">{{.Tabs.Health.AlertCount}}</span>{{end}}</label>
+  <label for="flint-tab-pending"><span data-i18n="tab.pending">승인 대기</span>{{if .Tabs.Pending.Items}} <span class="badge">{{len .Tabs.Pending.Items}}</span>{{end}}</label>
+  <label for="flint-tab-maintain"><span data-i18n="tab.maintenance">유지보수</span>{{if .Tabs.Maintain.Suspects}} <span class="badge">{{len .Tabs.Maintain.Suspects}}</span>{{end}}</label>
+  <label for="flint-tab-tuning" data-i18n="tab.tuning">튜닝·자동조정</label>
+  <label for="flint-tab-ops"><span data-i18n="tab.ops">운영 상태</span>{{if .Tabs.Ops.CountsWarn}} <span class="badge badge--warn">{{.Tabs.Ops.CountsWarn}}</span>{{end}}{{if .Tabs.Ops.CountsFail}} <span class="badge badge--alert">{{.Tabs.Ops.CountsFail}}</span>{{end}}</label>
+</nav>
+
+<section class="tab-panel" id="flint-tab-health-panel">
+  {{if .Tabs.Health.AllNormal}}
+  <div class="health-banner health-banner--ok"><span class="dot dot--ok"></span><span data-i18n="tab.health.all_clear">이상 신호 없음</span></div>
+  {{else}}
+  <div class="health-banner health-banner--warn"><span class="dot dot--warn"></span><span class="num">{{.Tabs.Health.AlertCount}}</span><span data-i18n="tab.health.alerts">개 신호 주의</span></div>
+  {{end}}
+  <div class="signal-grid">
+    {{range .Tabs.Health.Signals}}
+    <div class="signal-card">
+      <div class="signal-head">
+        <span class="mono signal-key">{{.Key}}</span>
+        {{if .Present}}<span class="badge badge--warn" data-i18n="tab.health.warn">주의</span>
+        {{else}}<span class="badge badge--ok" data-i18n="tab.health.ok">정상</span>{{end}}
+      </div>
+      {{if .Present}}<p class="signal-detail label">{{.Value}} → {{.Action}}</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<section class="tab-panel" id="flint-tab-pending-panel">
+  {{if not .Tabs.Pending.Available}}
+  <p class="label" data-i18n="tab.pending.unavailable">승인 대기 정보를 가져올 수 없음</p>
+  {{else if not .Tabs.Pending.Items}}
+  <p class="label" data-i18n="tab.pending.empty">승인 대기 없음</p>
+  {{else}}
+  <div class="pending-grid">
+    {{range .Tabs.Pending.Items}}
+    <div class="pending-card card">
+      <div class="pending-head">
+        <span class="mono">#{{.ID}}</span>
+        <span class="pending-topic">{{.Topic}}</span>
+        {{if eq .Verdict "expire"}}<span class="badge badge--alert" data-i18n="tab.pending.verdict.expire">만료</span>
+        {{else if .ExpiringSoon}}<span class="badge badge--warn" data-i18n="tab.pending.expiring_soon">만료 임박</span>
+        {{else if eq .Verdict "promote"}}<span class="badge badge--ok" data-i18n="tab.pending.verdict.promote">승급 후보</span>
+        {{else if eq .Verdict "merge"}}<span class="badge badge--warn" data-i18n="tab.pending.verdict.merge">병합 후보</span>
+        {{else}}<span class="badge" data-i18n="tab.pending.verdict.hold">보류</span>{{end}}
+      </div>
+      <div class="label"><span data-i18n="tab.pending.age">대기일</span> +{{.AgeDays}}d · {{.Origin}}</div>
+      {{if .Why}}<p class="label">{{.Why}}</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+</section>
+
+<section class="tab-panel" id="flint-tab-maintain-panel">
+  <div class="maintain-head">
+    <div class="maintain-chips">
+      {{if .Tabs.Maintain.CountConflict}}<span class="chip"><span data-i18n="tab.maintenance.kind.conflict">모순</span> {{.Tabs.Maintain.CountConflict}}</span>{{end}}
+      {{if .Tabs.Maintain.CountDup}}<span class="chip"><span data-i18n="tab.maintenance.kind.dup">중복</span> {{.Tabs.Maintain.CountDup}}</span>{{end}}
+      {{if .Tabs.Maintain.CountStale}}<span class="chip"><span data-i18n="tab.maintenance.kind.stale">미접촉</span> {{.Tabs.Maintain.CountStale}}</span>{{end}}
+    </div>
+    <a class="btn" href="/graph" data-i18n="tab.maintenance.view_graph">그래프로 보기 →</a>
+  </div>
+  {{if not .Tabs.Maintain.Suspects}}
+  <p class="label" data-i18n="tab.maintenance.empty">용의 항목 없음</p>
+  {{else}}
+  <div class="suspect-list">
+    {{range .Tabs.Maintain.Suspects}}
+    <div class="suspect-card card">
+      {{if eq .Kind "conflict"}}<span class="badge badge--alert" data-i18n="tab.maintenance.kind.conflict">모순</span>
+      {{else if eq .Kind "dup"}}<span class="badge badge--warn" data-i18n="tab.maintenance.kind.dup">중복</span>
+      {{else}}<span class="badge" data-i18n="tab.maintenance.kind.stale">미접촉</span>{{end}}
+      <span class="mono">{{range $i, $id := .IDs}}{{if $i}} · {{end}}#{{$id}}{{end}}</span>
+      <span class="suspect-topic">{{.Topic}}</span>
+      {{if eq .Kind "stale"}}<span class="label">{{.Days}}<span data-i18n="tab.maintenance.days_unread">일 미접촉</span></span>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+  {{if .Tabs.Maintain.Lines}}
+  <div class="lineage-tree card">
+    <h3 data-i18n="tab.maintenance.lineage">계보 트리</h3>
+    {{range .Tabs.Maintain.Lines}}{{template "tabs_lineage_node" .}}{{end}}
+  </div>
+  {{end}}
+</section>
+
+<section class="tab-panel" id="flint-tab-tuning-panel">
+  {{if not .Tabs.Tuning.Available}}
+  <p class="label" data-i18n="tab.tuning.unavailable">튜닝 정보를 가져올 수 없음</p>
+  {{else}}
+  <table class="tuning-table">
+    <thead>
+      <tr>
+        <th data-i18n="tab.tuning.key">키</th>
+        <th data-i18n="tab.tuning.current">현재값</th>
+        <th data-i18n="tab.tuning.default">기본값</th>
+        <th data-i18n="tab.tuning.desc">설명</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Tabs.Tuning.Rows}}
+      <tr{{if .Override}} class="tuning-override"{{end}}>
+        <td class="mono">{{.Key}}</td>
+        <td class="mono">{{.Value}}{{if .Override}} <span class="badge badge--warn" data-i18n="tab.tuning.override">오버라이드</span>{{end}}</td>
+        <td class="mono label">{{.Default}}</td>
+        <td class="label">{{.Consumer}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</section>
+
+<section class="tab-panel" id="flint-tab-ops-panel">
+  <p class="label"><span data-i18n="tab.ops.ok">정상</span> {{.Tabs.Ops.CountsOK}} · <span data-i18n="tab.ops.warn">주의</span> {{.Tabs.Ops.CountsWarn}} · <span data-i18n="tab.ops.fail">실패</span> {{.Tabs.Ops.CountsFail}} · skip {{.Tabs.Ops.CountsSkip}}</p>
+  <div class="ops-chips">
+    {{range .Tabs.Ops.Checks}}
+    <span class="ops-chip" title="{{.Detail}}">
+      <span class="mono">{{.Name}}</span>
+      {{if eq .Status "ok"}}<span class="badge badge--ok" data-i18n="tab.ops.ok">정상</span>
+      {{else if eq .Status "warn"}}<span class="badge badge--warn" data-i18n="tab.ops.warn">주의</span>
+      {{else if eq .Status "fail"}}<span class="badge badge--alert" data-i18n="tab.ops.fail">실패</span>
+      {{else}}<span class="badge">skip</span>{{end}}
+    </span>
+    {{end}}
+  </div>
+  {{if .Tabs.Ops.SuspectsPreview}}
+  <div class="ops-maintain-preview">
+    {{range .Tabs.Ops.SuspectsPreview}}
+    <div class="ops-suspect">
+      {{if eq .Kind "conflict"}}<span class="badge badge--alert" data-i18n="tab.maintenance.kind.conflict">모순</span>
+      {{else if eq .Kind "dup"}}<span class="badge badge--warn" data-i18n="tab.maintenance.kind.dup">중복</span>
+      {{else}}<span class="badge" data-i18n="tab.maintenance.kind.stale">미접촉</span>{{end}}
+      <span class="mono">{{range $i, $id := .IDs}}{{if $i}} · {{end}}#{{$id}}{{end}}</span>
+      <span class="label">{{.Topic}}</span>
+    </div>
+    {{end}}
+    {{if .Tabs.Ops.HiddenCount}}
+    <div class="hidden-strip"><span data-i18n="tab.ops.hidden">숨김</span> {{.Tabs.Ops.HiddenCount}}건 — <label for="flint-tab-maintain" class="hidden-link" data-i18n="tab.ops.hidden_link">유지보수 탭에서 전체 보기 →</label></div>
+    {{end}}
+  </div>
+  {{end}}
+</section>
+</div>
+{{end}}
+
+{{define "tabs_lineage_node"}}
+<div class="lineage-node" style="margin-left:{{.Depth}}rem"><span class="mono">#{{.ID}}</span></div>
+{{range .Children}}{{template "tabs_lineage_node" .}}{{end}}
+{{end}}

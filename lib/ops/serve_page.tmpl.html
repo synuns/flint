@@ -1,41 +1,162 @@
+{{define "loop_band"}}{{end}}
+{{define "heat_band"}}{{end}}
+{{define "tabs_area"}}{{end}}
+{{define "settings_panel"}}{{end}}
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>flint report</title>
-<link rel="stylesheet" href="/hand.css">
+<title data-i18n="common.app_title">flint</title>
+<link rel="stylesheet" href="/assets/basecoat.css">
+<script src="/assets/chart.vendor.js" defer></script>
+<script src="/assets/app.js" defer></script>
+<script src="/assets/settings.js" defer></script>
 </head>
-<body data-poll="{{.Poll}}">
-<header>
-<h1>flint report</h1>
-<span class="meta">{{.GeneratedAt}} &middot; {{.Days}}d window</span>
-<button id="refresh" type="button">Refresh</button>
+<body data-poll="{{.Poll}}" data-days="{{.Days}}">
+<header id="topbar" class="topbar">
+<span class="brand">flint</span>
+<span class="chip" id="db-chip-display">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</span>
+<span class="meta"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time></span>
+{{if .PollOn}}<span class="chip chip--on" data-i18n="nav.auto_refresh_on">auto</span>{{end}}
+<span class="spacer"></span>
+<a class="btn" href="/graph" data-i18n="nav.graph">Graph</a>
+<button type="button" class="btn" id="refresh" data-i18n="common.refresh">Refresh</button>
+<button type="button" class="btn" id="gear-btn" data-i18n="nav.settings">Settings</button>
 </header>
 <main>
-{{range .Areas}}
-<section data-area="{{.ID}}">
-<h2>{{.Title}}</h2>
-<dl>
-{{range .Rows}}<div class="row"><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>
-{{end}}</dl>
+<section class="hero" data-hero="hero">
+<div class="hero-banner{{if .Report.Diagnosis}} is-alert{{end}}" role="status">
+{{if .Report.Diagnosis}}<span class="badge badge--alert" data-i18n="hero.diagnosis">Diagnosis</span>
+<ul class="hero-diagnosis">
+{{range .Report.Diagnosis}}<li class="mono">{{.Sentence}}</li>{{end}}
+</ul>
+{{else}}<span class="badge badge--ok" data-i18n="hero.status.ok">All signals normal</span>{{end}}
+</div>
+<div class="hero-stats">
+{{range .Stats}}<div class="card hero-stat"><span class="label" data-i18n="{{.Key}}">{{.Def}}</span><span class="value num">{{.Value}}</span></div>
+{{end}}</div>
+<p class="hero-headline"><span class="label" data-i18n="hero.headline">Injection preview</span>
+<code class="mono" id="injection-preview">{{.Headline}}</code>
+<span class="text-muted" data-i18n="hero.headline_hint">The [flint] headline injected at session start</span></p>
 </section>
-{{end}}
+<section class="band" data-slot="loop_band">{{template "loop_band" .}}</section>
+<section class="band" data-slot="heat_band">{{template "heat_band" .}}</section>
+<div class="panel-grid">
+<section class="card" data-area="recall-quality">
+<h2 data-i18n="panel.recall_quality">Recall quality</h2>
+<div class="chart-box" style="height:160px"><canvas id="chart-recall" aria-label="recall trend"></canvas></div>
+<dl class="rows">
+<div><dt data-i18n="panel.metric.hit_pct">hit</dt><dd class="num">{{.Report.Effect.HitPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.zero_pct">zero-hit</dt><dd class="num">{{.Report.ZeroPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.near_pct">near-miss</dt><dd class="num">{{.Report.ZeroNearPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.fallback_pct">fallback</dt><dd class="num">{{.Report.FallbackPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.zero_hit_unowned_pct">zero-hit unowned</dt><dd class="num">{{printf "%.1f%%" .Report.Effect.ZeroHitUnownedPct}}</dd></div>
+<div><dt data-i18n="panel.metric.read_events_n">read events</dt><dd class="num">{{.Report.Effect.ReadEventsN}}</dd></div>
+</dl>
+<p class="text-muted">{{.Report.Effect.ProfileHint}}</p>
+</section>
+<section class="card" data-area="token-economy">
+<h2 data-i18n="panel.token_economy">Token economy</h2>
+<div class="chart-box" style="height:160px"><canvas id="chart-tokens" aria-label="token bytes trend"></canvas></div>
+<dl class="rows">
+<div><dt data-i18n="panel.metric.dup_pct">dup pct</dt><dd class="num">{{.Report.DupPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.pair_pct">read-write pairs</dt><dd class="num">{{.Report.Effect.PairPct}}%</dd></div>
+<div><dt data-i18n="panel.metric.savings_lower_bound">savings lower bound</dt><dd class="num">{{.Report.Effect.Cost.SavingsLowerBoundBytes}} B</dd></div>
+<div><dt data-i18n="panel.metric.hit_injection_cost">injection cost</dt><dd class="num">{{.Report.Effect.Cost.HitInjectionCostBytes}} B</dd></div>
+</dl>
+</section>
+<section class="card" data-area="approval">
+<h2 data-i18n="panel.pending_queue">Pending approvals</h2>
+<p class="value num" id="pending-count">{{.Report.Counts.Pending}}</p>
+<div class="chart-box" style="height:160px"><canvas id="chart-approval" aria-label="curation counters"></canvas></div>
+</section>
+</div>
+<section class="tabs" data-slot="tabs_area">{{template "tabs_area" .}}</section>
 </main>
-<p class="hint">Manual refresh by default. Opt-in polling: append <code>?poll=&lt;seconds&gt;</code>.</p>
+<footer id="page-footer" class="topbar footer">
+<span class="meta"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time> &middot; {{.Days}}d</span>
+<details id="db-popover" class="db-popover">
+<summary class="chip" id="db-chip">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</summary>
+<div class="popover-body mono">
+<p>{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</p>
+<p>{{.Days}}d &middot; poll {{.Poll}}s</p>
+</div>
+</details>
+</footer>
+{{template "settings_panel" .}}
+<script id="chart-data" type="application/json">{{.Charts}}</script>
 <script>
 (function () {
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return v && v.trim() ? v.trim() : fallback;
+  }
+  function baseOpts() {
+    return { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } } };
+  }
+  function draw(id, build) {
+    var el = document.getElementById(id);
+    if (!el || !window.Chart) { return; }
+    var prev = window.Chart.getChart(el);
+    if (prev) { prev.destroy(); }
+    build(el);
+  }
+  function init() {
+    var node = document.getElementById('chart-data');
+    if (!node || !window.Chart) { return; }
+    var d;
+    try { d = JSON.parse(node.textContent); } catch (e) { return; }
+    draw('chart-recall', function (el) {
+      window.Chart.defaults.font.family = cssVar('--font-mono', 'monospace');
+      new window.Chart(el, {
+        type: 'line',
+        data: { labels: d.dates, datasets: [
+          { label: 'reads', data: d.reads, borderColor: cssVar('--chart-green', '#2E7D5B'), backgroundColor: cssVar('--chart-green', '#2E7D5B'), tension: 0.25 },
+          { label: 'zero-hit', data: d.zeros, borderColor: cssVar('--chart-red', '#B3402E'), backgroundColor: cssVar('--chart-red', '#B3402E'), tension: 0.25 }
+        ] },
+        options: baseOpts()
+      });
+    });
+    draw('chart-tokens', function (el) {
+      new window.Chart(el, {
+        type: 'bar',
+        data: { labels: d.dates, datasets: [
+          { label: 'read', data: d.read_bytes, backgroundColor: cssVar('--chart-green', '#2E7D5B') },
+          { label: 'hot', data: d.hot_bytes, backgroundColor: cssVar('--chart-blue', '#4A6FA5') },
+          { label: 'brief', data: d.brief_bytes, backgroundColor: cssVar('--chart-gray', '#8A877F') }
+        ] },
+        options: baseOpts()
+      });
+    });
+    draw('chart-approval', function (el) {
+      new window.Chart(el, {
+        type: 'doughnut',
+        data: { labels: ['approve', 'maintain', 'import', 'skip'], datasets: [{ data: d.approve, backgroundColor: [
+          cssVar('--chart-green', '#2E7D5B'), cssVar('--chart-amber', '#D08700'),
+          cssVar('--chart-blue', '#4A6FA5'), cssVar('--chart-gray', '#8A877F')
+        ] }] },
+        options: { animation: false, responsive: true, maintainAspectRatio: false, cutout: '62%' }
+      });
+    });
+  }
   function apply(html) {
     var next = new DOMParser().parseFromString(html, 'text/html').querySelector('main');
     var cur = document.querySelector('main');
-    if (next && cur) { cur.replaceWith(next); }
+    if (next && cur) { cur.replaceWith(next); init(); }
   }
   function refresh() {
-    fetch(location.href).then(function (r) { return r.text(); }).then(apply);
+    fetch(location.href).then(function (r) { return r.text(); }).then(apply).catch(function () {});
   }
-  document.getElementById('refresh').addEventListener('click', refresh);
-  var poll = parseInt(document.body.dataset.poll, 10);
-  if (poll > 0) { setInterval(refresh, poll * 1000); }
+  var btn = document.getElementById('refresh');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      if (window.flint && window.flint.refresh) { window.flint.refresh(); } else { refresh(); }
+    });
+  }
+  var obs = new MutationObserver(function () { init(); });
+  obs.observe(document.body, { childList: true });
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
 </script>
 </body>

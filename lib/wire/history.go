@@ -55,6 +55,11 @@ type DiffCommitSummary struct {
 	SchemaChange bool
 }
 
+type DayCount struct {
+	Day   time.Time
+	Count int
+}
+
 type HistoryStubs struct{}
 
 func (HistoryStubs) LogEntries(ctx context.Context, q LogQuery) ([]LogEntry, error) {
@@ -95,4 +100,8 @@ func (HistoryStubs) ListOpenWorkState(ctx context.Context, projectID int, limit 
 
 func (HistoryStubs) StaleOpenWorkStates(ctx context.Context, days int) []map[string]any {
 	return nil
+}
+
+func (HistoryStubs) DailyRecallCounts(ctx context.Context, kind string, days int) ([]DayCount, error) {
+	return nil, nil
 }

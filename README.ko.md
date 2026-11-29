@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 하네스">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI 상태"></a>
-  <img src="https://img.shields.io/badge/release-v1.43.0-blue" alt="v1.43.0">
+  <img src="https://img.shields.io/badge/release-v1.44.0-blue" alt="v1.44.0">
 </p>
 <p align="center">
   <sub>8종은 자동 등록(A급) 하니스 기준 — 전체 지원 목록은 아래 <a href="#에이전트--어댑터">어댑터 표</a>에 있습니다.</sub>
@@ -48,6 +48,7 @@ flint는 이걸 바꿉니다. 에이전트가 무언가 배우면 — 결정, �
 
 사람은 Obsidian에 노트를 남깁니다. 에이전트는 flint에 기억을 남깁니다 — 불과 도구를 얻기 위해 두드리는 부싯돌처럼.
 
+> v1.44.0 · 대시보드 완전 재설계 — 메인 페이지 재구축(`[flint]` 헤드라인 노출 히어로·전이율 4종 기억 루프 밴드·53주 활동 잔디·2차 패널 3열·탭 5종)·태블릿/모바일 반응형·경보 톤 상태·신규 /graph 지식 그래프 페이지(서버 정적 배치·SVG 렌더)·설정 오버 패널(localStorage 전용·`?days=` 서버 파싱)·Basecoat 토큰+Chart.js v4 go:embed 벤더·웹 라벨 i18n(ko/en)·엔진 DB 페이지는 후속 이월 · [전체 변경 이력](docs/HISTORY.md)
 > v1.43.0 · 핫경로 최적화 1단계 — read fallback 재순위 정규화 1회화(벤치 −28.5%·합성 500행)·hot/status meta 일괄 조회(왕복 2→1·9→2·골든 출력 바이트 불변)·핫경로 벤치마크 기반 신설(재순위·EchoScan)·세션훅 갱신 공지 타임아웃 500ms·로컬 빌드 스트립 25.3→17.7MB·CI staticcheck 캐시·dev compose 엔진 핀 · [전체 변경 이력](docs/HISTORY.md)
 > v1.42.3 · tuning 실효값 표시 패치 — 미시드 DB에서 Fallback:false 키의 tuning list/get/status value:"0" 잘못 표시 수리(status drift 유물 포함)·as-of 실DB 접두어 테스트 고립 수리(수명 긴 엔진 모호 충돌)·BREW.md tap 운영 상태 재작성·verify-flint claim 게이트 맵 갱신 · [전체 변경 이력](docs/HISTORY.md)
 > v1.42.2 · as-of 제로행 재시도 패치 — as-of 해시 접두어 0행 유계 재시도(2×100ms·커넥션 간 dolt_log 가시성 지연 대응·모호 일치는 즉시 실패 유지)·v1.42.1 감사 문서 수리 · [전체 변경 이력](docs/HISTORY.md)

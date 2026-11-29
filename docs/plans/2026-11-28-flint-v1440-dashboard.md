@@ -79,13 +79,13 @@ gantt
 critical path: T1 → T2 → T3 → T8 → T10 (8.5 min) · peak width 5 · predicted build 8.5 min · predicted total ≈ 12.0 min
 
 ### T1 에셋 기반·공통 셸 · Complexity 4 · Est. context 22k
-**Owns:** lib/ops/web/(신규: basecoat.css·chart.vendor.js·app.js·graph.svg.js), lib/ops/serve.go
+**Owns:** lib/ops/web/(신규: basecoat.css·chart.vendor.js·app.js·graph.svg.js), lib/ops/serve.go, lib/ops/serve_assets_test.go(신규)
 **Tests:** 에셋 라우트 응답(ETag·content-type)·Chart.js 벤더 파일 무결(sha 기록)·go:embed 빌드
 **Produces:** Basecoat 토큰 CSS(라이트/다크 이중 — pencil 변수 `$bg·$card·$ink·$accent·chart-*` 매핑)·Chart.js v4 단일 파일 벤더·공통 셸(톱바·폴링 칩·as_of·새로고침·톱니)·`/assets/*` 서빙.
 **Review Focus:** Node·npm 부재 실증(make ci 통과가 곧 증거)·토큰 값이 pencil 변수와 정합·벤더 라이선스 표기.
 
 ### T2 메인 뼈대 — hero·잔디 자리·2차 패널 · Complexity 5 · Est. context 30k
-**Owns:** lib/ops/serve_html.go, lib/ops/serve_page.tmpl.html, lib/ops/serve_html_test.go
+**Owns:** lib/ops/serve_html.go, lib/ops/serve_page.tmpl.html, lib/ops/serve_html_test.go, lib/ops/serve_graph.go(스텁 생성 — T6이 충실화), internal/doclint/test_delete_skip_test.go(skip 기준선 등록표 갱신 14→16)
 **게이트 정정③**: serve가 embed하는 것은 **serve_page.tmpl.html**(serve_html.go) — dashboard.tmpl.html은 정적 export용(report_html.go)으로 이번 불변.
 **Tests:** 렌더 골든(합성 diagnose JSON→HTML 구조 단언)·hero 지표 바인딩·반응형 브레이크포인트 클래스
 **Produces:** `/` 레이아웃 재작성 — hero(진단 배지·스탯 4장·[flint] 헤드라인 문자 그대로) + **루프 밴드 슬롯(T7)** + 잔디 밴드 슬롯(T4) + 2차 패널 3열(회상 품질·토큰 경제·승인 대기 — Chart.js 바인딩 포함) + 탭 뼈대(T3 슬롯). 신규 페이지 라우트(/graph)와 핸들러 스텁 파일(serve_graph.go 빈 구현)을 이 단계에서 등록 — 이후 T6이 소유·충실화(게이트 정정④).
@@ -98,33 +98,33 @@ critical path: T1 → T2 → T3 → T8 → T10 (8.5 min) · peak width 5 · pred
 **Review Focus:** pending 상세 JSON 승계·유지보수→/graph 역링크·경보 톤 토큰.
 
 ### T4 활동 잔디 밴드 · Complexity 4 · Est. context 20k
-**Owns:** lib/ops/serve_heatmap.go(신규), serve_heatmap_test.go, lib/db/reads.go, lib/store/(Store 인터페이스 확장), lib/wire/, 관련 fake 3층
+**Owns:** lib/ops/serve_heatmap.go(신규), lib/ops/serve_heatmap_test.go(신규), lib/db/reads.go, lib/db/reads_daily_test.go(신규), lib/db/engine_probe_test.go(신규), lib/wire/store.go, lib/wire/history.go, lib/wire/asof_test.go, lib/cli/root.go, lib/cli/cli_test.go, lib/cli/done_test.go, tests/regression/abstention_report_test.go(제4 fake층), lib/store/(Store 인터페이스 확장 시), lib/knowledge/fake_parity_test.go 등 fake 3층 파일
 **Tests:** 5단계 분위수 빈 경계·UTC 일 경계·지표 3전환 데이터(회상 90일·쓰기 전체·결합 14일)·빈 저장소
 **Produces:** **게이트 정정② — 잔디 데이터 원천 신설**: ReportDay에 회상 필드 부재·recall_events 소비는 store 계층뿐 → 일별 회상 집계 쿼리(회상 90일·쓰기 전체·결합 14일)를 lib/db에 추가하고 Store 인터페이스·wire·fake 3층 동시 갱신(v1.38 교훈: Store 확장 파급). 53주 SVG 잔디·셀 클릭=해당일 회상 차트 마커(클라이언트 전용)·전환 컨트롤.
 **Review Focus:** 보존 기간과 범위 정합(90일 초과 주=빈 셀)·SVG 접근성(aria-label).
 
 ### T5 설정 오버 패널 · Complexity 3 · Est. context 16k
-**Owns:** lib/ops/serve_settings.tmpl.html(신규), lib/ops/web/settings.js, lib/ops/serve.go(?days= 파싱), 테스트
+**Owns:** lib/ops/serve_settings.tmpl.html(신규), lib/ops/web/settings.js, lib/ops/serve.go(?days= 파싱), lib/ops/serve_settings_test.go(신규)
 **Tests:** 5설정 localStorage 왕복·URL 파라미터 양방향(?theme=·?days=·?poll=)·**?days= 서버 파싱(덮어쓰기·상한 14·비정상값 폴백 — 게이트 정정①)**·data-theme 즉시 전환·차트 팔레트 재바인딩
 **Produces:** 톱니 → 우측 380px 오버 패널(배경 dim 없음)·언어/테마/시간대/창/폴링·초기화 버튼.
 **Review Focus:** 서버 무기록 실증(요청 로그 단언)·감지 폴백(system→en).
 
 ### T6 /graph 지식 그래프 · Complexity 6 · Est. context 34k
-**Owns:** lib/ops/serve_graph.go(T2 스텁 승계), serve_graph_test.go, lib/ops/web/graph.svg.js — 라우트는 T2 선행 등록(게이트 정정④)
+**Owns:** lib/ops/serve_graph.go(T2 스텁 승계), lib/ops/serve_graph_test.go(신규), lib/ops/web/graph.svg.js, lib/ops/serve.go(/api/graph.json 라우트 2줄 — 소유 예외 룰링)
 **Tests:** /api/graph.json 스키마(노드·엣지·좌표 결정성 — 동일 입력 동일 배치)·관계 4종+계보 인코딩·에지 케이스 5종(빈 저장소·고립만·300+ 접기·모순 쌍·미선택)
 **Produces:** Go 정적 배치(계보 depth 층위+관계 군집)→JSON 1회·SVG 렌더(호버 툴팁·필터 토글·노드 클릭 상세 사이드)·고립 구역·줌 버튼±. 
 **Review Focus:** 좌표 결정성(무작위성 금지)·노드 상한 접기 알고리즘 단순성·ETag.
 **Notes:** knowledge_links·supersede_chains 원천 승계 — 스키마 변경 없음.
 
 ### T7 기억 루프 밴드(메인) · Complexity 3 · Est. context 18k
-**Owns:** lib/ops/serve_loop.go(밴드 렌더러), serve_loop_test.go
+**Owns:** lib/ops/serve_loop.go(신규), lib/ops/serve_loop_test.go(신규)
 **Tests:** 전이율 4종 바인딩(hot_read_chain·pair·승인/write·recall_led — 기존 EffectOutput 값)·0분모 ‘해당 없음’·신규 저장소 배지·metering_silent 경고 띠·14일 창 메타
 **Produces:** 메인 MainRow 밴드 — 5단계 파이프라인(주입 hot→회상 read→확장 write→증류·승인→재주입)+전이율 수치(JetBrains Mono)+↺ 재주입 문장+클릭 시 해당 지표 상세(클라이언트 전용). 신규 엔드포인트 0.
 **Notes(2026-11-30 재해석)**: 설계 진화로 독립 /loop 페이지→메인 밴드. 시계열·누수·경제성은 기존 2차 패널(회상·토큰)이 담당 — 중복 제거. 게이트 정정⑧(시계열 소비처)은 이 재해석으로 흡수.
 **Review Focus:** 신규 API 부재 재확인·전환율 정의가 인벤토리와 문서 일치.
 
 ### T8 반응형·경보 상태 통합 · Complexity 3 · Est. context 18k
-**Owns:** lib/ops/web/basecoat.css(갱신), 관련 tmpl 클래스, 테스트
+**Owns:** lib/ops/web/basecoat.css(갱신), lib/ops/web/basecoat_test.go(신규)
 **Tests:** 768/390 레이아웃(아코디언 접기·탭 슬림)·경보 상태 클래스 조건 단언
 **Produces:** 태블릿(패널 스택·아코디언)·모바일(탭 슬림·히어로 압축)·경보 톤(alert 토큰) — 설계 프레임 3종 대응.
 **Review Focus:** 데스크톱 골든 무회귀.

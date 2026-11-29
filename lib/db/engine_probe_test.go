@@ -48,6 +48,9 @@ func (f *probeFakeStore) DiffStat(ctx context.Context, hashes []string) ([]wire.
 func (f *probeFakeStore) DiffCommits(ctx context.Context, fromHash, toHash string) ([]wire.DiffCommitSummary, error) {
 	return nil, nil
 }
+func (f *probeFakeStore) DailyRecallCounts(ctx context.Context, kind string, days int) ([]wire.DayCount, error) {
+	return nil, nil
+}
 func (f *probeFakeStore) OpenWorkState(ctx context.Context, rec map[string]any) (int, string, error) {
 	return 0, "", errors.New("not implemented")
 }

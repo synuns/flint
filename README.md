@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.43.0-blue" alt="v1.43.0">
+  <img src="https://img.shields.io/badge/release-v1.44.0-blue" alt="v1.44.0">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full support list is in the <a href="#agents--adapters">adapter table</a> below.</sub>
@@ -48,6 +48,7 @@ It adds up. Week one, it learns the stack. By week four, it remembers why you ch
 
 Humans take notes in Obsidian. Agents take notes in flint — the stone you strike to make fire and tools.
 
+> v1.44.0 · dashboard-redesign — web dashboard full redesign: main page rebuilt (hero with `[flint]` headline · memory loop band with transition rates · 53-week activity heatmap · three-column panels · five tabs) · responsive tablet/mobile frames · alert tone states · new /graph knowledge graph page (server-side static layout, SVG client render) · settings overlay (localStorage only · server-side `?days=` parsing) · Basecoat tokens + Chart.js v4 vendored via go:embed · web label i18n (ko/en) · engine DB pages deferred · [full changelog](docs/HISTORY.md)
 > v1.43.0 · hotpath-optimization — read fallback rerank normalization cut to one pass (bench −28.5%, synthetic 500-row) · hot/status meta reads batched (round-trips 2→1·9→2, byte-identical golden output) · hot-path benchmark foundation (rerank·EchoScan) · session-hook update-notice timeout 500ms · local build stripped 25.3→17.7MB · CI staticcheck cache · dev compose engine pin · [full changelog](docs/HISTORY.md)
 > v1.42.3 · tuning-effective-display — tuning list/get/status render the effective value for Fallback:false keys on unseeded DBs (value:"0" display lie·status drift artifact fixed) · as-of real-prefix test isolation (long-lived engine ambiguity) · BREW.md rewritten to tap-operating state · verify-flint claim-gate map fix · [full changelog](docs/HISTORY.md)
 > v1.42.2 · asof-zero-retry-patch — as-of hash-prefix zero-row bounded retry (2×100ms·cross-connection dolt_log visibility lag·ambiguous still fails fast) · v1.42.1 audit doc fix · [full changelog](docs/HISTORY.md)

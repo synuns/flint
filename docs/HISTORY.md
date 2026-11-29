@@ -6,6 +6,62 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.44.0 (2026-11-30) — dashboard-redesign
+
+The web dashboard full redesign release (docs/plans/
+2026-11-28-flint-v1440-dashboard.md): one coherent Basecoat design
+system across the served UI, three responsive frames, and a new
+knowledge graph page.
+
+- **[feat] main dashboard rebuild**: the `/` page is rebuilt around
+  the redesign — hero (diagnosis headline with the `[flint]` injected
+  headline exposed as confirmed, four stats), the memory loop band
+  (five-stage pipeline injection → recall → expansion → distillation/
+  approval → reinjection with the four transition rates, click-through
+  to the owning metric), the activity heatmap band (53-week SVG,
+  three metric switchings — recall 90d · writes all-time · combined
+  14d — five-quantile bins, cell click highlights that day), the
+  three-column secondary panel row, and five tabs. No new API beyond
+  `/api/graph.json`: all loop metrics consume existing EffectOutput
+  and ReportDay sources.
+- **[feat] responsive + alert states**: tablet (768px, panels stack,
+  hero condensed) and mobile (390px, slim tabs, compressed hero,
+  wrapping chips) media queries, plus alert tone tokens (light|dark
+  `alert-bg/line/dot/muted/accent`) driving `.is-alert` badge and
+  card mutations for degraded-state frames.
+- **[feat] /graph knowledge graph page**: server-computed static
+  layout (lineage depth strata + relation clustering, deterministic
+  coordinates — no client force simulation) served once as
+  `/api/graph.json`, rendered as SVG with hover tooltips, relation
+  filter toggles, node-click detail side panel, isolated-node
+  section, and zoom buttons; relation kinds four plus lineage
+  encoding, 300+ node folding.
+- **[feat] settings overlay panel**: gear button opens a 380px right
+  slide-over (no dim backdrop) with five settings — language
+  (system/ko/en), theme (system/dark/light), timezone (local/utc),
+  report window (7d/14d), auto-refresh (poll). All settings live in
+  browser localStorage only (server keeps no record — request-log
+  assertion), bidirectional with URL parameters. `?days=` is now
+  parsed server-side (override, cap 14, invalid-value fallback).
+- **[feat] Basecoat tokens + Chart.js v4 vendored**: the served UI
+  moved to a Basecoat token stylesheet (`/assets/basecoat.css`, light
+  and dark themes) with IBM Plex Sans KR / JetBrains Mono; Chart.js
+  v4 is vendored as a single JS file via `go:embed` (npm/Node/build
+  steps prohibited per the v2 stack decision).
+- **[feat] web i18n catalog**: all web labels keyed with a ko/en
+  catalog served from `/assets/i18n.json` (embed); server exposes
+  `data-i18n` keys and the client substitutes without a re-request;
+  system detection falls back via Navigator.language → en.
+- **[feat] Store DailyRecallCounts extension**: daily recall
+  aggregation queries (recall 90d · writes all-time · combined 14d)
+  added to lib/db with the Store interface, wire, and the three fake
+  tiers updated in lockstep (the v1.38 lesson on Store-extension
+  blast radius).
+- **[scope] engine DB pages excluded**: the engine DB list and detail
+  viewer pages are out of this release by design (planning
+  undecided); only the design board exists. Deferred for a follow-up
+  version.
+
 ### v1.43.0 (2026-11-28) — hotpath-optimization
 
 The lightweighting/optimization phase 1 release (docs/plans/
