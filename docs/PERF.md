@@ -144,6 +144,31 @@ through a two-member errgroup instead of sequentially. Both changes
 are structural overlap wins only — no wall-clock figure is claimed
 here; the shipped tests guard output equivalence, not latency.
 
+### v1.43.0 hotpath results (synthetic)
+
+New benches shipped next to the owning code in this release
+(`lib/query/read_bench_test.go` · `lib/knowledge/echo_bench_test.go`),
+fixed `b.N`, synthetic fixtures only — no production or personal data.
+
+| Bench (synthetic fixture) | Before | After (v1.43.0) |
+|---|---|---|
+| `BenchmarkReorderByFallbackCount` — read fallback rerank, 500-row synthetic fixture (M2, fixed b.N 100x) | 8,246,051 ns/op | 5,897,034 ns/op (−28.5%) — B/op·allocs/op unchanged |
+| `BenchmarkEchoScan` — write-path echo scan, 5000-row-equivalent synthetic fixture | 77,121,015 ns/op · 1,314,049 allocs/op | not optimized in this release — baseline only (measurement foundation) |
+
+Round-trip counts are structural, not wall-clock: an IN-batch merge of
+the hot headline meta fetch was attempted and withdrawn in review — the
+lib/cli contract fake answers only per-key `WHERE key = $1` queries, so
+a multi-key batch gets no response, falls back to defaults, and breaks
+the output contract. Round-trips stand at hot headline meta 2
+(unchanged) and `status` 8 (the thresholds IN batch from v1.38.3
+remains); a retry is deferred until the lib/cli contract fake is fully
+rewritten. Equivalence note: the rerank change ships a
+**single-normalization** contract, not an NFKC-idempotence proof — review
+measured 629 runes where the applied normalization is non-idempotent, so
+the guard is the owning-package equivalence suite (modified-character
+strings now match correctly) and no byte-identical claim is made for the
+rerank order.
+
 ## 3. Known limitations
 
 - **Doltgres does not support pg_trgm**, so `read`'s LIKE matching cannot

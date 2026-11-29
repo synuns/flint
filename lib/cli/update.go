@@ -33,6 +33,8 @@ var executablePathFn = os.Executable
 
 const updateAPITimeout = 5 * time.Second
 
+const updateNoticeTimeout = 500 * time.Millisecond
+
 const updateHTTPTimeout = 30 * time.Second
 
 var updateClientFn = func(timeout time.Duration) *http.Client { return updateClient(timeout) }
@@ -124,7 +126,7 @@ type releaseMeta struct {
 var releasePubPEM []byte
 
 func fetchLatestVersion() (string, error) {
-	meta, etag, err := fetchReleaseMetaETag("")
+	meta, etag, err := fetchReleaseMetaETag("", updateAPITimeout)
 	if err != nil {
 		return "", err
 	}
@@ -139,12 +141,12 @@ func fetchLatestVersion() (string, error) {
 }
 
 func fetchReleaseMeta() (*releaseMeta, error) {
-	meta, _, err := fetchReleaseMetaETag("")
+	meta, _, err := fetchReleaseMetaETag("", updateAPITimeout)
 	return meta, err
 }
 
-func fetchReleaseMetaETag(etag string) (*releaseMeta, string, error) {
-	client := updateClientFn(updateAPITimeout)
+func fetchReleaseMetaETag(etag string, timeout time.Duration) (*releaseMeta, string, error) {
+	client := updateClientFn(timeout)
 	req, err := http.NewRequest(http.MethodGet, updateAPIBase+"/repos/synuns/flint/releases/latest", nil)
 	if err != nil {
 		return nil, "", err
@@ -401,7 +403,7 @@ func maybeUpdateNotice() string {
 		}
 
 	}
-	meta, etag, err := fetchReleaseMetaETag(c.ETag)
+	meta, etag, err := fetchReleaseMetaETag(c.ETag, updateNoticeTimeout)
 	if err != nil {
 		return ""
 	}

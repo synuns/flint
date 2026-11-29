@@ -6,6 +6,65 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.43.0 (2026-11-28) — hotpath-optimization
+
+The lightweighting/optimization phase 1 release (docs/plans/
+2026-11-28-flint-v1430-optimization.spec.md): hot-path measurement
+foundation plus two structural wins, one bounded-wait change, three
+infra cuts, and one honest cancellation.
+
+- **[perf] read fallback single-pass normalization**: the zero-hit
+  fallback rerank (`ReorderByFallbackCount`) re-normalized the
+  topic/summary text of every row on every comparison although the
+  caller had already normalized each text once. Each row text is now
+  normalized exactly once, before the token loop. Bench
+  (`BenchmarkReorderByFallbackCount`, 500-row synthetic fixture, M2,
+  fixed b.N 100x): 8,246,051 → 5,897,034 ns/op (**−28.5%**), B/op and
+  allocs/op unchanged. The originally cited "NFKC idempotence" ground
+  was rejected in review (629 runes normalize non-idempotently): the
+  shipped contract is single normalization — modified-character
+  (NFKC-expanded) strings now match correctly — guarded by equivalence
+  tests; no byte-identical-output claim is made for this change.
+- **[perf] hot·status meta batch reads**: an IN-batch fetch replacing
+  the per-key `MetaGetKV` round-trips in the hot headline and status
+  paths was attempted and withdrawn in review: the lib/cli version
+  contract tests' fake store answers only a per-key single-query
+  contract (`WHERE key = $1`), so a multi-key batch is incompatible
+  (no response → default-value fallback → broken output contract).
+  Per-key fetches were restored. Round-trips stand at hot headline
+  meta 2 (unchanged) and status 8 (the thresholds IN batch shipped in
+  v1.38.3 remains). The byte-identical injection-output golden tests
+  remain. A retry is deferred until the lib/cli contract fake is
+  rewritten.
+- **[perf] hot-path benchmark foundation**: new benches next to the
+  owning code — the read fallback rerank bench (above) and the
+  write-path echo scan bench (`BenchmarkEchoScan`,
+  5000-row-equivalent synthetic fixture): baseline 77,121,015 ns/op ·
+  1,314,049 allocs/op. This is a measurement foundation for later
+  optimization, not an improvement claim.
+- **[perf] session-hook update-notice timeout 500ms**: the
+  session-start update-notice fetch keeps its synchronous shape but
+  shortens its timeout from 5s to 500ms (the main update path keeps
+  5s). Worst-case session-start blocking on a bad network is now
+  bounded at 500ms; notice text, emission conditions, and the exit
+  contract are unchanged. Deferred failure stays a quiet skip.
+- **[infra] local build stripped · CI staticcheck cache · dev compose
+  pin**: `make build` now passes `-s -w` exactly like the release
+  build (25.3→17.7MB local binary), the CI staticcheck install is
+  cached via `actions/cache` (key `staticcheck-linux-amd64-2026.2.2`,
+  install skipped on hit), and the dev compose engine image moved from
+  floating `latest` to the sha256 digest pinned by the test compose
+  (four-way pin parity guard extended; RUNBOOK §11 updated with the
+  pin-refresh procedure).
+- **[cancel] event ts indexes — investigation correction**: the
+  planned `EnsureSchemaV22` migration (ts indexes on
+  read_events·knowledge_reads·session_starts·hot_events) was
+  cancelled during implementation: all four indexes already exist
+  behind the V9/V10 schema gates, verified against `pg_indexes` on the
+  live test engine — the investigation's missing-index premise was
+  wrong. Deferred to v1.44.0 conditioned on EXPLAIN evidence of an
+  actual sequential scan.
+
 ### v1.42.3 patch (2026-11-28) — tuning-effective-display
 
 The v1.42.2 completeness-audit follow-ups: one display fix, one test

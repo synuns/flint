@@ -458,9 +458,11 @@ git tag v0.X.Y && git push origin v0.X.Y                  # 재push → 서명 �
 
 개발자 경로와 설치 경로의 구분(v1.30.1 명시 — R121-하13): 저장소
 루트의 `docker-compose.yml`과 `make up`/`make down`(cwd 관례)은
-**개발자 경로**다 — 이미지 핀을 고정하지 않는다
-(`dolthub/doltgresql:latest`). 존재 근거: 일상 개발에서 업스트림
-최신을 바로 추종하고, 핀 갱신 릴리스 전 검증을 수행하는 개발 수요.
+**개발자 경로**다 — v1.43.0부터 엔진 이미지를 핀한다
+(`docker-compose.test.yml`과 동일 sha256 다이제스트 — 부유 `latest`
+폐지). 업스트림 추종은 핀 갱신으로 수행한다: 새 다이제스트로 두
+compose 파일(`docker-compose.yml`·`docker-compose.test.yml`)을 함께
+올리고 `make down` 후 `make up`으로 재기동한다.
 설치·운영 경로는 flint 경로(`flint setup`·`flint teardown`)의 내장
 compose(다이제스트 핀·4방 동치 가드)가 단일 소스다. 스펙 룰링
 (ADR-0020 — 설치 경로 compose 정의의 내장 단일화)과의 상충은 없다:

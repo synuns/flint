@@ -19,7 +19,6 @@ func vaultStatusFake(schemaVersion, lastScan string) *fakeStore {
 			if k, ok := args[0].(string); ok && k == "vault_last_scan" && lastScan != "" {
 				return [][]any{{lastScan}}, nil
 			}
-			return nil, nil
 		}
 		return nil, nil
 	}}

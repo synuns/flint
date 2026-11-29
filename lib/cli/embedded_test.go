@@ -55,6 +55,12 @@ func TestPinEquivalenceFourWays(t *testing.T) {
 	}
 }
 
+func TestDevComposeImagePinned(t *testing.T) {
+	if got := extractImageLine(t, readRepoFile(t, "docker-compose.yml")); got != PinnedImage() {
+		t.Fatalf("docker-compose.yml 이미지=%q, want PinnedImage()=%q", got, PinnedImage())
+	}
+}
+
 func TestNativePinEquivalenceCI(t *testing.T) {
 	ver := engine.NativePinVersion
 	for _, want := range []string{
