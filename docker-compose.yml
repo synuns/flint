@@ -1,6 +1,6 @@
 services:
   doltgres:
-    image: dolthub/doltgresql:latest
+    image: dolthub/doltgresql@sha256:3a119bb6726a0be283cfda2a73fa9fbdff58df06c0b850f245cd1828f57281a6
     ports:
       # v0.28.0(H⑤): 루프백 바인딩 — 미지정 시 0.0.0.0로 LAN 노출
       # (기본 자격증명과 결합해 같은 네트워크 기기의 DB 접근 허용).

@@ -80,16 +80,27 @@ func trimPunct(s string) string {
 	return string(r)
 }
 
-func fallbackMatchCount(tokens []string, topic string, summary string) int {
-	t, s := nfkc(strings.ToLower(topic)), nfkc(strings.ToLower(summary))
+func normalizeTokens(tokens []string) []string {
+	out := make([]string, len(tokens))
+	for i, tok := range tokens {
+		out[i] = nfkc(strings.ToLower(tok))
+	}
+	return out
+}
+
+func fallbackMatchCountNorm(normTokens []string, normTopic string, normSummary string) int {
 	n := 0
-	for _, tok := range tokens {
-		tok = nfkc(strings.ToLower(tok))
-		if strings.Contains(t, tok) || strings.Contains(s, tok) {
+	for _, tok := range normTokens {
+		if strings.Contains(normTopic, tok) || strings.Contains(normSummary, tok) {
 			n++
 		}
 	}
 	return n
+}
+
+func fallbackMatchCount(tokens []string, topic string, summary string) int {
+	return fallbackMatchCountNorm(normalizeTokens(tokens),
+		nfkc(strings.ToLower(topic)), nfkc(strings.ToLower(summary)))
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
@@ -282,6 +293,7 @@ func ReorderByFallbackCount(rows [][]any, tokens []string) {
 
 func rrfSignalValues(rows [][]any, tokens []string) [][]int {
 	tokenJamo := jamoTokenSets(tokens)
+	normTokens := normalizeTokens(tokens)
 	values := make([][]int, len(rows))
 	for i, row := range rows {
 		topic, summary := "", ""
@@ -295,10 +307,10 @@ func rrfSignalValues(rows [][]any, tokens []string) [][]int {
 		t := nfkc(strings.ToLower(topic))
 		sm := nfkc(strings.ToLower(summary))
 		values[i] = []int{
-			fallbackMatchCount(tokens, t, sm),
+			fallbackMatchCountNorm(normTokens, t, sm),
 			readCountOf(row),
 			jamoOverlap(tokenJamo, t, sm),
-			topicMatchCount(tokens, t),
+			topicMatchCount(normTokens, t),
 		}
 		if recallCounts != nil {
 			values[i] = append(values[i], recallCountOf(row))
@@ -463,10 +475,10 @@ func rrfFuse(values [][]int) []float64 {
 	return scores
 }
 
-func topicMatchCount(tokens []string, t string) int {
+func topicMatchCount(normTokens []string, t string) int {
 	n := 0
-	for _, tok := range tokens {
-		if strings.Contains(t, nfkc(strings.ToLower(tok))) {
+	for _, tok := range normTokens {
+		if strings.Contains(t, tok) {
 			n++
 		}
 	}

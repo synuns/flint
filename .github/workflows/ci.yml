@@ -163,10 +163,18 @@ jobs:
           else
             echo "flint_test 생성 실패: $out"; exit 1
           fi
+      - name: staticcheck 바이너리 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin/staticcheck
+          key: staticcheck-linux-amd64-2026.2.2
       - name: 정적 분석 (staticcheck)
-        # 버전 고정(재현성) — 상향 시 로컬 실증 후 이 버전만 갱신.
         run: |
-          go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
+          if [ -x "$(go env GOPATH)/bin/staticcheck" ]; then
+            echo "캐시 히트 — 설치 생략"
+          else
+            go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
+          fi
           make lint
       - name: YAML 검증 + 단위 테스트
         run: make ci GO_TEST_FLAGS="-p 1 -count=1"
