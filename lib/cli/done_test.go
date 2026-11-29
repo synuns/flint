@@ -89,6 +89,9 @@ func (d *delegatingDone) ListOpenWorkState(ctx context.Context, projectID int, l
 func (d *delegatingDone) StaleOpenWorkStates(ctx context.Context, days int) []map[string]any {
 	return d.real.StaleOpenWorkStates(ctx, days)
 }
+func (d *delegatingDone) DailyRecallCounts(ctx context.Context, kind string, days int) ([]wire.DayCount, error) {
+	return d.real.DailyRecallCounts(ctx, kind, days)
+}
 func (d *delegatingDone) InsertBatch(ctx context.Context, recs []map[string]any) ([]int, error) {
 	return d.real.InsertBatch(ctx, recs)
 }

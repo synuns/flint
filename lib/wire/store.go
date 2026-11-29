@@ -21,6 +21,8 @@ type Store interface {
 	DiffStat(ctx context.Context, hashes []string) ([]TableDiffStat, error)
 	DiffCommits(ctx context.Context, fromHash, toHash string) ([]DiffCommitSummary, error)
 
+	DailyRecallCounts(ctx context.Context, kind string, days int) ([]DayCount, error)
+
 	OpenWorkState(ctx context.Context, rec map[string]any) (int, string, error)
 	LatestProjectForSession(ctx context.Context, session string) (int, error)
 	ResolveWorkState(ctx context.Context, id int, byKnowledgeID int) error

@@ -44,6 +44,9 @@ func (f *asofFakeStore) Query(ctx context.Context, sql string, args ...any) ([][
 func (f *asofFakeStore) DiffCommits(ctx context.Context, fromHash, toHash string) ([]DiffCommitSummary, error) {
 	return nil, nil
 }
+func (f *asofFakeStore) DailyRecallCounts(ctx context.Context, kind string, days int) ([]DayCount, error) {
+	return nil, nil
+}
 func (f *asofFakeStore) OpenWorkState(ctx context.Context, rec map[string]any) (int, string, error) {
 	return 0, "", errors.New("not implemented")
 }

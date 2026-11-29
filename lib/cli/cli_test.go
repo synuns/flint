@@ -251,6 +251,9 @@ func (d *delegatingFake) ListOpenWorkState(ctx context.Context, projectID int, l
 func (d *delegatingFake) StaleOpenWorkStates(ctx context.Context, days int) []map[string]any {
 	return d.real.StaleOpenWorkStates(ctx, days)
 }
+func (d *delegatingFake) DailyRecallCounts(ctx context.Context, kind string, days int) ([]wire.DayCount, error) {
+	return d.real.DailyRecallCounts(ctx, kind, days)
+}
 func (d *delegatingFake) InsertBatch(ctx context.Context, recs []map[string]any) ([]int, error) {
 	d.fake.inserted = append(d.fake.inserted, recs...)
 	if d.fake.insertErr != nil {

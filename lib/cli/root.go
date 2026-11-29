@@ -367,4 +367,8 @@ func (s *realStore) StaleOpenWorkStates(ctx context.Context, days int) []map[str
 	return s.repo.StaleOpenWorkStates(ctx, days)
 }
 
+func (s *realStore) DailyRecallCounts(ctx context.Context, kind string, days int) ([]wire.DayCount, error) {
+	return s.repo.DailyRecallCounts(ctx, kind, days)
+}
+
 var _ wire.Store = (*realStore)(nil)

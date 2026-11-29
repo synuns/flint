@@ -96,6 +96,9 @@ func (s *abstPgxStore) ListOpenWorkState(ctx context.Context, projectID int, lim
 func (s *abstPgxStore) StaleOpenWorkStates(ctx context.Context, days int) []map[string]any {
 	return nil
 }
+func (s *abstPgxStore) DailyRecallCounts(ctx context.Context, kind string, days int) ([]wire.DayCount, error) {
+	return nil, nil
+}
 
 var _ wire.Store = (*abstPgxStore)(nil)
 
@@ -249,8 +252,8 @@ func TestRegressionExposure(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("serve HTML status=%d body=%s", resp.StatusCode, body)
 	}
-	if !strings.Contains(body, "zero-hit unowned pct") {
-		t.Errorf("serve HTML에 zero-hit unowned pct 행 없음")
+	if !strings.Contains(body, `data-i18n="panel.metric.zero_hit_unowned_pct"`) {
+		t.Errorf("serve HTML에 zero_hit_unowned_pct 행 없음(라벨은 v1.44.0 재설계로 단축·i18n 키로 식별)")
 	}
 	if !strings.Contains(body, strconv.FormatFloat(wantPct, 'f', 1, 64)+"%") {
 		t.Errorf("serve HTML abstention 값 %.1f%% 미노출", wantPct)
