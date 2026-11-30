@@ -103,8 +103,17 @@ T9 --> T10
 **Owns:** VERSION, flint-plugin/.claude-plugin/plugin.json, README.md, README.ko.md, docs/HISTORY.md, internal/doclint/versions_test.go, docs/plans/2026-11-26-flint-release-scope3.md
 **Produces:** v1.45.0 산출(컴포넌트 충실도 릴리스)·발행·formula 코디네이터 직접.
 
-## 4. 검증·게이트
+## 4. 검증·게이트 — 완료 점검 감시관 (사용자 지정 2026-11-30)
 
-1. 태스크별: TDD + **라이브 스크린샷 대조 판정**(코디네이터) — .superlite/design-ref 원천
-2. 패키지 리뷰(lib/ops)·최종 리뷰·make release·감사 루프(v1.44.0 절차 승계)
-3. 엔진 OOM 재발 시 compose down -v 리셋([[test-engine-oom-volume]])
+**감시관 계약**: 각 태스크의 DONE 보고는 코디네이터 커밋 전에 **독립 감시관**
+(superlite:package-reviewer·태스크별 fresh)의 완료 점검을 통과해야 한다.
+
+1. 감시관 판정 = `COMPLETE` 또는 `INCOMPLETE + 결함 목록(file:line·설계 근거)`
+2. 점검 원천 3축: ① 플랜 해당 태스크 Produces 항목 전수 ② design-ref 해당 PNG 관찰과
+   구현( tmpl/CSS/JS ) 대조 ③ 테스트·골든 증빙 — 셋 중 하나라도 미달이면 INCOMPLETE
+3. INCOMPLETE → 원 구현자에게 결함 목록 회신(수정 후 재점검) — 구현자 자기 보고만으로
+   완료 불인정(v1.44.0 시각 유리 사고 반영)
+4. 코디네이터는 배치 단위로 make build+serve 재기동 후 라이브 스크린샷을 설계 스냅샷과
+   대조 — 최종 시각 판정
+5. 이후: 패키지 리뷰·최종 리뷰·make release·감사 루프(v1.44.0 절차 승계)
+6. 엔진 OOM 재발 시 compose down -v 리셋
