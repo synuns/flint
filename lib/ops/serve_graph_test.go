@@ -478,6 +478,109 @@ func TestGraphPageHTMLShell(t *testing.T) {
 	}
 }
 
+func TestGraphPageHeadBandFidelity(t *testing.T) {
+	withGraphNow(t, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	s := graphTestServer(t, graphFixtureStore(nil, nil))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/graph", nil))
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="graph-help"`,
+		`data-rel="refines"`,
+		`data-rel="supports"`,
+		`data-rel="contradicts"`,
+		`data-rel="duplicates"`,
+		`graph-axis-chip`,
+		`id="graph-view-toggle"`,
+		`id="graph-zoom-level"`,
+		`<section class="graph-head">`,
+		`data-i18n="graph.footer"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph head band missing %q", want)
+		}
+	}
+	if strings.Contains(body, `data-rel="lineage"`) {
+		t.Fatal("lineage must not be a head-band relation toggle (4 relation toggles only)")
+	}
+	if strings.Contains(body, `id="graph-zoom-in-2"`) {
+		t.Fatal("zoom must live in a single canvas pill, not duplicated in the filter row")
+	}
+}
+
+func TestGraphPageLegendBox(t *testing.T) {
+	withGraphNow(t, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	s := graphTestServer(t, graphFixtureStore(nil, nil))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/graph", nil))
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="graph-legend"`,
+		`legend-kind`,
+		`legend-sample--refines`,
+		`legend-sample--supports`,
+		`legend-sample--contradicts`,
+		`legend-sample--duplicates`,
+		`legend-sample--lineage`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph legend missing %q", want)
+		}
+	}
+	legendIdx := strings.Index(body, `id="graph-legend"`)
+	canvasIdx := strings.Index(body, `id="graph-canvas"`)
+	if legendIdx < 0 || canvasIdx < 0 || legendIdx < canvasIdx {
+		t.Fatal("legend must be inside the canvas card")
+	}
+}
+
+func TestGraphPageRailInsideCanvasCard(t *testing.T) {
+	withGraphNow(t, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	s := graphTestServer(t, graphFixtureStore(nil, nil))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/graph", nil))
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	canvasCardIdx := strings.Index(body, `graph-canvas-card`)
+	railIdx := strings.Index(body, `class="graph-rail"`)
+	if canvasCardIdx < 0 || railIdx < 0 {
+		t.Fatal("canvas card and detail rail must both exist")
+	}
+	if railIdx < canvasCardIdx {
+		t.Fatal("detail rail must sit inside the full-width canvas card, not as a separate sibling card")
+	}
+}
+
+func TestGraphSVGScriptFidelityMarkers(t *testing.T) {
+	withGraphNow(t, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	s := graphTestServer(t, graphFixtureStore(nil, nil))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/assets/graph.svg.js", nil))
+	if rec.Code != 200 {
+		t.Fatalf("/assets/graph.svg.js status = %d, want 200", rec.Code)
+	}
+	js := rec.Body.String()
+	for _, want := range []string{
+		"renderIsolatedZone",
+		"lineageChain",
+		"graph-cta",
+		"graph-view-toggle",
+		"renderNodeDetail",
+	} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("graph.svg.js missing %q", want)
+		}
+	}
+}
+
 func TestGraphPagePollBinding(t *testing.T) {
 	withGraphNow(t, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
 	s := graphTestServer(t, graphFixtureStore(nil, nil))

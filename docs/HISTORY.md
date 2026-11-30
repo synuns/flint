@@ -6,6 +6,49 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.45.0 (2026-11-30) — component-fidelity
+
+The dashboard component-by-component fidelity rebuild (docs/plans/
+2026-11-30-flint-v1450-components.md): every v1.44.0 surface was
+reassembled against the pencil design frames — component contracts
+landed in CSS, markup slots separated, and a watcher gate added.
+
+- **[feat] hero fidelity**: the hero is the dark panel from the
+  design — diagnosis banner with the alert mutation (left accent
+  border, badge dot, reddened diagnosis lines), four stat cards
+  (2x2 on tablet), and the `[flint]` headline set in JetBrains Mono
+  28/600 as designed.
+- **[feat] memory loop pipeline cards**: the loop band renders as
+  five equal-width stage cards with two-line heads (stage name 600
+  plus muted sub), mono transition rates at 22/600 between stages,
+  and the reinjection return row; mobile stacks the pipeline
+  vertically.
+- **[feat] activity grass palette and tooltip**: quantile palette
+  and tooltip fidelity for the 53-week grass card.
+- **[feat] panels separated (serve_panels)**: the three secondary
+  panels moved to their own slot with shared contracts —
+  panel-head (14/600 plus mono meta), panel-foot, donut-center
+  overlay (mono 20/600 count inside the doughnut), and pending
+  approvals as a row list (mono id · topic · age right-aligned ·
+  +N link row). Tablet gets the two-column grid (token economy
+  bottom) with the approval wide list exposed at 768px only.
+- **[feat] tabs five-state gallery alignment**: tab styling is
+  delegated to basecoat.css (template-scoped CSS removed) and
+  checked against the five-state gallery board; mobile renders the
+  tabs as an accordion.
+- **[feat] responsive and alert tones**: tablet (topbar compact,
+  hero 2x2, two-column panels) and mobile (panel stack, accordion,
+  minimal topbar) frames; `.is-alert` badge, border, and hero
+  banner mutations on the alert token set.
+- **[feat] topbar popover**: multi-DB popover on the engine chip
+  (details summary, caret rotation, current-row marker), circular
+  icon buttons, and the brand mark alignment.
+- **[feat] i18n catalog grown to 216 keys** covering the rebuilt
+  components.
+- **[process] watcher gate**: completion checks on three axes
+  (structure goldens, served-asset contracts, live screenshot
+  comparison) introduced for the component rounds.
+
 ### v1.44.0 (2026-11-30) — dashboard-redesign
 
 The web dashboard full redesign release (docs/plans/

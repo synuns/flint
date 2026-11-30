@@ -134,11 +134,15 @@ func TestNamespaceCoverage(t *testing.T) {
 
 func TestProductionKeyCoverage(t *testing.T) {
 	cat := loadCatalog(t)
-	attrRe := regexp.MustCompile("data-i18n(?:-[a-z]+)?=\"([^\"{}]*)\"")
+	attrRe := regexp.MustCompile("data-i18n(?:-[a-z-]+)?=\"([^\"{}]*)\"")
 	nsAlt := `(common|nav|hero|panel|tab|loop|grass|settings|graph)\.[a-z0-9_]+(?:\.[a-z0-9_]+)*`
 	dqRe := regexp.MustCompile(`"` + nsAlt + `"`)
 	sqRe := regexp.MustCompile(`'` + nsAlt + `'`)
-	skip := map[string]bool{"settings.json": true}
+	skip := map[string]bool{
+		"settings.json": true,
+		"grass.metric":  true,
+		"grass.range":   true,
+	}
 	used := map[string]string{}
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {

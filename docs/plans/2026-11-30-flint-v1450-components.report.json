@@ -1,0 +1,60 @@
+{
+ "projection_note": "projection: fixed forecast saved at lint 2026-11-30T09:23:10 (plan edited since)",
+ "headline": {
+  "wall_min": {
+   "projected": 8.52,
+   "actual": null
+  },
+  "cost_usd_agents": {
+   "projected": 0.867952,
+   "actual": 0
+  },
+  "task_min": {
+   "projected": 17.04,
+   "actual": 0
+  },
+  "agents": {
+   "projected": 10,
+   "actual": 0
+  }
+ },
+ "cost_split": {
+  "agents_usd": 0,
+  "rework_usd": 0,
+  "coordinator_usd": null,
+  "total_usd": 0.0
+ },
+ "concurrency": {
+  "peak": 0,
+  "projected_peak": 5
+ },
+ "critical_path": {
+  "actual": [],
+  "projected": [
+   "T1",
+   "T2",
+   "T3",
+   "T8",
+   "T10"
+  ],
+  "projected_min": 8.52
+ },
+ "model_mix": {},
+ "coordinator_cost_by_model": null,
+ "quality": {
+  "tests": {
+   "passed": 21,
+   "failed": 0,
+   "skipped": 0,
+   "seconds": 239.5,
+   "mode": "full",
+   "failures": [],
+   "skipped_tests": []
+  },
+  "first_time_pass": 0,
+  "first_time_n": 0,
+  "rework_dispatches": 0,
+  "open_incidents": 0
+ },
+ "tasks": []
+}
