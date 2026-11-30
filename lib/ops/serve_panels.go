@@ -198,9 +198,9 @@ func panelsShortDate(s string) string {
 	return s
 }
 
-var panelsBudgetKVErr = errors.New("panels: budget override needs page-build store access")
+var errPanelsBudget = errors.New("panels: budget override needs page-build store access")
 
-func panelsBudgetKV(string, string) (string, error) { return "", panelsBudgetKVErr }
+func panelsBudgetKV(string, string) (string, error) { return "", errPanelsBudget }
 
 func (d servePageData) PanelSpecs() panelSpecs {
 	e := d.Report.Effect
