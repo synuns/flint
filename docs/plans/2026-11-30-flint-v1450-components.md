@@ -75,7 +75,7 @@ T9 --> T10
 **Review Focus:** 데이터 계약 불변.
 
 ### T5 C-Panel×3 · Complexity 3 · Est. context 20k
-**Owns:** lib/ops/serve_panels.go(신규 분리), lib/ops/serve_panels_test.go(신규)
+**Owns:** lib/ops/serve_panels.go(신규 분리), lib/ops/serve_panels_test.go(신규), lib/ops/serve_settings.tmpl.html(설정 이중 로드 수리 — v1.44 T5 승계), lib/ops/serve_settings_test.go(동일)
 **Produces:** 회상·토큰·승인 3패널을 컴포넌트 파일로 분리·충실도(차트 바인딩 포함).
 **Review Focus:** Chart.js 바인딩·데이터 원천 불변.
 

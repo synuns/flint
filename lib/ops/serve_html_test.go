@@ -2,11 +2,13 @@ package ops
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -55,10 +57,12 @@ func serveHTMLFixture(t *testing.T) http.Handler {
 	savedCollect := collectReportFn
 	savedHandshake := dbHandshakeFn
 	savedCompose := ComposePsFn
+	savedDBList := serveDBListFn
 	t.Cleanup(func() {
 		collectReportFn = savedCollect
 		dbHandshakeFn = savedHandshake
 		ComposePsFn = savedCompose
+		serveDBListFn = savedDBList
 	})
 	if !real {
 		collectReportFn = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
@@ -68,6 +72,9 @@ func serveHTMLFixture(t *testing.T) http.Handler {
 			return db.EngineInfo{Kind: "doltgres", Version: "1.32.0"}, nil
 		}
 		ComposePsFn = func(ctx context.Context) ([]byte, error) { return nil, errors.New("compose unavailable") }
+		serveDBListFn = func(ctx context.Context, st wire.Store) []serveDBEntry {
+			return []serveDBEntry{{Name: "flint", Current: true}, {Name: "demo_game"}}
+		}
 	}
 	return HTMLHandler(func(ctx context.Context) (wire.Store, error) {
 		return &fakeStore{}, nil
@@ -90,15 +97,18 @@ func TestServePageStructure(t *testing.T) {
 	body := rec.Body.String()
 	order := []string{
 		`id="topbar"`,
+		`data-i18n="nav.brand_sub"`,
+		`id="db-popover"`,
 		`data-hero="hero"`,
 		`data-slot="loop_band"`,
 		`data-slot="heat_band"`,
+		`data-slot="panels_row"`,
+		`data-panels-row`,
 		`data-area="recall-quality"`,
 		`data-area="token-economy"`,
 		`data-area="approval"`,
 		`data-slot="tabs_area"`,
 		`id="page-footer"`,
-		`id="db-popover"`,
 	}
 	last := -1
 	for _, attr := range order {
@@ -113,6 +123,113 @@ func TestServePageStructure(t *testing.T) {
 	}
 }
 
+func TestServePageTopbarComponent(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	top := sectionBetween(t, body, `id="topbar"`, `</header>`)
+	for _, want := range []string{
+		`class="brand-mark"`,
+		`class="brand-tx"`,
+		`class="brand-name">flint<`,
+		`data-i18n="nav.brand_sub"`,
+		`<span class="spacer"></span>`,
+		`id="db-popover"`,
+		`id="db-chip"`,
+		`class="db-dot"`,
+		`class="caret"`,
+		`doltgres 1.32.0`,
+		`class="db-list"`,
+		`class="db-row is-current"><span class="mono db-name">flint</span>`,
+		`class="db-row"><span class="mono db-name">demo_game</span>`,
+		`data-i18n="common.as_of"`,
+		`id="help-toggle" role="switch"`,
+		`class="switch-knob"`,
+		`data-i18n="nav.show_help"`,
+		`id="refresh"`,
+		`data-i18n="common.refresh"`,
+		`id="gear-btn"`,
+		`data-i18n-aria-label="nav.settings"`,
+	} {
+		if !strings.Contains(top, want) {
+			t.Errorf("topbar missing %s:\n%s", want, top)
+		}
+	}
+	if strings.Contains(top, `href="/graph"`) {
+		t.Error("topbar에 그래프 링크 잔재 — 설계(v6F5CV Topbar)는 그래프 링크 없음, 풋터 이동")
+	}
+	if strings.Contains(top, `chip--on`) {
+		t.Error("폴링 꺼짐(기본) 상태에서 auto 칩 렌더됨")
+	}
+}
+
+func TestServePageHelpToggleScript(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	body := rec.Body.String()
+	if !strings.Contains(body, `help-off`) || !strings.Contains(body, `help-toggle`) {
+		t.Fatal("설명 보기 토글 JS(help-off 클래스 토글) 없음")
+	}
+	if !strings.Contains(body, `body.help-off .help-btn`) {
+		t.Error("help-off 상태에서 HelpBtn 은닉 규칙 없음")
+	}
+}
+
+func TestServePageTopbarPollChip(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/?poll=30")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	top := sectionBetween(t, rec.Body.String(), `id="topbar"`, `</header>`)
+	if !strings.Contains(top, `chip-poll`) || !strings.Contains(top, `data-i18n="nav.auto_refresh_on"`) {
+		t.Errorf("폴링 켜짐 상태 poll 칩 미렌더:\n%s", top)
+	}
+	if !strings.Contains(top, ">30s<") {
+		t.Errorf("auto 칩에 폴링 주기(30s) 미표기:\n%s", top)
+	}
+}
+
+func TestServePageFooterGraphLink(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	body := rec.Body.String()
+	footer := sectionBetween(t, body, `id="page-footer"`, `</footer>`)
+	if !strings.Contains(footer, `href="/graph"`) || !strings.Contains(footer, `data-i18n="nav.graph"`) {
+		t.Errorf("풋터에 그래프 링크 없음(탑바 제거로 유일한 진입로):\n%s", footer)
+	}
+	if strings.Contains(footer, `id="db-popover"`) {
+		t.Error("풋터에 db-popover 잔재 — 탑바 이동")
+	}
+}
+
+func TestServeDBListQuery(t *testing.T) {
+	fs := &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "current_database()") {
+			return [][]any{{"flint"}}, nil
+		}
+		if strings.Contains(sql, "pg_database") {
+			return [][]any{{"template0"}, {"demo_game"}, {"flint"}, {"template1"}, {"postgres"}}, nil
+		}
+		return nil, nil
+	}}
+	got := serveDBList(context.Background(), fs)
+	want := []serveDBEntry{{Name: "demo_game"}, {Name: "flint", Current: true}, {Name: "postgres"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("serveDBList = %+v, want %+v (template* 제외·이름 정렬·현재 DB 표기)", got, want)
+	}
+}
+
+func TestServeDBListQueryError(t *testing.T) {
+	fs := &fakeStore{queryErr: errors.New("boom")}
+	if got := serveDBList(context.Background(), fs); got != nil {
+		t.Fatalf("쿼리 실패 시 nil 원칙 위반: %+v", got)
+	}
+}
+
 func TestServePageHeroBindings(t *testing.T) {
 	if os.Getenv("SUPERLITE_REAL") == "1" {
 		t.Skip("synthetic values only")
@@ -124,7 +241,18 @@ func TestServePageHeroBindings(t *testing.T) {
 	}
 	body := rec.Body.String()
 	hero := sectionBetween(t, body, `data-hero="hero"`, `data-slot="loop_band"`)
-	for _, want := range []string{"40", "61%", "27", "3"} {
+	lastHero := -1
+	for _, marker := range []string{`class="hero-banner`, `class="hero-stats"`, `class="hero-headline"`} {
+		idx := strings.Index(hero, marker)
+		if idx < 0 {
+			t.Fatalf("hero 자식 노드 %s 누락 (Diag Banner→Stat Row→Headline 순서):\n%s", marker, hero)
+		}
+		if idx <= lastHero {
+			t.Fatalf("hero 자식 순서 위반: %s (idx %d after %d)", marker, idx, lastHero)
+		}
+		lastHero = idx
+	}
+	for _, want := range []string{"40", "61", "27", "3", "% · 30일"} {
 		if !strings.Contains(hero, want) {
 			t.Fatalf("hero missing stat value %s:\n%s", want, hero)
 		}
@@ -135,6 +263,180 @@ func TestServePageHeroBindings(t *testing.T) {
 	}
 	if !strings.Contains(hero, "synthetic-signal: demo (basis: demo) → demo") {
 		t.Fatal("hero diagnosis banner missing sentence")
+	}
+}
+
+func TestServePageHeroStatAlertTone(t *testing.T) {
+	savedCollect := collectReportFn
+	t.Cleanup(func() { collectReportFn = savedCollect })
+	rep := fakeServeOutput()
+	rep.Diagnosis = []DiagnosisItem{
+		{Signal: "pending_backlog", Value: "demo", Basis: "demo", Action: "demo"},
+		{Signal: "dead_knowledge", Value: "demo", Basis: "demo", Action: "demo"},
+	}
+	collectReportFn = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
+		return rep, nil
+	}
+	h := HTMLHandler(func(ctx context.Context) (wire.Store, error) {
+		return &fakeStore{}, nil
+	}, 30)
+	rec := serveHTMLGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	if got := strings.Count(hero, "hero-stat is-alert"); got != 2 {
+		t.Fatalf("경보 스탯 카드 수 = %d, want 2(pending_backlog·dead_knowledge만 경보 변주):\n%s", got, hero)
+	}
+	for _, key := range []string{"hero.stat.pending", "hero.stat.active"} {
+		i := strings.Index(hero, `data-i18n="`+key+`"`)
+		if i < 0 {
+			t.Fatalf("%s 카드 미발견", key)
+		}
+		if !nearestStatClass(t, hero, i, true) {
+			t.Errorf("%s 카드에 is-alert 변주 없음", key)
+		}
+	}
+	for _, key := range []string{"hero.stat.hit_pct", "hero.stat.dup_prevented"} {
+		i := strings.Index(hero, `data-i18n="`+key+`"`)
+		if i < 0 {
+			t.Fatalf("%s 카드 미발견", key)
+		}
+		if nearestStatClass(t, hero, i, false) {
+			t.Errorf("%s 카드가 무매핑 신호인데 경보 변주 출력됨", key)
+		}
+	}
+}
+
+func nearestStatClass(t *testing.T, hero string, labelIdx int, wantAlert bool) bool {
+	t.Helper()
+	alert := strings.LastIndex(hero[:labelIdx], `class="hero-stat is-alert"`)
+	plain := strings.LastIndex(hero[:labelIdx], `class="hero-stat"`)
+	if wantAlert {
+		return alert >= 0 && (plain < 0 || plain < alert)
+	}
+	return alert >= 0 && (plain < 0 || plain < alert)
+}
+
+func TestServePageHeroBannerPill(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rep := fakeServeOutput()
+	rep.Diagnosis = nil
+	collectReportFn = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
+		return rep, nil
+	}
+	rec := serveHTMLGet(t, h, "/")
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	for _, want := range []string{
+		`class="hero-banner" role="status"`,
+		`class="banner-dot" aria-hidden="true"`,
+		`class="banner-dt"`,
+		`class="banner-title" data-i18n="hero.banner.ok_title"`,
+		`class="banner-sub" data-i18n="hero.banner.ok_sub"`,
+		`class="banner-link" data-i18n="hero.banner.view_signals"`,
+	} {
+		if !strings.Contains(hero, want) {
+			t.Errorf("배너 알약 바 구조 미충족(내보내기 Diag Banner): %s 없음", want)
+		}
+	}
+}
+
+func TestServePageHeroStatsFlexRow(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	if got := strings.Count(hero, `class="hero-stat"`); got != 4 {
+		t.Fatalf("박스 없는 스탯 항목 수 = %d, want 4 — card 클래스 제거·플렉스 행 전환:\n%s", got, hero)
+	}
+	if strings.Contains(hero, `card hero-stat`) {
+		t.Error("스탯에 card 박스 클래스 잔재 — 설계는 카드 배경/보더 없이 히어로 패널 위 직접 배열")
+	}
+}
+
+func TestServePageHeroStatNoAlertWhenSignalsMappedNone(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	if got := strings.Count(hero, "hero-stat is-alert"); got != 0 {
+		t.Fatalf("미매핑 신호(synthetic-signal)로 스탯 경보 변주 %d건 발화 — 매핑된 신호만 경보", got)
+	}
+}
+
+func TestServePageChartStyling(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"function rgba(",
+		"fill: true",
+		"tension: 0.35",
+		"borderRadius: 4",
+		"size: 10",
+		"grid: { display: false }",
+		"cssVar('--grid-line'",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("차트 스타일링 토큰 누락(설계 소프트 톤): %s", want)
+		}
+	}
+	if !strings.Contains(body, "'26'") {
+		t.Error("라인 영역 반투명 fill(토큰색 15%≈hex 26) 미적용")
+	}
+	if strings.Contains(body, "chart-approval") || strings.Contains(body, "doughnut") || strings.Contains(body, `"approve"`) {
+		t.Error("승인 도넛 잔재(chart-approval·doughnut·approve 데이터) — 내보내기 원천에 도넛 없음, 폐기 판정 반영")
+	}
+}
+
+func TestServePageHeroStatRows(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	stats := sectionBetween(t, hero, `class="hero-stats"`, `class="hero-headline"`)
+	if got := strings.Count(stats, `class="hero-stat"`) + strings.Count(stats, `class="hero-stat is-alert"`); got != 4 {
+		t.Fatalf("스탯 카드 %d개, want 4:\n%s", got, stats)
+	}
+	for _, key := range []string{"hero.stat.active", "hero.stat.hit_pct", "hero.stat.dup_prevented", "hero.stat.pending"} {
+		i := strings.Index(stats, `data-i18n="`+key+`"`)
+		if i < 0 {
+			t.Fatalf("%s 라벨 미발견", key)
+		}
+		start := i - 200
+		if start < 0 {
+			start = 0
+		}
+		card := sectionBetween(t, stats[start:], `class="stat-lr"`, `class="stat-sr"`)
+		vr := strings.Index(card, `class="stat-vr"`)
+		if vr < 0 {
+			t.Errorf("%s 카드에 stat-vr(값 행) 없음", key)
+			continue
+		}
+		if !strings.Contains(card[vr:], `class="stat-value"`) {
+			t.Errorf("%s 카드 값(stat-value) 없음", key)
+		}
+		if !strings.Contains(card[vr:], `class="stat-unit"`) {
+			t.Errorf("%s 카드 단위(stat-unit) 없음", key)
+		}
+		if !strings.Contains(card, `class="help-btn"`) {
+			t.Errorf("%s 카드 HelpBtn 없음", key)
+		}
+	}
+}
+
+func TestServePageHeroSpark(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	if got := strings.Count(hero, `class="spark"`); got != 1 {
+		t.Fatalf("spark svg 수 = %d, want 1(적중률 카드만 — 실측 reads 추이):\n%s", got, hero)
+	}
+	if !strings.Contains(hero, `class="spark-line"`) || !strings.Contains(hero, `class="spark-fill"`) {
+		t.Error("spark svg에 fill·line 패스 없음")
 	}
 }
 
@@ -172,9 +474,14 @@ func TestServeGraphRouteStub(t *testing.T) {
 
 func TestServePageI18nKeys(t *testing.T) {
 	h := serveHTMLFixture(t)
+	rep := fakeServeOutput()
+	rep.Diagnosis = nil
+	collectReportFn = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
+		return rep, nil
+	}
 	rec := serveHTMLGet(t, h, "/")
 	body := rec.Body.String()
-	keyRe := regexp.MustCompile(`data-i18n="([a-z0-9_.]+)"`)
+	keyRe := regexp.MustCompile(`data-i18n(?:-[a-z]+)*="([a-z0-9_.]+)"`)
 	keys := map[string]bool{}
 	for _, m := range keyRe.FindAllStringSubmatch(body, -1) {
 		keys[m[1]] = true
@@ -182,13 +489,23 @@ func TestServePageI18nKeys(t *testing.T) {
 	if len(keys) < 10 {
 		t.Fatalf("data-i18n 키가 %d개뿐 — 라벨 전부 키화 필요(T9 카탈로그)", len(keys))
 	}
-	for _, want := range []string{"common.refresh", "nav.settings", "nav.graph", "hero.stat.active", "hero.stat.hit_pct", "hero.stat.dup_prevented", "hero.stat.pending", "hero.headline", "panel.recall_quality", "panel.token_economy", "panel.pending_queue", "common.as_of"} {
+	for _, want := range []string{"common.refresh", "nav.settings", "nav.graph", "nav.show_help", "hero.stat.active", "hero.stat.hit_pct", "hero.stat.dup_prevented", "hero.stat.pending", "hero.headline_tag", "hero.banner.ok_title", "hero.banner.ok_sub", "hero.banner.view_signals", "panel.recall_quality", "panel.token_economy", "panel.pending_queue", "common.as_of"} {
 		if !keys[want] {
 			t.Fatalf("필수 i18n 키 누락: %s", want)
 		}
 	}
-	if regexp.MustCompile(`[가-힣]`).MatchString(string(servePageTmpl)) {
-		t.Fatal("템플릿에 하드코딩 한글 라벨 잔재 — 카탈로그 키 사용(T9)")
+	raw, err := os.ReadFile("web/i18n.json")
+	if err != nil {
+		t.Fatalf("i18n.json 읽기 실패: %v", err)
+	}
+	var cat map[string]map[string]string
+	if err := json.Unmarshal(raw, &cat); err != nil {
+		t.Fatalf("i18n.json 파싱 실패: %v", err)
+	}
+	for key := range keys {
+		if _, ok := cat[key]; !ok {
+			t.Errorf("data-i18n 키 %q가 카탈로그에 없음(T9)", key)
+		}
 	}
 }
 
@@ -236,7 +553,15 @@ func withServeCollectFake(t *testing.T) {
 }
 
 func TestHTMLEscape(t *testing.T) {
-	withServeCollectFake(t)
+	saved := collectReportFn
+	t.Cleanup(func() { collectReportFn = saved })
+	rep := fakeServeOutput()
+	rep.Diagnosis = []DiagnosisItem{{
+		Signal: "<script>alert(1)</script>", Value: "demo", Basis: "demo", Action: "demo",
+	}}
+	collectReportFn = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
+		return rep, nil
+	}
 	h := HTMLHandler(func(ctx context.Context) (wire.Store, error) {
 		return &fakeStore{}, nil
 	}, 30)

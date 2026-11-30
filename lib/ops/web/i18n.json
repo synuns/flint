@@ -13,7 +13,9 @@
   "nav.dashboard": {"ko": "대시보드", "en": "Dashboard"},
   "nav.graph": {"ko": "지식 그래프", "en": "Knowledge graph"},
   "nav.settings": {"ko": "설정", "en": "Settings"},
+  "nav.brand_sub": {"ko": "장기기억 계기판", "en": "long-term memory panel"},
   "nav.auto_refresh_on": {"ko": "자동 갱신 중", "en": "Auto-refresh on"},
+  "nav.show_help": {"ko": "설명 보기", "en": "Show help"},
 
   "hero.diagnosis": {"ko": "종합 진단", "en": "Diagnosis"},
   "hero.status.ok": {"ko": "정상", "en": "Healthy"},
@@ -25,6 +27,10 @@
   "hero.stat.dup_prevented": {"ko": "중복 차단", "en": "Duplicates prevented"},
   "hero.headline": {"ko": "주입 미리보기", "en": "Injection preview"},
   "hero.headline_hint": {"ko": "세션 시작 시 주입되는 [flint] 헤드라인", "en": "The [flint] headline injected at session start"},
+  "hero.headline_tag": {"ko": "세션 시작 요약", "en": "Session start summary"},
+  "hero.banner.ok_title": {"ko": "자가진단 정상 — 건강 신호 0건", "en": "Self-check normal — 0 failing signals"},
+  "hero.banner.ok_sub": {"ko": "9개 신호(hot 예산 · 빈 검색 근접 · 잠든 지식 등) 모두 문제 없음", "en": "All 9 signals (hot budget · zero-hit proximity · dormant knowledge etc.) pass"},
+  "hero.banner.view_signals": {"ko": "신호 전체 보기 →", "en": "View all signals →"},
 
   "panel.recall_quality": {"ko": "회상 품질", "en": "Recall quality"},
   "panel.token_economy": {"ko": "토큰 경제", "en": "Token economy"},
@@ -149,6 +155,7 @@
   "grass.legend.more": {"ko": "많음", "en": "More"},
   "grass.subtitle_hint": {"ko": "지표별 일별 활동량", "en": "Daily activity by metric"},
   "grass.total": {"ko": "총", "en": "Total"},
+  "grass.total_count": {"ko": "합계", "en": "Total"},
   "grass.empty.title": {"ko": "전 구간 0", "en": "All zero"},
   "grass.empty.body": {"ko": "첫 활동이 기록되면 잔디가 채워집니다", "en": "Cells fill in as activity is recorded"},
   "grass.wd.mon": {"ko": "월", "en": "Mon"},
@@ -204,7 +211,7 @@
   "graph.isolated": {"ko": "고립 지식", "en": "Isolated"},
   "graph.zoom_in": {"ko": "확대", "en": "Zoom in"},
   "graph.zoom_out": {"ko": "축소", "en": "Zoom out"},
-  "graph.node_detail": {"ko": "지식 상세", "en": "Node detail"},
+  "graph.node_detail": {"ko": "노드 상세", "en": "Node detail"},
   "graph.read_count": {"ko": "참조 횟수", "en": "Read count"},
   "graph.confidence": {"ko": "확신도", "en": "Confidence"},
   "graph.empty": {"ko": "표시할 지식이 없습니다", "en": "No knowledge to show"},
@@ -212,5 +219,13 @@
   "graph.axis": {"ko": "축", "en": "Axis"},
   "graph.axis.lineage": {"ko": "계보 층위 ↓ · 관계 군집 →", "en": "Lineage depth ↓ · relation cluster →"},
   "graph.view": {"ko": "보기", "en": "View"},
-  "graph.select_node": {"ko": "노드를 선택하세요", "en": "Select a node"}
+  "graph.help": {"ko": "그래프 안내", "en": "Graph help"},
+  "graph.select_node": {"ko": "노드를 선택하세요", "en": "Select a node"},
+  "graph.footer": {"ko": "flint report --serve · localhost 전용 · 예시 수치는 전부 합성", "en": "flint report --serve · localhost only · all example figures are synthetic"},
+  "graph.view.all": {"ko": "전체", "en": "All"},
+  "graph.view.list": {"ko": "목록", "en": "List"},
+  "graph.links": {"ko": "링크", "en": "Links"},
+  "graph.lineage_tree": {"ko": "계보 승계", "en": "Lineage succession"},
+  "graph.current": {"ko": "현재", "en": "current"},
+  "graph.cta.maintain": {"ko": "유지보수에서 계보 처리 →", "en": "Handle lineage in maintenance →"}
 }

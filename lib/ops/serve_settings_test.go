@@ -106,8 +106,12 @@ func TestSettingsPanelI18nKeys(t *testing.T) {
 
 func TestSettingsPanelLoadsScript(t *testing.T) {
 	html := renderSettingsPanel(t)
-	if !strings.Contains(html, `src="/assets/settings.js"`) {
-		t.Error("/assets/settings.js 스크립트 태그 부재 — T1 에셋 라우트로 서빙됨")
+	if strings.Contains(html, `src="/assets/settings.js"`) {
+		t.Error("settings_panel이 settings.js를 자체 로드 — serve_page의 단일 로드와 이중 로딩(모달 togglePanel 순효과) 유발")
+	}
+	page := servePageTmpl
+	if got := strings.Count(page, `src="/assets/settings.js"`); got != 1 {
+		t.Errorf("serve_page settings.js 로드 수 = %d, want 1", got)
 	}
 }
 

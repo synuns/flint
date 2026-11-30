@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"net/http"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,6 +29,42 @@ var serveSettingsTmpl string
 var collectReportFn = CollectReport
 
 var dbHandshakeFn = serveHandshake
+
+type serveDBEntry struct {
+	Name    string
+	Current bool
+}
+
+var serveDBListFn = serveDBList
+
+func serveDBList(ctx context.Context, st wire.Store) []serveDBEntry {
+	current := ""
+	if rows, err := st.Query(ctx, `SELECT current_database()`); err == nil &&
+		len(rows) > 0 && len(rows[0]) > 0 && rows[0][0] != nil {
+		current = strings.TrimSpace(fmt.Sprint(rows[0][0]))
+	}
+	rows, err := st.Query(ctx, `SELECT datname FROM pg_database`)
+	if err != nil {
+		return nil
+	}
+	names := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if len(r) == 0 || r[0] == nil {
+			continue
+		}
+		name := strings.TrimSpace(fmt.Sprint(r[0]))
+		if name == "" || name == "template0" || name == "template1" {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	list := make([]serveDBEntry, 0, len(names))
+	for _, name := range names {
+		list = append(list, serveDBEntry{Name: name, Current: name == current})
+	}
+	return list
+}
 
 const serveTabsBudget = 800 * time.Millisecond
 
@@ -100,9 +137,16 @@ type serveArea struct {
 }
 
 type serveStatCard struct {
-	Key   string
-	Value string
-	Def   string
+	Key       string
+	Value     string
+	Unit      string
+	Def       string
+	Spark     string
+	SparkFill string
+	Delta     string
+	DeltaTone string
+	Note      string
+	Alert     bool
 }
 
 type serveCharts struct {
@@ -112,7 +156,6 @@ type serveCharts struct {
 	ReadBytes  []int    `json:"read_bytes"`
 	HotBytes   []int    `json:"hot_bytes"`
 	BriefBytes []int    `json:"brief_bytes"`
-	Approve    []int    `json:"approve"`
 }
 
 type servePageData struct {
@@ -122,6 +165,7 @@ type servePageData struct {
 	PollOn      bool
 	Engine      db.EngineInfo
 	EngineOK    bool
+	DBs         []serveDBEntry
 	Headline    string
 	Stats       []serveStatCard
 	Charts      template.JS
@@ -167,12 +211,38 @@ func serveAreas(rep ReportOutput) []serveArea {
 	}
 }
 
-func serveStats(rep ReportOutput) []serveStatCard {
+func serveStats(rep ReportOutput, days int, tabs TabsData) []serveStatCard {
+	sig := make(map[string]bool, len(rep.Diagnosis))
+	for _, d := range rep.Diagnosis {
+		sig[d.Signal] = true
+	}
+	maxAge, expiringSoon := 0, 0
+	for _, it := range tabs.Pending.Items {
+		if it.AgeDays > maxAge {
+			maxAge = it.AgeDays
+		}
+		if it.ExpiringSoon {
+			expiringSoon++
+		}
+	}
+	sparkVals := make([]int, 0, len(rep.Days))
+	for _, d := range rep.Days {
+		sparkVals = append(sparkVals, d.Read)
+	}
+	spark, sparkFill := sparkPaths(sparkVals)
+	savings := "—"
+	if rep.Effect.Cost.SavingsLowerBoundBytes > 0 {
+		savings = fmt.Sprintf("절약 ≈ %.1fKB", float64(rep.Effect.Cost.SavingsLowerBoundBytes)/1024)
+	}
 	return []serveStatCard{
-		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Def: "Active knowledge"},
-		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct) + "%", Def: "Recall hit rate"},
-		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Def: "Duplicates prevented"},
-		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Def: "Pending approvals"},
+		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Unit: "건", Def: "Active knowledge",
+			Note: fmt.Sprintf("90일 미접근 %d건 · 무독 %d건", rep.Stale.Days90, rep.Stale.NeverRead), Alert: sig["dead_knowledge"]},
+		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct), Unit: fmt.Sprintf("%% · %d일", days), Def: "Recall hit rate",
+			Spark: spark, SparkFill: sparkFill, Note: fmt.Sprintf("빈 검색 %d%%", rep.ZeroPct), Alert: sig["recall_led_below_goal"]},
+		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Unit: fmt.Sprintf("회 · %d일", days), Def: "Duplicates prevented",
+			Note: savings},
+		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Unit: "건", Def: "Pending approvals",
+			Delta: fmt.Sprintf("최고령 +%dd", maxAge), DeltaTone: "warn", Note: fmt.Sprintf("만료 임박 %d건", expiringSoon), Alert: sig["pending_backlog"]},
 	}
 }
 
@@ -184,12 +254,6 @@ func serveChartsData(rep ReportOutput) serveCharts {
 		ReadBytes:  make([]int, 0, len(rep.Days)),
 		HotBytes:   make([]int, 0, len(rep.Days)),
 		BriefBytes: make([]int, 0, len(rep.Days)),
-		Approve: []int{
-			rep.Curation.ApproveDone,
-			rep.Curation.MaintainSupersede,
-			rep.Curation.ImportAdded,
-			rep.Curation.ImportSkipped,
-		},
 	}
 	for _, d := range rep.Days {
 		c.Dates = append(c.Dates, d.Date)
@@ -252,6 +316,7 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 			return
 		}
 		engine, herr := dbHandshakeFn(r.Context(), st)
+		dbs := serveDBListFn(r.Context(), st)
 		charts, _ := json.Marshal(serveChartsData(rep))
 		poll := servePollSeconds(r)
 		tabsCtx, cancelTabs := context.WithTimeout(r.Context(), serveTabsBudget)
@@ -266,8 +331,9 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 			PollOn:      poll > 0,
 			Engine:      engine,
 			EngineOK:    herr == nil,
+			DBs:         dbs,
 			Headline:    knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
-			Stats:       serveStats(rep),
+			Stats:       serveStats(rep, days, tabs),
 			Charts:      template.JS(charts),
 			Report:      rep,
 			LoopBand:    newLoopBandData(rep, days),

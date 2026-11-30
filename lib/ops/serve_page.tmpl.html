@@ -1,5 +1,6 @@
 {{define "loop_band"}}{{end}}
 {{define "heat_band"}}{{end}}
+{{define "panels_row"}}{{end}}
 {{define "tabs_area"}}{{end}}
 {{define "settings_panel"}}{{end}}
 <!doctype html>
@@ -9,80 +10,119 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="common.app_title">flint</title>
 <link rel="stylesheet" href="/assets/basecoat.css">
+<style>
+#topbar .brand{display:flex;align-items:center;gap:10px}
+#topbar .brand-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#0F1411;border-radius:7px;color:#7CC49B;font-family:var(--font-mono),monospace;font-size:14px;font-weight:600}
+#topbar .brand-tx{display:flex;flex-direction:column;gap:1px}
+#topbar .brand-name{font-family:var(--font-mono),monospace;font-size:15px;font-weight:600;color:#ECEBE6}
+#topbar .brand-sub{font-family:var(--font-label);font-size:11px;font-weight:400;color:#A6ABA3}
+#topbar .db-pill{background:#1E3A2F;border:1px solid #2C322D;border-radius:7px;padding:5px 11px;gap:7px}
+#topbar .db-dot{width:7px;height:7px;border-radius:4px;background:#4CA97C}
+#topbar .db-pill-t{font-family:var(--font-mono),monospace;font-size:11px;font-weight:600;color:#6FC49A}
+#topbar .db-pill .caret{font-size:10px;color:#7E837B}
+#topbar .chip-asof,#topbar .chip-poll{background:#101311;border:1px solid #2C322D;border-radius:6px;padding:4px 9px;font-family:var(--font-mono),monospace;font-size:11px;font-weight:400;color:#A6ABA3}
+#topbar .switch{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:0;cursor:pointer}
+#topbar .switch-pill{position:relative;width:32px;height:18px;border-radius:9px;background:#6FC49A;transition:background .15s}
+#topbar .switch-knob{position:absolute;top:2px;left:15px;width:14px;height:14px;border-radius:7px;background:#FFFFFF;transition:left .15s}
+#topbar .switch[aria-checked="false"] .switch-pill{background:#31423A}
+#topbar .switch[aria-checked="false"] .switch-knob{left:2px}
+#topbar .switch-label{font-family:var(--font-label);font-size:11px;color:#A6ABA3}
+#topbar .btn-refresh{background:#0F1411;border:1px solid #2C322D;border-radius:8px;padding:6px 12px;font-family:var(--font-label);font-size:12px;font-weight:600;color:#EDEBE6}
+.help-btn{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;background:#31423A;border-radius:7px;color:#B9C4BF;font-family:var(--font-label);font-size:9px;font-weight:600;flex-shrink:0;cursor:help}
+body.help-off .help-btn{display:none}
+.hero-banner{display:flex;align-items:center;gap:12px;background:#1D2A24;border:1px solid #2E3833;border-radius:9px;padding:10px 14px;width:100%}
+.hero-banner.is-alert{background:#3B201B;border-color:#543029}
+.hero-banner .banner-dot{flex-shrink:0;width:9px;height:9px;border-radius:5px;background:#7CC49B}
+.hero-banner.is-alert .banner-dot{background:#E06A4A}
+.hero-banner .banner-dt{display:flex;flex-direction:column;gap:2px;flex:1 1 0}
+.hero-banner .banner-title{font-family:var(--font-label);font-size:14px;font-weight:600;color:#D8E4DE}
+.hero-banner .banner-sub{font-family:var(--font-label);font-size:11px;color:#9AA9A3}
+.hero-banner .banner-link{border:1px solid #3A4A42;border-radius:6px;padding:4px 8px;font-family:var(--font-label);font-size:11px;font-weight:600;color:#7CC49B}
+.hero-stats{display:flex;flex-direction:row;gap:14px;width:100%}
+.hero .hero-stat{display:flex;flex-direction:column;gap:6px;flex:1 1 0;background:#1D2A24;border:1px solid #2E3833;border-radius:9px;padding:14px}
+.hero .hero-stat.is-alert{border-color:#543029}
+.hero-stat .stat-lr{display:flex;align-items:center;gap:6px}
+.hero-stat .stat-label{font-family:var(--font-label);font-size:12px;font-weight:500;color:#B9C4BF}
+.hero-stat .stat-vr{display:flex;align-items:flex-end;gap:12px}
+.hero-stat .stat-v{display:flex;align-items:baseline;gap:3px}
+.hero-stat .stat-value{font-family:var(--font-mono),monospace;font-size:30px;font-weight:600;color:#F2F5F3;line-height:normal}
+.hero-stat .stat-unit{font-family:var(--font-label);font-size:12px;color:#9AA9A3}
+.hero-stat .spark{width:84px;height:30px;flex-shrink:0}
+.hero-stat .spark-fill{fill:#1D2A24}
+.hero-stat .spark-line{fill:none;stroke:#7CC49B;stroke-width:1.5}
+.hero-stat .stat-sr{display:flex;align-items:center;gap:6px}
+.hero-stat .delta-chip{background:#1E3A2F;border-radius:5px;padding:2px 6px;font-family:var(--font-mono),monospace;font-size:10px;font-weight:600;color:#7CC49B}
+.hero-stat .delta-chip--warn{background:#3E2F17;color:#E0A458}
+.hero-stat .stat-note{font-family:var(--font-label);font-size:10px;color:#9AA9A3}
+.hero-headline{display:flex;align-items:center;gap:10px;background:#161D19;border:1px solid #2E3833;border-radius:9px;padding:10px 14px;width:100%}
+.hero-headline .tag-chip{background:#22302A;border-radius:5px;padding:2px 7px;font-family:var(--font-label);font-size:10px;font-weight:600;color:#7CC49B;flex-shrink:0}
+.hero-headline code{font-size:12px;color:#C7D2CC}
+</style>
 <script src="/assets/chart.vendor.js" defer></script>
 <script src="/assets/app.js" defer></script>
 <script src="/assets/settings.js" defer></script>
 </head>
 <body data-poll="{{.Poll}}" data-days="{{.Days}}">
 <header id="topbar" class="topbar">
-<span class="brand">flint</span>
-<span class="chip" id="db-chip-display">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</span>
-<span class="meta"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time></span>
-{{if .PollOn}}<span class="chip chip--on" data-i18n="nav.auto_refresh_on">auto</span>{{end}}
+<div class="brand" id="brand">
+<span class="brand-mark" aria-hidden="true">f</span>
+<div class="brand-tx">
+<span class="brand-name">flint</span>
+<span class="brand-sub" data-i18n="nav.brand_sub">장기기억 계기판</span>
+</div>
+</div>
 <span class="spacer"></span>
-<a class="btn" href="/graph" data-i18n="nav.graph">Graph</a>
-<button type="button" class="btn" id="refresh" data-i18n="common.refresh">Refresh</button>
-<button type="button" class="btn" id="gear-btn" data-i18n="nav.settings">Settings</button>
+<details id="db-popover" class="db-popover">
+<summary class="chip db-pill" id="db-chip"><span class="db-dot" aria-hidden="true"></span><span class="db-pill-t">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</span><span class="caret" aria-hidden="true">&#9662;</span></summary>
+<div class="popover-body">
+<p class="mono popover-engine">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}} &middot; {{.Days}}d &middot; poll {{.Poll}}s</p>
+{{if .DBs}}<ul class="db-list">
+{{range .DBs}}<li class="db-row{{if .Current}} is-current{{end}}"><span class="mono db-name">{{.Name}}</span></li>{{end}}
+</ul>{{end}}
+</div>
+</details>
+<span class="chip chip-asof"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time></span>
+{{if .PollOn}}<span class="chip chip-poll"><span data-i18n="nav.auto_refresh_on">auto</span> <span class="mono poll-secs">{{.Poll}}s</span></span>{{end}}
+<button type="button" class="switch" id="help-toggle" role="switch" aria-checked="true" data-i18n-aria-label="nav.show_help"><span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span><span class="switch-label" data-i18n="nav.show_help">설명 보기</span></button>
+<button type="button" class="btn btn-refresh" id="refresh" data-i18n="common.refresh">새로고침</button>
+<button type="button" class="btn btn--icon" id="gear-btn" aria-label="Settings" data-i18n-aria-label="nav.settings">&#9881;&#65038;</button>
 </header>
 <main>
 <section class="hero" data-hero="hero">
 <div class="hero-banner{{if .Report.Diagnosis}} is-alert{{end}}" role="status">
-{{if .Report.Diagnosis}}<span class="badge badge--alert" data-i18n="hero.diagnosis">Diagnosis</span>
+<span class="banner-dot" aria-hidden="true"></span>
+<div class="banner-dt">
+{{if .Report.Diagnosis}}<span class="badge badge--alert banner-title" data-i18n="hero.diagnosis">종합 진단</span>
 <ul class="hero-diagnosis">
 {{range .Report.Diagnosis}}<li class="mono">{{.Sentence}}</li>{{end}}
 </ul>
-{{else}}<span class="badge badge--ok" data-i18n="hero.status.ok">All signals normal</span>{{end}}
+{{else}}<span class="banner-title" data-i18n="hero.banner.ok_title">자가진단 정상 — 건강 신호 0건</span>
+<span class="banner-sub" data-i18n="hero.banner.ok_sub">9개 신호 모두 문제 없음</span>
+<span class="banner-sub mono">{{.GeneratedAt}}</span>{{end}}
+</div>
+{{if not .Report.Diagnosis}}<span class="banner-link" data-i18n="hero.banner.view_signals">신호 전체 보기 →</span>{{end}}
 </div>
 <div class="hero-stats">
-{{range .Stats}}<div class="card hero-stat"><span class="label" data-i18n="{{.Key}}">{{.Def}}</span><span class="value num">{{.Value}}</span></div>
+{{range .Stats}}<div class="hero-stat{{if .Alert}} is-alert{{end}}">
+<div class="stat-lr"><span class="stat-label" data-i18n="{{.Key}}">{{.Def}}</span><span class="help-btn" title="{{.Def}}">?</span></div>
+<div class="stat-vr"><span class="stat-v"><span class="stat-value">{{.Value}}</span><span class="stat-unit">{{.Unit}}</span></span>{{if .Spark}}<svg class="spark" viewBox="0 0 20 36" preserveAspectRatio="none" aria-hidden="true"><path class="spark-fill" d="{{.SparkFill}}"/><path class="spark-line" d="{{.Spark}}"/></svg>{{end}}</div>
+<div class="stat-sr">{{if .Delta}}<span class="delta-chip delta-chip--{{.DeltaTone}}">{{.Delta}}</span>{{end}}<span class="stat-note">{{.Note}}</span></div>
+</div>
 {{end}}</div>
-<p class="hero-headline"><span class="label" data-i18n="hero.headline">Injection preview</span>
+<div class="hero-headline">
+<span class="tag-chip" data-i18n="hero.headline_tag">세션 시작 요약</span>
 <code class="mono" id="injection-preview">{{.Headline}}</code>
-<span class="text-muted" data-i18n="hero.headline_hint">The [flint] headline injected at session start</span></p>
+<span class="help-btn" title="{{.Headline}}">?</span>
+</div>
 </section>
 <section class="band" data-slot="loop_band">{{template "loop_band" .}}</section>
 <section class="band" data-slot="heat_band">{{template "heat_band" .}}</section>
-<div class="panel-grid">
-<section class="card" data-area="recall-quality">
-<h2 data-i18n="panel.recall_quality">Recall quality</h2>
-<div class="chart-box" style="height:160px"><canvas id="chart-recall" aria-label="recall trend"></canvas></div>
-<dl class="rows">
-<div><dt data-i18n="panel.metric.hit_pct">hit</dt><dd class="num">{{.Report.Effect.HitPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.zero_pct">zero-hit</dt><dd class="num">{{.Report.ZeroPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.near_pct">near-miss</dt><dd class="num">{{.Report.ZeroNearPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.fallback_pct">fallback</dt><dd class="num">{{.Report.FallbackPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.zero_hit_unowned_pct">zero-hit unowned</dt><dd class="num">{{printf "%.1f%%" .Report.Effect.ZeroHitUnownedPct}}</dd></div>
-<div><dt data-i18n="panel.metric.read_events_n">read events</dt><dd class="num">{{.Report.Effect.ReadEventsN}}</dd></div>
-</dl>
-<p class="text-muted">{{.Report.Effect.ProfileHint}}</p>
-</section>
-<section class="card" data-area="token-economy">
-<h2 data-i18n="panel.token_economy">Token economy</h2>
-<div class="chart-box" style="height:160px"><canvas id="chart-tokens" aria-label="token bytes trend"></canvas></div>
-<dl class="rows">
-<div><dt data-i18n="panel.metric.dup_pct">dup pct</dt><dd class="num">{{.Report.DupPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.pair_pct">read-write pairs</dt><dd class="num">{{.Report.Effect.PairPct}}%</dd></div>
-<div><dt data-i18n="panel.metric.savings_lower_bound">savings lower bound</dt><dd class="num">{{.Report.Effect.Cost.SavingsLowerBoundBytes}} B</dd></div>
-<div><dt data-i18n="panel.metric.hit_injection_cost">injection cost</dt><dd class="num">{{.Report.Effect.Cost.HitInjectionCostBytes}} B</dd></div>
-</dl>
-</section>
-<section class="card" data-area="approval">
-<h2 data-i18n="panel.pending_queue">Pending approvals</h2>
-<p class="value num" id="pending-count">{{.Report.Counts.Pending}}</p>
-<div class="chart-box" style="height:160px"><canvas id="chart-approval" aria-label="curation counters"></canvas></div>
-</section>
-</div>
+<section class="panels" data-slot="panels_row">{{template "panels_row" .}}</section>
 <section class="tabs" data-slot="tabs_area">{{template "tabs_area" .}}</section>
 </main>
 <footer id="page-footer" class="topbar footer">
 <span class="meta"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time> &middot; {{.Days}}d</span>
-<details id="db-popover" class="db-popover">
-<summary class="chip" id="db-chip">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</summary>
-<div class="popover-body mono">
-<p>{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</p>
-<p>{{.Days}}d &middot; poll {{.Poll}}s</p>
-</div>
-</details>
+<a class="btn" href="/graph" data-i18n="nav.graph">Graph</a>
 </footer>
 {{template "settings_panel" .}}
 <script id="chart-data" type="application/json">{{.Charts}}</script>
@@ -92,8 +132,23 @@
     var v = getComputedStyle(document.documentElement).getPropertyValue(name);
     return v && v.trim() ? v.trim() : fallback;
   }
+  function rgba(name, fallback, alpha) {
+    var c = cssVar(name, fallback);
+    if (c.charAt(0) === '#' && c.length === 7) { return c + alpha; }
+    return c;
+  }
+  function tickFont() {
+    return { family: cssVar('--font-mono', 'monospace'), size: 10 };
+  }
   function baseOpts() {
-    return { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } } };
+    return {
+      animation: false, responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false }, ticks: { font: tickFont() } },
+        y: { grid: { color: cssVar('--grid-line', 'rgba(236,235,230,0.08)') }, ticks: { font: tickFont() } }
+      },
+      plugins: { legend: { labels: { boxWidth: 10 } } }
+    };
   }
   function draw(id, build) {
     var el = document.getElementById(id);
@@ -112,8 +167,8 @@
       new window.Chart(el, {
         type: 'line',
         data: { labels: d.dates, datasets: [
-          { label: 'reads', data: d.reads, borderColor: cssVar('--chart-green', '#2E7D5B'), backgroundColor: cssVar('--chart-green', '#2E7D5B'), tension: 0.25 },
-          { label: 'zero-hit', data: d.zeros, borderColor: cssVar('--chart-red', '#B3402E'), backgroundColor: cssVar('--chart-red', '#B3402E'), tension: 0.25 }
+          { label: 'reads', data: d.reads, borderColor: cssVar('--chart-green', '#2E7D5B'), backgroundColor: rgba('--chart-green', '#2E7D5B', '26'), fill: true, tension: 0.35 },
+          { label: 'zero-hit', data: d.zeros, borderColor: cssVar('--chart-red', '#B3402E'), backgroundColor: rgba('--chart-red', '#B3402E', '26'), fill: true, tension: 0.35 }
         ] },
         options: baseOpts()
       });
@@ -122,21 +177,11 @@
       new window.Chart(el, {
         type: 'bar',
         data: { labels: d.dates, datasets: [
-          { label: 'read', data: d.read_bytes, backgroundColor: cssVar('--chart-green', '#2E7D5B') },
-          { label: 'hot', data: d.hot_bytes, backgroundColor: cssVar('--chart-blue', '#4A6FA5') },
-          { label: 'brief', data: d.brief_bytes, backgroundColor: cssVar('--chart-gray', '#8A877F') }
+          { label: 'read', data: d.read_bytes, backgroundColor: cssVar('--chart-green', '#2E7D5B'), borderRadius: 4 },
+          { label: 'hot', data: d.hot_bytes, backgroundColor: cssVar('--chart-blue', '#4A6FA5'), borderRadius: 4 },
+          { label: 'brief', data: d.brief_bytes, backgroundColor: cssVar('--chart-gray', '#8A877F'), borderRadius: 4 }
         ] },
         options: baseOpts()
-      });
-    });
-    draw('chart-approval', function (el) {
-      new window.Chart(el, {
-        type: 'doughnut',
-        data: { labels: ['approve', 'maintain', 'import', 'skip'], datasets: [{ data: d.approve, backgroundColor: [
-          cssVar('--chart-green', '#2E7D5B'), cssVar('--chart-amber', '#D08700'),
-          cssVar('--chart-blue', '#4A6FA5'), cssVar('--chart-gray', '#8A877F')
-        ] }] },
-        options: { animation: false, responsive: true, maintainAspectRatio: false, cutout: '62%' }
       });
     });
   }
@@ -152,6 +197,14 @@
   if (btn) {
     btn.addEventListener('click', function () {
       if (window.flint && window.flint.refresh) { window.flint.refresh(); } else { refresh(); }
+    });
+  }
+  var helpToggle = document.getElementById('help-toggle');
+  if (helpToggle) {
+    helpToggle.addEventListener('click', function () {
+      var on = helpToggle.getAttribute('aria-checked') !== 'true';
+      helpToggle.setAttribute('aria-checked', String(on));
+      document.body.classList.toggle('help-off', !on);
     });
   }
   var obs = new MutationObserver(function () { init(); });

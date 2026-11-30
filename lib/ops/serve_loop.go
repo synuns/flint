@@ -19,17 +19,21 @@ const serveLoopTmpl = `
 {{range $s := .LoopBand.Stages}}
 <li class="loop-stage">
 <button type="button" class="loop-stage-btn" data-metric="{{$s.Metric}}" data-loop-toggle="{{$s.Metric}}" aria-expanded="false">
+<span class="loop-stage-head">
+<span class="loop-dot loop-dot--{{$s.Dot}}" aria-hidden="true"></span>
 <span class="loop-stage-name" data-i18n="{{$s.NameKey}}">{{$s.Name}}</span>
+</span>
+<span class="loop-stage-subline">
 <span class="loop-stage-sub" data-i18n="{{$s.SubKey}}">{{$s.Sub}}</span>
 <span class="num loop-stage-calls">{{$s.Calls}}</span>
-<span class="loop-calls-label" data-i18n="loop.calls">호출</span>
+</span>
 </button>
 <div class="loop-detail" hidden data-loop-detail="{{$s.Metric}}" data-i18n="{{$s.DetailKey}}">{{$s.Detail}}</div>
 </li>
 {{if $s.Out}}
 <li class="loop-trans" aria-label="{{$s.Out.Label}}">
 <button type="button" class="loop-trans-btn" data-metric="{{$s.Out.Metric}}" data-loop-toggle="{{$s.Out.Metric}}" aria-expanded="false">
-{{if $s.Out.NA}}<span class="loop-na" data-i18n="loop.na">해당 없음</span>{{else}}<span class="num">{{$s.Out.Pct}}%</span>{{end}}
+{{if $s.Out.NA}}<span class="loop-na" data-i18n="loop.na">해당 없음</span>{{else}}<span class="num loop-trans-pct">{{$s.Out.Pct}}%</span>{{end}}
 <span class="loop-rate-label" data-i18n="{{$s.Out.RateKey}}">{{$s.Out.Label}}</span>
 </button>
 <div class="loop-detail" hidden data-loop-detail="{{$s.Out.Metric}}" data-i18n="{{$s.Out.DetailKey}}">{{$s.Out.Detail}}</div>
@@ -37,9 +41,10 @@ const serveLoopTmpl = `
 {{end}}
 {{end}}
 </ol>
-<p class="loop-reinject">&#8635; <span data-i18n="loop.reinject">재주입 항목</span>
-{{if .LoopBand.ReinjectNA}}<span class="loop-na" data-i18n="loop.na">해당 없음</span>{{else}}<span class="num">{{.LoopBand.ReinjectPct}}%</span>{{end}}
-<span data-i18n="loop.reinject_tail">→ 다음 세션 시작 주입으로 이어져 루프 유지</span></p>
+<p class="loop-reinject"><span class="loop-return text-accent">&#8635;
+{{if .LoopBand.ReinjectNA}}<span class="loop-na" data-i18n="loop.na">해당 없음</span>{{else}}<span class="num">{{.LoopBand.ReinjectPct}}%</span>{{end}}</span>
+<span data-i18n="loop.reinject">재주입 항목</span>
+<span class="loop-reinject-tail" data-i18n="loop.reinject_tail">→ 다음 세션 시작 주입으로 이어져 루프 유지</span></p>
 <script>
 (function () {
   document.addEventListener('click', function (ev) {
@@ -59,6 +64,7 @@ const serveLoopTmpl = `
 
 type loopStage struct {
 	Metric    string
+	Dot       string
 	Name      string
 	NameKey   string
 	Sub       string
@@ -101,11 +107,11 @@ func newLoopBandData(rep ReportOutput, days int) loopBandData {
 	reinjectN := sumHot * rep.Effect.RecallLedPct / 100
 
 	stages := []loopStage{
-		{Metric: "hot_injections", Name: "주입", NameKey: "loop.stage.inject", Sub: "핫 헤드라인", SubKey: "loop.stage.inject.sub", Calls: sumHot, Detail: "세션 시작 시 주입된 핫 헤드라인 수(리포트 창 hot 합계)", DetailKey: "loop.stage.inject.detail"},
-		{Metric: "read_events_n", Name: "회상", NameKey: "loop.stage.recall", Sub: "검색·조회", SubKey: "loop.stage.recall.sub", Calls: reads, Detail: "저장된 지식을 검색·조회한 read 이벤트 수", DetailKey: "loop.stage.recall.detail"},
-		{Metric: "writes_n", Name: "확장", NameKey: "loop.stage.expand", Sub: "새 지식 저장", SubKey: "loop.stage.expand.sub", Calls: sumWrite, Detail: "창 내 새로 저장한 쓰기 수(리포트 창 write 합계)", DetailKey: "loop.stage.expand.detail"},
-		{Metric: "approve_done", Name: "증류·승인", NameKey: "loop.stage.distill", Sub: "큐레이션 확정", SubKey: "loop.stage.distill.sub", Calls: approve, Detail: "pending 승인 완료 수(approve_done)", DetailKey: "loop.stage.distill.detail"},
-		{Metric: "reinject_est", Name: "재주입", NameKey: "loop.stage.reinject", Sub: "다음 세션 시작 주입", SubKey: "loop.stage.reinject.sub", Calls: reinjectN, Detail: "주입 수에 회상 선행 비율(recall_led_pct)을 적용한 추정치", DetailKey: "loop.stage.reinject.detail"},
+		{Metric: "hot_injections", Dot: "chart-blue", Name: "주입", NameKey: "loop.stage.inject", Sub: "핫 헤드라인", SubKey: "loop.stage.inject.sub", Calls: sumHot, Detail: "세션 시작 시 주입된 핫 헤드라인 수(리포트 창 hot 합계)", DetailKey: "loop.stage.inject.detail"},
+		{Metric: "read_events_n", Dot: "chart-green", Name: "회상", NameKey: "loop.stage.recall", Sub: "검색·조회", SubKey: "loop.stage.recall.sub", Calls: reads, Detail: "저장된 지식을 검색·조회한 read 이벤트 수", DetailKey: "loop.stage.recall.detail"},
+		{Metric: "writes_n", Dot: "chart-amber", Name: "확장", NameKey: "loop.stage.expand", Sub: "새 지식 저장", SubKey: "loop.stage.expand.sub", Calls: sumWrite, Detail: "창 내 새로 저장한 쓰기 수(리포트 창 write 합계)", DetailKey: "loop.stage.expand.detail"},
+		{Metric: "approve_done", Dot: "chart-gray", Name: "증류·승인", NameKey: "loop.stage.distill", Sub: "큐레이션 확정", SubKey: "loop.stage.distill.sub", Calls: approve, Detail: "pending 승인 완료 수(approve_done)", DetailKey: "loop.stage.distill.detail"},
+		{Metric: "reinject_est", Dot: "accent", Name: "재주입", NameKey: "loop.stage.reinject", Sub: "다음 세션 시작 주입", SubKey: "loop.stage.reinject.sub", Calls: reinjectN, Detail: "주입 수에 회상 선행 비율(recall_led_pct)을 적용한 추정치", DetailKey: "loop.stage.reinject.detail"},
 	}
 
 	transitions := []loopTransition{

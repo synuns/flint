@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"html/template"
+	"regexp"
 	"strings"
 	"time"
 
@@ -121,6 +122,51 @@ type OpsTab struct {
 	CountsSkip      int
 	SuspectsPreview []MaintainSuspect
 	HiddenCount     int
+	EngineStats     []OpsStat
+}
+
+type OpsStat struct {
+	Key   string
+	Value string
+}
+
+var (
+	opsStatMode      = regexp.MustCompile(`^(native|container)`)
+	opsStatDBSize    = regexp.MustCompile(`database size (\d+[MG]B)`)
+	opsStatBackupAge = regexp.MustCompile(`last backup (\d+h)`)
+	opsStatDepth     = regexp.MustCompile(`depth (\d+)`)
+	opsStatSchema    = regexp.MustCompile(`schema_version=(\S+)`)
+)
+
+func opsEngineStats(checks []OpsCheckChip) []OpsStat {
+	byName := map[string]string{}
+	for _, c := range checks {
+		byName[c.Name] = c.Detail
+	}
+	extract := func(name string, re *regexp.Regexp) (string, bool) {
+		m := re.FindStringSubmatch(byName[name])
+		if m == nil {
+			return "", false
+		}
+		return m[1], true
+	}
+	out := make([]OpsStat, 0, 5)
+	if v, ok := extract("engine", opsStatMode); ok {
+		out = append(out, OpsStat{Key: "mode", Value: v})
+	}
+	if v, ok := extract("db_size", opsStatDBSize); ok {
+		out = append(out, OpsStat{Key: "db_size", Value: v})
+	}
+	if v, ok := extract("backup-age", opsStatBackupAge); ok {
+		out = append(out, OpsStat{Key: "backup_age", Value: v})
+	}
+	if v, ok := extract(doltLogDepthName, opsStatDepth); ok {
+		out = append(out, OpsStat{Key: "depth", Value: v})
+	}
+	if v, ok := extract("schema", opsStatSchema); ok {
+		out = append(out, OpsStat{Key: "schema", Value: v})
+	}
+	return out
 }
 
 type TabsData struct {
@@ -385,5 +431,6 @@ func tabsOps(ctx context.Context, st wire.Store, preview []MaintainSuspect, hidd
 		}
 		tab.Checks = append(tab.Checks, OpsCheckChip{Name: c.Name, Status: c.Status, Detail: c.Detail})
 	}
+	tab.EngineStats = opsEngineStats(tab.Checks)
 	return tab
 }
