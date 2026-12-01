@@ -177,6 +177,36 @@ func TestServePageRendersStructure(t *testing.T) {
 	}
 }
 
+func TestServePageCSSChain(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	chain := []string{
+		`<link rel="stylesheet" href="/assets/tokens.css">`,
+		`<link rel="stylesheet" href="/assets/base.css">`,
+		`<link rel="stylesheet" href="/assets/components/topbar.css">`,
+		`<link rel="stylesheet" href="/assets/components/hero.css">`,
+		`<link rel="stylesheet" href="/assets/components/loop-band.css">`,
+		`<link rel="stylesheet" href="/assets/components/grass.css">`,
+		`<link rel="stylesheet" href="/assets/components/panels.css">`,
+		`<link rel="stylesheet" href="/assets/components/tabs.css">`,
+		`<link rel="stylesheet" href="/assets/components/graph.css">`,
+		`<link rel="stylesheet" href="/assets/components/settings.css">`,
+	}
+	last := strings.Index(body, `</head>`)
+	for i, link := range chain {
+		if !strings.Contains(body[:last], link) {
+			t.Fatalf("head missing CSS chain link %d/%d: %s", i+1, len(chain), link)
+		}
+	}
+	if strings.Contains(body, `href="/assets/basecoat.css"`) {
+		t.Fatal("page still links removed basecoat.css")
+	}
+}
+
 func TestServeGraphRoute(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/graph")
@@ -206,12 +236,25 @@ func TestServeAssetEmbedded(t *testing.T) {
 		t.Fatalf("app.js Content-Type = %q", ct)
 	}
 
-	rec = dashboardGet(t, h, "/assets/basecoat.css")
+	rec = dashboardGet(t, h, "/assets/tokens.css")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("basecoat.css status = %d, want 200 — embed path broken", rec.Code)
+		t.Fatalf("tokens.css status = %d, want 200 — embed path broken", rec.Code)
 	}
 	if ct := rec.Header().Get("Content-Type"); ct != "text/css; charset=utf-8" {
-		t.Fatalf("basecoat.css Content-Type = %q", ct)
+		t.Fatalf("tokens.css Content-Type = %q", ct)
+	}
+
+	rec = dashboardGet(t, h, "/assets/base.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("base.css status = %d, want 200 — embed path broken", rec.Code)
+	}
+
+	rec = dashboardGet(t, h, "/assets/components/loop-band.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("components/loop-band.css status = %d, want 200 — embed path broken", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/css; charset=utf-8" {
+		t.Fatalf("loop-band.css Content-Type = %q", ct)
 	}
 
 	rec = dashboardGet(t, h, "/assets/missing.js")
