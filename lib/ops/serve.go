@@ -55,6 +55,19 @@ func NewServeServer(newStore func(context.Context) (wire.Store, error), days, po
 }
 
 func (s *ServeServer) Handler() http.Handler {
+	if serveHandlerFn != nil {
+		return serveHandlerFn(s.newStore, s.days)
+	}
+	return s.legacyHandler()
+}
+
+var serveHandlerFn func(newStore func(context.Context) (wire.Store, error), days int) http.Handler
+
+func SetServeHandlerFactory(fn func(newStore func(context.Context) (wire.Store, error), days int) http.Handler) {
+	serveHandlerFn = fn
+}
+
+func (s *ServeServer) legacyHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)

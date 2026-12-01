@@ -3,6 +3,7 @@ package dashboard
 import (
 	"context"
 
+	"github.com/synuns/flint/lib/dashboard/components/graph"
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/ops"
 	"github.com/synuns/flint/lib/wire"
@@ -30,7 +31,7 @@ var (
 	collectReport  ReportCollector = ops.CollectReport
 	buildTabsData                  = ops.BuildTabsData
 	buildHeatBand                  = ops.BuildHeatBand
-	serveGraphPage                 = ops.ServeGraphHandler
-	serveGraphJSON                 = ops.ServeGraphJSON
+	serveGraphPage                 = graph.ServePage
+	serveGraphJSON                 = graph.ServeJSON
 	opsServeSlots                  = ops.RegisteredServeSlots
 )

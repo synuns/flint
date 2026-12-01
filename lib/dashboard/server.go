@@ -52,6 +52,11 @@ func NewServeServer(newStore func(context.Context) (wire.Store, error), days, po
 	return s
 }
 
+func NewHandler(newStore func(context.Context) (wire.Store, error), days int) http.Handler {
+	s := &ServeServer{newStore: newStore, days: days}
+	return s.Handler()
+}
+
 func (s *ServeServer) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)

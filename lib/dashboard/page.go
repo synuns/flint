@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"math"
 	"net/http"
 	"regexp"
 	"sort"
@@ -23,15 +24,6 @@ import (
 
 //go:embed serve_page.tmpl.html
 var servePageTmpl string
-
-//go:embed serve_loop.tmpl.html
-var serveLoopTmpl string
-
-//go:embed serve_tabs.tmpl.html
-var serveTabsTmpl string
-
-//go:embed serve_settings.tmpl.html
-var serveSettingsTmpl string
 
 var dbHandshakeFn = serveHandshake
 
@@ -121,8 +113,8 @@ func servePageTemplate() (*template.Template, error) {
 
 func buildServeTemplate() (*template.Template, error) {
 	t := template.New("serve_page")
-	srcs := append([]string{servePageTmpl, serveLoopTmpl, serveTabsTmpl, serveSettingsTmpl}, serveSlotSrcs...)
-	srcs = append(srcs, opsServeSlots()...)
+	srcs := append([]string{servePageTmpl}, opsServeSlots()...)
+	srcs = append(srcs, serveSlotSrcs...)
 	for _, src := range srcs {
 		if _, err := t.Parse(src); err != nil {
 			return nil, err
@@ -185,6 +177,30 @@ type serveCharts struct {
 	BriefBytes []int    `json:"brief_bytes"`
 }
 
+type serveTopbarData struct {
+	EngineOK      bool
+	EngineKind    string
+	EngineVersion string
+	Days          int
+	Poll          int
+	PollOn        bool
+	DBs           []serveDBEntry
+	GeneratedAt   string
+}
+
+func newTopbarData(engine db.EngineInfo, engineOK bool, dbs []serveDBEntry, days, poll int, generatedAt string) *serveTopbarData {
+	return &serveTopbarData{
+		EngineOK:      engineOK,
+		EngineKind:    engine.Kind,
+		EngineVersion: engine.Version,
+		Days:          days,
+		Poll:          poll,
+		PollOn:        poll > 0,
+		DBs:           dbs,
+		GeneratedAt:   generatedAt,
+	}
+}
+
 type servePageData struct {
 	GeneratedAt string
 	Days        int
@@ -193,6 +209,7 @@ type servePageData struct {
 	Engine      db.EngineInfo
 	EngineOK    bool
 	DBs         []serveDBEntry
+	Topbar      *serveTopbarData
 	Headline    string
 	Banner      serveBanner
 	Stats       []serveStatCard
@@ -352,14 +369,16 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 		cancelTabs()
 		heat := buildHeatBand(r.Context(), st)
 		closeStore()
+		generatedAt := timeNowUTC()
 		data := servePageData{
-			GeneratedAt: timeNowUTC(),
+			GeneratedAt: generatedAt,
 			Days:        days,
 			Poll:        poll,
 			PollOn:      poll > 0,
 			Engine:      engine,
 			EngineOK:    herr == nil,
 			DBs:         dbs,
+			Topbar:      newTopbarData(engine, herr == nil, dbs, days, poll, generatedAt),
 			Headline:    knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
 			Banner:      serveBannerData(rep),
 			Stats:       serveStats(rep, days, tabs),
@@ -492,3 +511,218 @@ func sparkPaths(vals []int) (line, area string) {
 }
 
 var timeNowUTC = func() string { return time.Now().Format("Jan 2") }
+
+const (
+	panelsPendingPreviewLimit = 3
+	panelsChartHeight         = 75
+)
+
+type panelSpecs struct {
+	ExactPct      string
+	Top1Pct       string
+	MRR           string
+	Savings       string
+	InjectionCost string
+}
+
+type panelBar struct{ Read, Hot, Brief int }
+
+type panelLines struct{ Hit, Zero string }
+
+type panelCause struct {
+	Total      int
+	OwnedPct   string
+	UnownedPct string
+	OwnedN     int
+	UnownedN   int
+}
+
+type panelBudget struct{ Cur, Max, Pct int }
+
+type panelBudgets struct{ Hot, Brief panelBudget }
+
+type panelP95 struct {
+	Read    string
+	Brief   string
+	ReadOK  bool
+	BriefOK bool
+}
+
+func panelsHumanBytes(n int) string {
+	switch {
+	case n < 1024:
+		return strconv.Itoa(n) + "B"
+	case n < 1024*1024:
+		kb := float64(n) / 1024
+		if kb == math.Trunc(kb) {
+			return strconv.Itoa(int(kb)) + "KB"
+		}
+		return strconv.FormatFloat(kb, 'f', 1, 64) + "KB"
+	default:
+		mb := float64(n) / 1024 / 1024
+		if mb == math.Trunc(mb) {
+			return strconv.Itoa(int(mb)) + "MB"
+		}
+		return strconv.FormatFloat(mb, 'f', 1, 64) + "MB"
+	}
+}
+
+func panelsPctStr(f float64) string {
+	return strconv.FormatFloat(f, 'f', 1, 64) + "%"
+}
+
+func panelsShortDate(s string) string {
+	if len(s) >= 6 {
+		return s[5:]
+	}
+	return s
+}
+
+var errPanelsBudget = errors.New("panels: budget override needs page-build store access")
+
+func panelsBudgetKV(string, string) (string, error) { return "", errPanelsBudget }
+
+func (d servePageData) PanelSpecs() panelSpecs {
+	e := d.Report.Effect
+	return panelSpecs{
+		ExactPct:      strconv.Itoa(e.ExactPct) + "%",
+		Top1Pct:       strconv.Itoa(e.Top1Pct) + "%",
+		MRR:           strconv.FormatFloat(e.MRR, 'f', 3, 64),
+		Savings:       panelsHumanBytes(e.Cost.SavingsLowerBoundBytes),
+		InjectionCost: panelsHumanBytes(e.Cost.HitInjectionCostBytes),
+	}
+}
+
+func (d servePageData) PanelAxis() []string {
+	days := d.Report.Days
+	if len(days) == 0 {
+		return nil
+	}
+	mid := days[len(days)/2]
+	return []string{
+		panelsShortDate(days[0].Date),
+		panelsShortDate(mid.Date),
+		panelsShortDate(days[len(days)-1].Date),
+	}
+}
+
+func panelsLinePath(vals []int) string {
+	if len(vals) < 2 {
+		return ""
+	}
+	maxV := 1
+	for _, v := range vals {
+		if v > maxV {
+			maxV = v
+		}
+	}
+	path := ""
+	step := 400.0 / float64(len(vals)-1)
+	for i, v := range vals {
+		x := 10.0 + float64(i)*step
+		y := 100.0 - float64(v)/float64(maxV)*85.0
+		if i == 0 {
+			path = "M" + strconv.FormatFloat(x, 'f', 1, 64) + " " + strconv.FormatFloat(y, 'f', 1, 64)
+		} else {
+			path += " L" + strconv.FormatFloat(x, 'f', 1, 64) + " " + strconv.FormatFloat(y, 'f', 1, 64)
+		}
+	}
+	return path
+}
+
+func (d servePageData) PanelLines() panelLines {
+	var hit, zero []int
+	for _, day := range d.Report.Days {
+		hit = append(hit, day.Read-day.ReadZero)
+		zero = append(zero, day.ReadZero)
+	}
+	return panelLines{Hit: panelsLinePath(hit), Zero: panelsLinePath(zero)}
+}
+
+func (d servePageData) PanelBars() []panelBar {
+	if len(d.Report.Days) == 0 {
+		return nil
+	}
+	maxTotal := 0
+	for _, day := range d.Report.Days {
+		total := day.ReadBytes + day.HotBytes + day.BriefBytes
+		if total > maxTotal {
+			maxTotal = total
+		}
+	}
+	if maxTotal == 0 {
+		return nil
+	}
+	bars := make([]panelBar, 0, len(d.Report.Days))
+	for _, day := range d.Report.Days {
+		bars = append(bars, panelBar{
+			Read:  day.ReadBytes * panelsChartHeight / maxTotal,
+			Hot:   day.HotBytes * panelsChartHeight / maxTotal,
+			Brief: day.BriefBytes * panelsChartHeight / maxTotal,
+		})
+	}
+	return bars
+}
+
+func (d servePageData) PanelCause() panelCause {
+	unowned := d.Report.Effect.ZeroHitUnownedPct
+	owned := 100 - unowned
+	total := 0
+	for _, day := range d.Report.Days {
+		total += day.ReadZero
+	}
+	ownedN := int(float64(total) * owned / 100)
+	return panelCause{
+		Total:      total,
+		OwnedPct:   panelsPctStr(owned),
+		UnownedPct: panelsPctStr(unowned),
+		OwnedN:     ownedN,
+		UnownedN:   total - ownedN,
+	}
+}
+
+func (d servePageData) PanelBudgets() panelBudgets {
+	curHot, curBrief := 0, 0
+	for _, day := range d.Report.Days {
+		curHot += day.Hot
+		curBrief += day.Brief
+	}
+	hotMax := knowledge.HotBudget(panelsBudgetKV)
+	briefMax := knowledge.BriefBudget(panelsBudgetKV)
+	pct := func(cur, max int) int {
+		if max <= 0 {
+			return 0
+		}
+		if cur >= max {
+			return 100
+		}
+		return cur * 100 / max
+	}
+	return panelBudgets{
+		Hot:   panelBudget{Cur: curHot, Max: hotMax, Pct: pct(curHot, hotMax)},
+		Brief: panelBudget{Cur: curBrief, Max: briefMax, Pct: pct(curBrief, briefMax)},
+	}
+}
+
+func (d servePageData) PanelP95() panelP95 {
+	e := d.Report.Effect
+	readOK := e.Cost.Read.P95Bytes > 0
+	briefOK := e.Cost.Brief.P95Bytes > 0
+	read := "조회 —"
+	if readOK {
+		read = panelsHumanBytes(e.Cost.Read.P95Bytes)
+	}
+	brief := "프로젝트 요약 —"
+	if briefOK {
+		brief = panelsHumanBytes(e.Cost.Brief.P95Bytes)
+	}
+	return panelP95{Read: read, Brief: brief, ReadOK: readOK, BriefOK: briefOK}
+}
+
+func (d servePageData) PendingMore() int {
+	n := len(d.Tabs.Pending.Items) - panelsPendingPreviewLimit
+	if n < 0 {
+		return 0
+	}
+	return n
+}

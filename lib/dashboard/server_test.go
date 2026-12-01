@@ -161,8 +161,12 @@ func TestServePageRendersStructure(t *testing.T) {
 	body := rec.Body.String()
 	for _, marker := range []string{
 		`id="topbar"`,
+		`data-hero="hero"`,
 		`data-loop-band`,
 		`data-heat-band`,
+		`data-panels-row`,
+		`id="flint-tabs"`,
+		`id="settings-panel"`,
 	} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("page body missing marker %q — template assembly broken", marker)
@@ -184,6 +188,9 @@ func TestServeGraphRoute(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "<title>flint</title>") {
 		t.Fatal("graph page body missing title — graph handler not wired")
+	}
+	if !strings.Contains(rec.Body.String(), `id="graph-svg"`) {
+		t.Fatal("graph page body missing graph canvas — component graph page not wired")
 	}
 }
 
