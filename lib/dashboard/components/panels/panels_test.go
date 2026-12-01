@@ -1,0 +1,274 @@
+package panels
+
+import (
+	"bytes"
+	"encoding/json"
+	"html/template"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/synuns/flint/lib/ops"
+)
+
+func panelsTestData(items []ops.PendingItemCard) Data {
+	rep := ops.ReportOutput{}
+	rep.Days = []ops.ReportDay{
+		{Date: "2026-11-28", Read: 40, ReadZero: 9, ReadBytes: 2000, HotBytes: 900, BriefBytes: 300, Hot: 1350, Brief: 1220},
+		{Date: "2026-11-29", Read: 30, ReadZero: 4, ReadBytes: 1600, HotBytes: 700, BriefBytes: 200, Hot: 900, Brief: 800},
+	}
+	rep.Counts.Pending = 1047
+	rep.Effect.ZeroHitUnownedPct = 1.9
+	rep.Effect.ExactPct = 44
+	rep.Effect.Top1Pct = 71
+	rep.Effect.MRR = 0.812
+	rep.Effect.Cost.Read.P95Bytes = 2150
+	rep.Effect.Cost.SavingsLowerBoundBytes = 49459
+	rep.Effect.Cost.HitInjectionCostBytes = 155648
+	rep.Curation.ApproveDone = 7
+	rep.Curation.MaintainExpire = 2
+	return Data{
+		Days:   14,
+		Report: rep,
+		Tabs:   ops.TabsData{Pending: ops.PendingTab{Available: true, Items: items}},
+	}
+}
+
+func panelsTestItems(n int) []ops.PendingItemCard {
+	items := make([]ops.PendingItemCard, 0, n)
+	verdicts := []string{"promote", "merge", "expire", "hold", "promote"}
+	for i := 0; i < n; i++ {
+		items = append(items, ops.PendingItemCard{
+			ID: 1047 + i, Verdict: verdicts[i%len(verdicts)],
+			AgeDays: 3 + i, Topic: "대기 항목 주제", Origin: "demo",
+		})
+	}
+	return items
+}
+
+func parsePanelsTmpl(t *testing.T) *template.Template {
+	t.Helper()
+	tmpl := template.New("serve_page")
+	if _, err := tmpl.Parse(panelsTmpl); err != nil {
+		t.Fatalf("parse panelsTmpl: %v", err)
+	}
+	return tmpl
+}
+
+func renderPanelsRow(t *testing.T, page Data) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := parsePanelsTmpl(t).ExecuteTemplate(&b, "panels_row", page); err != nil {
+		t.Fatalf("panels_row 렌더: %v", err)
+	}
+	return b.String()
+}
+
+func TestPanelsDefinesExist(t *testing.T) {
+	tmpl := parsePanelsTmpl(t)
+	for _, name := range []string{"panels_row", "pending_row_item"} {
+		if tmpl.Lookup(name) == nil {
+			t.Fatalf("template %q not defined after parse", name)
+		}
+	}
+}
+
+func TestPanelsRowTemplateRender(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	for _, want := range []string{
+		`<div class="panel-grid" data-panels-row>`,
+		`data-area="recall-quality"`,
+		`data-area="token-economy"`,
+		`data-area="approval"`,
+		`data-i18n="panel.recall_quality"`,
+		`data-i18n="panel.token_economy"`,
+		`data-i18n="panel.pending_queue"`,
+		`class="panel-help"`,
+		`class="panel-metab mono">14일<`,
+		`class="panel-metab mono">14일 · 런→토큰 ±30%<`,
+		`class="panel-metab mono">1047건<`,
+		`class="line-grid"`,
+		`class="line-zero"`,
+		`class="line-hit"`,
+		`viewBox="0 0 420 110"`,
+		`stroke="var(--chart-red)"`,
+		`stroke="var(--chart-green)"`,
+		`class="xaxis"`,
+		`>11-28<`,
+		`data-tone="hit"`,
+		`data-tone="zero"`,
+		`빈 검색 원인 분해 · 13건`,
+		`class="cause-seg cause-seg--owned" style="width:98.1%"`,
+		`class="cause-seg cause-seg--unowned" style="width:1.9%"`,
+		`· 1.9%<`,
+		`class="mini-stats"`,
+		`>44%<`,
+		`>71%<`,
+		`>0.812<`,
+		`class="bar-chart"`,
+		`seg--read`,
+		`seg--hot`,
+		`seg--brief`,
+		`style="height:`,
+		`2250 / 2000 런 · 100%`,
+		`2000 런`,
+		`3000 런`,
+		`시작 요약 예산`,
+		`프로젝트 요약 예산`,
+		`>48.3KB<`,
+		`>152KB<`,
+		`표면별 최대 주입 (p95)`,
+		`>2.1KB<`,
+		`표본 충분`,
+		`프로젝트 요약 —`,
+		`표본 부족`,
+		`class="pending-card"`,
+		`#1047`,
+		`vb--process`,
+		`대기 +3d · demo`,
+		`pbtn--approve`,
+		`pbtn--hold`,
+		`전체 1047건 보기 →`,
+		`오늘 승인 7 · 만료 2`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("panels_row 렌더 결과에 %s 없음", want)
+		}
+	}
+	ti := strings.Index(out, `pending-row-topic`)
+	mi := strings.Index(out, `pending-row-meta`)
+	if !(ti >= 0 && mi > ti) {
+		t.Errorf("행 카드 R1(ID·topic·판정)→R2(메타·버튼) 순서 위반: topic=%d meta=%d", ti, mi)
+	}
+}
+
+func TestPanelsRowPendingPreviewCap(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
+	card := out
+	if i := strings.Index(out, `data-area="approval-wide"`); i >= 0 {
+		card = out[:i]
+	}
+	if got := strings.Count(card, `class="pending-card"`); got != 3 {
+		t.Errorf("행 카드 수 = %d, want 3(미리보기 상한)", got)
+	}
+	if !strings.Contains(out, `>+2<`) {
+		t.Errorf("wide 상한 초과 표시(+2) 없음")
+	}
+	for _, id := range []string{"#1047", "#1048", "#1049"} {
+		if !strings.Contains(card, id) {
+			t.Errorf("미리보기 카드 %s 없음", id)
+		}
+	}
+	if strings.Contains(out, "#1050") || strings.Contains(out, "#1051") {
+		t.Errorf("상한 초과 항목이 렌더됨")
+	}
+}
+
+func TestPanelsRowWideTabletList(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
+	i := strings.Index(out, `<section class="pending-wide"`)
+	if i < 0 {
+		t.Fatal("태블릿 전체 폭 승인 리스트(approval-wide) 없음")
+	}
+	wide := out[i:]
+	for _, want := range []string{
+		` hidden`,
+		`data-i18n="panel.pending_queue"`,
+		`1047건`,
+		`>+2<`,
+		`class="pending-card"`,
+	} {
+		if !strings.Contains(wide, want) {
+			t.Errorf("wide 리스트에 %s 없음", want)
+		}
+	}
+	if got := strings.Count(wide, `class="pending-card"`); got != 3 {
+		t.Errorf("wide 행 수 = %d, want 3", got)
+	}
+	if strings.Contains(out[:i], "pending-wide") {
+		t.Errorf("데스크톱 카드 영역에 wide 클래스 침투")
+	}
+}
+
+func TestPanelsRowPendingEmpty(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(nil))
+	if strings.Contains(out, `class="pending-card"`) {
+		t.Errorf("대기 항목 없을 때 행 카드가 렌더됨")
+	}
+	if !strings.Contains(out, `전체 1047건 보기 →`) || !strings.Contains(out, `class="panel-metab mono">1047건<`) {
+		t.Errorf("빈 상태에서도 카운트 메타·푸트는 유지되어야 함")
+	}
+	if strings.Contains(out, `data-area="approval-wide"`) {
+		t.Errorf("대기 항목 없을 때 wide 리스트가 렌더됨")
+	}
+}
+
+func TestPanelsOverridesStub(t *testing.T) {
+	tmpl := template.New("serve_page")
+	if _, err := tmpl.Parse(`{{define "panels_row"}}{{end}}`); err != nil {
+		t.Fatalf("parse stub: %v", err)
+	}
+	if _, err := tmpl.Parse(panelsTmpl); err != nil {
+		t.Fatalf("parse panelsTmpl: %v", err)
+	}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "panels_row", panelsTestData(panelsTestItems(1))); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if !strings.Contains(buf.String(), `data-panels-row`) {
+		t.Error("등록된 panelsTmpl이 빈 스텁 define을 덮어써야 함")
+	}
+}
+
+func TestBuildChartsData(t *testing.T) {
+	rep := ops.ReportOutput{}
+	rep.Days = []ops.ReportDay{
+		{Date: "2026-11-28", Read: 12, ReadZero: 3, ReadBytes: 100, HotBytes: 50, BriefBytes: 10},
+		{Date: "2026-11-29", Read: 8, ReadZero: 1, ReadBytes: 80, HotBytes: 40, BriefBytes: 5},
+	}
+	raw, err := json.Marshal(BuildChartsData(rep))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	for _, key := range []string{"dates", "reads", "zeros", "read_bytes", "hot_bytes", "brief_bytes"} {
+		if _, ok := got[key]; !ok {
+			t.Errorf("charts JSON에 키 없음: %s", key)
+		}
+	}
+	if len(got["dates"].([]any)) != 2 || len(got["reads"].([]any)) != 2 {
+		t.Errorf("charts 시리즈 길이 = dates %d / reads %d, want 2/2", len(got["dates"].([]any)), len(got["reads"].([]any)))
+	}
+}
+
+func TestPanelsI18nKeysCataloged(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
+	re := regexp.MustCompile(`data-i18n="([^"]+)"`)
+	rawBytes, err := os.ReadFile("../../assets/i18n.json")
+	if err != nil {
+		t.Fatalf("i18n.json 읽기 실패: %v", err)
+	}
+	var cat map[string]map[string]string
+	if err := json.Unmarshal(rawBytes, &cat); err != nil {
+		t.Fatalf("i18n.json 파싱 실패: %v", err)
+	}
+	matches := re.FindAllStringSubmatch(out, -1)
+	if len(matches) == 0 {
+		t.Fatal("data-i18n 키가 하나도 추출되지 않음")
+	}
+	seen := map[string]bool{}
+	for _, m := range matches {
+		key := m[1]
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if _, ok := cat[key]; !ok {
+			t.Errorf("i18n 카탈로그에 키 없음: %s", key)
+		}
+	}
+}

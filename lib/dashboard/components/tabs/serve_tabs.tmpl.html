@@ -1,0 +1,308 @@
+{{define "tabs_area"}}
+<div class="tabs" id="flint-tabs">
+<style>
+#flint-tabs>input{position:absolute;opacity:0;pointer-events:none}
+#flint-tabs>.tab-panel{display:none}
+#flint-tabs>input:nth-of-type(1):checked~.tab-panel:nth-of-type(1){display:block}
+#flint-tabs>input:nth-of-type(2):checked~.tab-panel:nth-of-type(2){display:block}
+#flint-tabs>input:nth-of-type(3):checked~.tab-panel:nth-of-type(3){display:block}
+#flint-tabs>input:nth-of-type(4):checked~.tab-panel:nth-of-type(4){display:block}
+#flint-tabs>input:nth-of-type(5):checked~.tab-panel:nth-of-type(5){display:block}
+section.tabs #flint-tabs > .tab-bar{display:flex;background:var(--hero-bg);border-bottom:1px solid var(--line);padding:6px 8px;gap:2px}
+section.tabs #flint-tabs > .tab-bar label{cursor:pointer;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:500;color:var(--ink-2);background:transparent;border:1px solid transparent;margin-bottom:0}
+section.tabs #flint-tabs > .tab-bar label:hover{color:var(--ink)}
+section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
+section.tabs #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
+section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
+section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
+section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops]{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:600}
+section.tabs #flint-tabs > .tab-bar .badge{background:var(--fill-muted);border-radius:8px;padding:1px 6px;font-size:10px;font-weight:600;color:var(--ink-2)}
+section.tabs #flint-tabs > .tab-bar .badge--warn{background:var(--fill-muted);color:var(--ink-2)}
+section.tabs #flint-tabs > .tab-bar .badge--alert{background:var(--fill-muted);color:var(--alert-accent)}
+#flint-tabs>.tab-panel{padding:24px;margin-top:16px}
+#flint-tabs .signal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#flint-tabs .signal-card{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+#flint-tabs .signal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#flint-tabs .signal-key{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#flint-tabs .signal-detail{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flint-tabs .pending-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#flint-tabs .suspect-list{display:flex;flex-direction:column;gap:8px}
+#flint-tabs .lineage-node{padding:4px 0}
+#flint-tabs .lineage-children{margin-left:1rem;border-left:1px solid var(--line);padding-left:.5rem}
+#flint-tabs .tuning-table{width:100%;border-collapse:collapse}
+#flint-tabs .tuning-table th,#flint-tabs .tuning-table td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+#flint-tabs .ops-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#flint-tabs .ops-chip{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:var(--radius)}
+#flint-tabs .ops-doctor{display:flex;flex-direction:column;gap:10px}
+#flint-tabs .ops-doctor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#flint-tabs .ops-doctor-title{font-size:13px;font-weight:600;color:var(--ink)}
+#flint-tabs .ops-doctor-counts{font-size:10px;color:var(--ink-2)}
+#flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+#flint-tabs .ops-tile{display:flex;flex-direction:column;gap:4px;padding:9px 11px;border-radius:8px;background:var(--hero-bg);outline:1px solid var(--line)}
+#flint-tabs .ops-tile-head{display:flex;align-items:center;gap:6px;min-width:0}
+#flint-tabs .ops-dot{width:7px;height:7px;border-radius:4px;flex:none}
+#flint-tabs .ops-dot--ok{background:var(--chart-green)}
+#flint-tabs .ops-dot--warn{background:var(--chart-amber)}
+#flint-tabs .ops-dot--fail{background:var(--chart-red)}
+#flint-tabs .ops-dot--skip{background:var(--chart-gray)}
+#flint-tabs .ops-tile-spacer{flex:1}
+#flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px}
+#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .ops-more{margin:0;font-size:10px;color:var(--ink-3)}
+#flint-tabs .ops-div{height:1px;background:var(--hero-bg);border:none}
+#flint-tabs .ops-engine{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--card);outline:1px solid var(--line)}
+#flint-tabs .ops-engine-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#flint-tabs .ops-engine-title{font-size:13px;font-weight:600;color:var(--ink)}
+#flint-tabs .ops-engine-mode{padding:3px 9px;border-radius:5px;background:var(--fill-muted);font-size:10px;font-weight:600;color:var(--ink-2)}
+#flint-tabs .ops-spacer{flex:1}
+#flint-tabs .ops-engine-open{color:var(--accent);font-size:12px;font-weight:600;text-decoration:none}
+#flint-tabs .ops-engine-open:hover{text-decoration:underline}
+#flint-tabs .ops-engine-stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#flint-tabs .ops-stat{display:flex;flex-direction:column;gap:2px}
+#flint-tabs .ops-stat-value{font-size:15px;font-weight:600;color:var(--ink)}
+#flint-tabs .ops-stat-label{font-size:10px;color:var(--ink-3)}
+#flint-tabs .ops-mc-row{display:flex;gap:10px;flex-wrap:wrap}
+#flint-tabs .ops-mc{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:8px;background:var(--hero-bg);outline:1px solid var(--line);flex:1 1 180px;min-width:0}
+#flint-tabs .ops-mc-head{display:flex;align-items:center;gap:6px;min-width:0}
+#flint-tabs .ops-cnt-row{display:flex;gap:8px;flex-wrap:wrap}
+#flint-tabs .ops-cnt{display:flex;flex-direction:column;gap:1px;padding:9px 11px;border-radius:8px;background:var(--hero-bg);flex:1 1 90px;min-width:0}
+#flint-tabs .ops-cnt-value{font-size:16px;font-weight:600;color:var(--ink)}
+#flint-tabs .ops-cnt-label{font-size:10px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .tab-foot{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+#flint-tabs .tabs-accordion{display:none}
+#flint-tabs .hidden-link--mobile{display:none}
+@media (max-width: 390px){
+#flint-tabs .tabs-accordion{display:flex;flex-direction:column;gap:8px}
+#flint-tabs .tab-panel{display:none !important}
+section.tabs #flint-tabs > .tab-bar{display:none}
+#flint-tabs .tabs-accordion-summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);font-weight:600}
+#flint-tabs .tabs-accordion-item[open] .tabs-accordion-summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+#flint-tabs .hidden-link--desktop{display:none}
+#flint-tabs .hidden-link--mobile{display:inline}
+}
+</style>
+<input type="radio" name="flint-tab" id="flint-tab-health" checked>
+<input type="radio" name="flint-tab" id="flint-tab-pending">
+<input type="radio" name="flint-tab" id="flint-tab-maintain">
+<input type="radio" name="flint-tab" id="flint-tab-tuning">
+<input type="radio" name="flint-tab" id="flint-tab-ops">
+<nav class="tab-bar">
+  <label for="flint-tab-health"><span data-i18n="tab.health">건강 신호</span>{{if .Tabs.Health.AlertCount}} <span class="badge badge--warn">{{.Tabs.Health.AlertCount}}</span>{{end}}</label>
+  <label for="flint-tab-pending"><span data-i18n="tab.pending">승인 대기</span>{{if .Tabs.Pending.Items}} <span class="badge">{{len .Tabs.Pending.Items}}</span>{{end}}</label>
+  <label for="flint-tab-maintain"><span data-i18n="tab.maintenance">유지보수</span>{{if .Tabs.Maintain.Suspects}} <span class="badge">{{len .Tabs.Maintain.Suspects}}</span>{{end}}</label>
+  <label for="flint-tab-tuning" data-i18n="tab.tuning">튜닝·자동조정</label>
+  <label for="flint-tab-ops"><span data-i18n="tab.ops">운영 상태</span>{{if .Tabs.Ops.CountsWarn}} <span class="badge badge--warn">{{.Tabs.Ops.CountsWarn}}</span>{{end}}{{if .Tabs.Ops.CountsFail}} <span class="badge badge--alert">{{.Tabs.Ops.CountsFail}}</span>{{end}}</label>
+</nav>
+
+<section class="tab-panel" id="flint-tab-health-panel">{{template "tabs_health_body" .}}</section>
+<section class="tab-panel" id="flint-tab-pending-panel">{{template "tabs_pending_body" .}}</section>
+<section class="tab-panel" id="flint-tab-maintain-panel">{{template "tabs_maintain_body" .}}</section>
+<section class="tab-panel" id="flint-tab-tuning-panel">{{template "tabs_tuning_body" .}}</section>
+<section class="tab-panel" id="flint-tab-ops-panel">{{template "tabs_ops_body" .}}</section>
+
+<div class="tabs-accordion">
+  <details class="tabs-accordion-item" id="flint-accordion-ops" open>
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.ops">운영 상태</span>{{if .Tabs.Ops.CountsWarn}} <span class="badge badge--warn">{{.Tabs.Ops.CountsWarn}}</span>{{end}}{{if .Tabs.Ops.CountsFail}} <span class="badge badge--alert">{{.Tabs.Ops.CountsFail}}</span>{{end}}<span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    {{template "tabs_ops_body" .}}
+  </details>
+  <details class="tabs-accordion-item" id="flint-accordion-maintain">
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.maintenance">유지보수</span>{{if .Tabs.Maintain.Suspects}} <span class="badge">{{len .Tabs.Maintain.Suspects}}</span>{{end}}<span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    {{template "tabs_maintain_body" .}}
+  </details>
+</div>
+
+<div class="tab-foot">
+  {{if .PollOn}}<span><span data-i18n="nav.auto_refresh_on">자동 갱신 켬</span> · <span class="mono">{{.Poll}}s</span></span>{{end}}
+  <span><span data-i18n="common.as_of">기준 시각</span> <span class="mono">{{.GeneratedAt}}</span></span>
+</div>
+</div>
+{{end}}
+
+{{define "tabs_health_body"}}
+  {{if .Tabs.Health.AllNormal}}
+  <div class="health-banner health-banner--ok"><span class="dot dot--ok"></span><span data-i18n="tab.health.all_clear">이상 신호 없음</span></div>
+  {{else}}
+  <div class="health-banner health-banner--warn"><span class="dot dot--warn"></span><span class="num">{{.Tabs.Health.AlertCount}}</span><span data-i18n="tab.health.alerts">개 신호 주의</span></div>
+  {{end}}
+  <div class="signal-grid">
+    {{range .Tabs.Health.Signals}}
+    <div class="signal-card">
+      <div class="signal-head">
+        <span class="mono signal-key">{{.Key}}</span>
+        {{if .Present}}<span class="signal-status signal-status--warn" data-i18n="tab.health.warn">주의</span>
+        {{else}}<span class="signal-status signal-status--ok" data-i18n="tab.health.ok">정상</span>{{end}}
+      </div>
+      {{if .Present}}<p class="signal-detail label">{{.Value}} → {{.Action}}</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+{{end}}
+
+{{define "tabs_pending_body"}}
+  {{if not .Tabs.Pending.Available}}
+  <p class="label" data-i18n="tab.pending.unavailable">승인 대기 정보를 가져올 수 없음</p>
+  {{else if not .Tabs.Pending.Items}}
+  <p class="label" data-i18n="tab.pending.empty">승인 대기 없음</p>
+  {{else}}
+  <div class="pending-grid">
+    {{range .Tabs.Pending.Items}}
+    <div class="pending-card card">
+      <div class="pending-head">
+        <span class="mono">#{{.ID}}</span>
+        <span class="pending-topic">{{.Topic}}</span>
+        {{if eq .Verdict "expire"}}<span class="badge badge--alert" data-i18n="tab.pending.verdict.expire">만료</span>
+        {{else if .ExpiringSoon}}<span class="badge badge--warn" data-i18n="tab.pending.expiring_soon">만료 임박</span>
+        {{else if eq .Verdict "promote"}}<span class="badge badge--ok" data-i18n="tab.pending.verdict.promote">승급 후보</span>
+        {{else if eq .Verdict "merge"}}<span class="badge badge--warn" data-i18n="tab.pending.verdict.merge">병합 후보</span>
+        {{else}}<span class="badge" data-i18n="tab.pending.verdict.hold">보류</span>{{end}}
+      </div>
+      <div class="label"><span data-i18n="tab.pending.age">대기일</span> +{{.AgeDays}}d · {{.Origin}}</div>
+      {{if .Why}}<p class="label">{{.Why}}</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+{{end}}
+
+{{define "tabs_maintain_body"}}
+  <div class="maintain-head">
+    <div class="maintain-chips">
+      {{if .Tabs.Maintain.CountConflict}}<span class="chip"><span data-i18n="tab.maintenance.kind.conflict">모순</span> {{.Tabs.Maintain.CountConflict}}</span>{{end}}
+      {{if .Tabs.Maintain.CountDup}}<span class="chip"><span data-i18n="tab.maintenance.kind.dup">중복</span> {{.Tabs.Maintain.CountDup}}</span>{{end}}
+      {{if .Tabs.Maintain.CountStale}}<span class="chip"><span data-i18n="tab.maintenance.kind.stale">미접촉</span> {{.Tabs.Maintain.CountStale}}</span>{{end}}
+    </div>
+    <a class="maintain-view" href="/graph" data-i18n="tab.maintenance.view_graph">그래프로 보기 →</a>
+  </div>
+  {{if not .Tabs.Maintain.Suspects}}
+  <p class="label" data-i18n="tab.maintenance.empty">용의 항목 없음</p>
+  {{else}}
+  <div class="suspect-list">
+    {{range .Tabs.Maintain.Suspects}}
+    <div class="suspect-card card">
+      {{if eq .Kind "conflict"}}<span class="badge badge--alert" data-i18n="tab.maintenance.kind.conflict">모순</span>
+      {{else if eq .Kind "dup"}}<span class="badge badge--warn" data-i18n="tab.maintenance.kind.dup">중복</span>
+      {{else}}<span class="badge" data-i18n="tab.maintenance.kind.stale">미접촉</span>{{end}}
+      <span class="mono">{{range $i, $id := .IDs}}{{if $i}} · {{end}}#{{$id}}{{end}}</span>
+      <span class="suspect-topic">{{.Topic}}</span>
+      {{if eq .Kind "stale"}}<span class="label">{{.Days}}<span data-i18n="tab.maintenance.days_unread">일 미접촉</span></span>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+  {{if .Tabs.Maintain.Lines}}
+  <div class="lineage-tree card">
+    <h3 data-i18n="tab.maintenance.lineage">계보 트리</h3>
+    {{range .Tabs.Maintain.Lines}}{{template "tabs_lineage_node" .}}{{end}}
+  </div>
+  {{end}}
+{{end}}
+
+{{define "tabs_tuning_body"}}
+  {{if not .Tabs.Tuning.Available}}
+  <p class="label" data-i18n="tab.tuning.unavailable">튜닝 정보를 가져올 수 없음</p>
+  {{else}}
+  <table class="tuning-table">
+    <thead>
+      <tr>
+        <th data-i18n="tab.tuning.key">키</th>
+        <th data-i18n="tab.tuning.current">현재값</th>
+        <th data-i18n="tab.tuning.default">기본값</th>
+        <th data-i18n="tab.tuning.desc">설명</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Tabs.Tuning.Rows}}
+      <tr{{if .Override}} class="tuning-override"{{end}}>
+        <td class="mono">{{.Key}}</td>
+        <td class="mono">{{.Value}}{{if .Override}} <span class="badge badge--warn" data-i18n="tab.tuning.override">오버라이드</span>{{end}}</td>
+        <td class="mono label">{{.Default}}</td>
+        <td class="label">{{.Consumer}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{end}}
+{{end}}
+
+{{define "tabs_ops_body"}}
+  <div class="ops-doctor">
+    <div class="ops-doctor-head">
+      <span class="ops-doctor-title" data-i18n="tab.ops.doctor">doctor 체크</span>
+      <span class="ops-doctor-counts mono"><span class="num">{{len .Tabs.Ops.Checks}}</span> · ok <span class="num">{{.Tabs.Ops.CountsOK}}</span> · warn <span class="num">{{.Tabs.Ops.CountsWarn}}</span> · fail <span class="num">{{.Tabs.Ops.CountsFail}}</span>{{if .Tabs.Ops.CountsSkip}} · skip <span class="num">{{.Tabs.Ops.CountsSkip}}</span>{{end}}</span>
+    </div>
+    <div class="ops-grid">
+      {{range .Tabs.Ops.Checks}}
+      <div class="ops-tile">
+        <div class="ops-tile-head">
+          <span class="ops-dot ops-dot--{{.Status}}"></span>
+          <span class="ops-tile-spacer"></span>
+          {{if eq .Status "ok"}}<span class="badge badge--ok" data-i18n="tab.ops.ok">정상</span>
+          {{else if eq .Status "warn"}}<span class="badge badge--warn" data-i18n="tab.ops.warn">주의</span>
+          {{else if eq .Status "fail"}}<span class="badge badge--alert" data-i18n="tab.ops.fail">실패</span>
+          {{else}}<span class="badge">skip</span>{{end}}
+        </div>
+        <div class="ops-tile-name">{{.Name}}</div>
+      </div>
+      {{end}}
+    </div>
+    <p class="ops-more mono">doctor --list-checks · <span class="num">{{len .Tabs.Ops.Checks}}</span></p>
+  </div>
+  <div class="ops-div"></div>
+  <div class="ops-engine">
+    <div class="ops-engine-head">
+      <span class="ops-engine-title" data-i18n="tab.ops.engine">엔진</span>
+      <span class="ops-engine-mode mono">{{.Engine.Kind}}</span>
+      <span class="ops-spacer"></span>
+      <a class="ops-engine-open" href="/graph" data-i18n="graph.view">보기</a>
+    </div>
+    <div class="ops-engine-stats">
+      {{range .Tabs.Ops.EngineStats}}
+      <div class="ops-stat"><span class="ops-stat-value num">{{.Value}}</span><span class="ops-stat-label label">{{.Key}}</span></div>
+      {{end}}
+    </div>
+  </div>
+  <div class="ops-div"></div>
+  <div class="ops-maintain-compact">
+    <div class="ops-doctor-head">
+      <span class="ops-doctor-title" data-i18n="tab.maintenance.suspects">용의 리스트</span>
+      <span class="chip"><span data-i18n="tab.maintenance.kind.conflict">모순</span> <span class="num">{{.Tabs.Maintain.CountConflict}}</span></span>
+      <span class="chip"><span data-i18n="tab.maintenance.kind.dup">중복</span> <span class="num">{{.Tabs.Maintain.CountDup}}</span></span>
+      <span class="chip"><span data-i18n="tab.maintenance.kind.stale">미접촉</span> <span class="num">{{.Tabs.Maintain.CountStale}}</span></span>
+    </div>
+    <div class="ops-mc-row">
+      {{range .Tabs.Ops.SuspectsPreview}}
+      <div class="ops-mc">
+        <div class="ops-mc-head">
+          {{if eq .Kind "conflict"}}<span class="badge badge--alert" data-i18n="tab.maintenance.kind.conflict">모순</span>
+          {{else if eq .Kind "dup"}}<span class="badge badge--warn" data-i18n="tab.maintenance.kind.dup">중복</span>
+          {{else}}<span class="badge" data-i18n="tab.maintenance.kind.stale">미접촉</span>{{end}}
+          <span class="mono">{{range $i, $id := .IDs}}{{if $i}} · {{end}}#{{$id}}{{end}}</span>
+        </div>
+        <span class="ops-tile-name">{{.Topic}}</span>
+      </div>
+      {{end}}
+    </div>
+    {{if .Tabs.Ops.HiddenCount}}
+    <div class="hidden-strip"><span data-i18n="tab.ops.hidden">숨김</span> <span class="num">{{.Tabs.Ops.HiddenCount}}</span>건 — <label for="flint-tab-maintain" class="hidden-link hidden-link--desktop" data-i18n="tab.ops.hidden_link">유지보수 탭에서 전체 보기 →</label><a href="#flint-accordion-maintain" class="hidden-link hidden-link--mobile" data-i18n="tab.ops.hidden_link">유지보수 탭에서 전체 보기 →</a></div>
+    {{end}}
+  </div>
+  <div class="ops-div"></div>
+  <div class="ops-curation">
+    <div class="ops-doctor-head"><span class="ops-doctor-title mono">curation</span></div>
+    <div class="ops-cnt-row">
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ApproveDone}}</span><span class="ops-cnt-label label">approve_done</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.MaintainSupersede}}</span><span class="ops-cnt-label label">maintain_supersede</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.MaintainExpire}}</span><span class="ops-cnt-label label">maintain_expire</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.MaintainPruneRows}}</span><span class="ops-cnt-label label">maintain_prune_rows</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ImportAdded}}</span><span class="ops-cnt-label label">import_added</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ImportSkipped}}</span><span class="ops-cnt-label label">import_skipped</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ApproveNotFound}}</span><span class="ops-cnt-label label">approve_not_found</span></div>
+      <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ApproveSupersedeErr}}</span><span class="ops-cnt-label label">approve_supersede_err</span></div>
+    </div>
+  </div>
+{{end}}
+
+{{define "tabs_lineage_node"}}
+<div class="lineage-node"><span class="mono">#{{.ID}}</span></div>
+{{if .Children}}<div class="lineage-children">{{range .Children}}{{template "tabs_lineage_node" .}}{{end}}</div>{{end}}
+{{end}}
