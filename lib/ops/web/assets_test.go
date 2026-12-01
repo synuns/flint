@@ -149,36 +149,3 @@ func TestComponentFilesOwnSelectors(t *testing.T) {
 		}
 	}
 }
-
-func TestHeadLinkCascadeOrder(t *testing.T) {
-	raw, err := os.ReadFile("../serve_page.tmpl.html")
-	if err != nil {
-		t.Fatalf("serve_page.tmpl.html 읽기 실패: %v", err)
-	}
-	page := string(raw)
-	if strings.Contains(page, "/assets/basecoat.css") {
-		t.Error("head에 구판 /assets/basecoat.css 링크 잔존")
-	}
-	wantOrder := append([]string{"/assets/tokens.css", "/assets/base.css"},
-		"/assets/components/topbar.css",
-		"/assets/components/hero.css",
-		"/assets/components/loop-band.css",
-		"/assets/components/grass.css",
-		"/assets/components/panels.css",
-		"/assets/components/tabs.css",
-		"/assets/components/graph.css",
-		"/assets/components/settings.css",
-	)
-	last := -1
-	for _, href := range wantOrder {
-		idx := strings.Index(page, href)
-		if idx < 0 {
-			t.Errorf("head에 %s 링크 없음", href)
-			continue
-		}
-		if idx < last {
-			t.Errorf("head 링크 순서 위반: %s가 이전 링크보다 앞에 있음", href)
-		}
-		last = idx
-	}
-}

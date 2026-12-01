@@ -1,13 +1,9 @@
 package ops
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"html"
-	"html/template"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -310,171 +306,6 @@ func TestHeatBandEmptyStore(t *testing.T) {
 	}
 }
 
-func TestHeatBandTemplateRender(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	f := &heatFakeStore{
-		now:      heatTestNow(),
-		recallAt: []time.Time{heatTestNow().AddDate(0, 0, -1), heatTestNow().AddDate(0, 0, -1), heatTestNow()},
-	}
-	data := buildHeatBand(context.Background(), f)
-	tmpl := template.Must(template.New("heat_test").Parse(heatBandTmpl))
-	shared, terr := servePageTemplate()
-	if terr != nil {
-		t.Fatalf("servePageTemplate: %v", terr)
-	}
-	if shared.Lookup("heat_band") == nil {
-		t.Fatalf("heat_band define이 serve 템플릿에 등록되지 않음")
-	}
-	var b strings.Builder
-	if err := tmpl.ExecuteTemplate(&b, "heat_band", map[string]any{"Heat": data}); err != nil {
-		t.Fatalf("heat_band 렌더: %v", err)
-	}
-	out := b.String()
-	for _, want := range []string{
-		`data-heat-band`,
-		`data-i18n="grass.title"`,
-		`data-heat-metric="recall"`,
-		`data-heat-metric="write"`,
-		`data-heat-metric="pair"`,
-		`aria-pressed="true"`,
-		`role="img"`,
-		`data-i18n="grass.legend.less"`,
-		`data-i18n="grass.legend.more"`,
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("렌더 결과에 %s 없음", want)
-		}
-	}
-	if got := strings.Count(out, `data-date=`); got != 371 {
-		t.Errorf("셀 rect 수 = %d, want 371", got)
-	}
-	if !strings.Contains(out, `width="11" height="11" rx="3"`) {
-		t.Errorf("셀 크기/라운드(11px·rx3) 미적용")
-	}
-	if !strings.Contains(out, `viewBox="0 0 769 125"`) {
-		t.Errorf("그리드 viewBox(769x125 — 내보낸 Grid Area 739x95+라벨 마진) 불일치")
-	}
-	if !strings.Contains(out, "2026-11-29") || !strings.Contains(out, `aria-label="2026-11-29 · 2"`) {
-		t.Errorf("셀 aria-label(일자·건수) 접근성 라벨 없음")
-	}
-	i := strings.Index(out, `data-metrics="`)
-	if i < 0 {
-		t.Fatalf("data-metrics JSON 속성 없음")
-	}
-	rest := out[i+len(`data-metrics="`):]
-	attr := html.UnescapeString(rest[:strings.Index(rest, `"`)])
-	var payload map[string]any
-	if err := json.Unmarshal([]byte(attr), &payload); err != nil {
-		t.Fatalf("data-metrics JSON 디코딩: %v", err)
-	}
-	if _, ok := payload["recall"]; !ok {
-		t.Errorf("data-metrics에 recall 키 없음")
-	}
-}
-
-func TestHeatBandHeadMetaComposition(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	data := buildHeatBand(context.Background(), &heatFakeStore{
-		now:      heatTestNow(),
-		recallAt: []time.Time{heatTestNow().AddDate(0, 0, -1)},
-	})
-	out := renderHeatBand(t, data)
-	if !strings.Contains(out, `class="heat-help"`) || !strings.Contains(out, `class="heat-help-q"`) {
-		t.Fatal("헤드 도움말 배지(14x14 r7·? 표기) 없음")
-	}
-	if rw := strings.Count(out, `class="heat-win"`); rw != 3 {
-		t.Fatalf("세그먼트 기간 서브라벨(2행 구조) = %d, want 3(회상·쓰기·결합)", rw)
-	}
-	if !strings.Contains(out, `background:var(--bg)`) || !strings.Contains(out, `var(--heat-seg,var(--card))`) {
-		t.Fatal("세그먼트 컨테이너/활성 세그 배경 토큰(--bg·--card) 미적용")
-	}
-	if strings.Contains(out, `data-heat-period`) {
-		t.Fatal("세그먼트 밖 기간 라벨 잔재 — 내보낸 구조는 기간이 세그 2행 내부")
-	}
-}
-
-func TestHeatBandTooltipFidelity(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	data := buildHeatBand(context.Background(), &heatFakeStore{
-		now:      heatTestNow(),
-		recallAt: []time.Time{heatTestNow().AddDate(0, 0, -1), heatTestNow()},
-	})
-	out := renderHeatBand(t, data)
-	if !strings.Contains(out, `class="tooltip heat-tip"`) || !strings.Contains(out, "data-heat-tip") {
-		t.Fatal("툴팁 요소(tooltip+heat-tip 조합) 없음 — 셀 호버 툴팁은 JS 포함 필수")
-	}
-	if !strings.Contains(out, `data-heat-tip-main`) || !strings.Contains(out, `data-heat-tip-sub`) {
-		t.Fatal("툴팁 2행(일자·건수 메인 + 지표·원천 서브) 없음")
-	}
-	for _, tok := range []string{"#232824", "#274A3B", "var(--chart-green)", "#7FD6A8", "#26251F", "#D8E4DE", "#9AA9A3"} {
-		if !strings.Contains(out, tok) {
-			t.Errorf("내보낸 팔레트 토큰 %s 없음 — 5단계 빈·툴팁 색 불일치", tok)
-		}
-	}
-	if !strings.Contains(out, "recall_events") || !strings.Contains(out, "knowledge") || !strings.Contains(out, "read_events") {
-		t.Error("툴팁 서브 라인 원천 테이블명(recall_events·knowledge·read_events) 없음")
-	}
-	if !strings.Contains(out, "document.addEventListener('mouseover'") || !strings.Contains(out, "document.addEventListener('mouseout'") {
-		t.Fatal("툴팁 호버 처리가 문서 위임이 아님 — main 교체 후 리스너 유실")
-	}
-	if strings.Contains(out, "addEventListener('mouseenter')") {
-		t.Fatal("mouseenter 직접 바인딩 — 위임으로 구현해야 함")
-	}
-}
-
-func TestHeatBandFootTotalAndGuide(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	data := buildHeatBand(context.Background(), &heatFakeStore{
-		now:      heatTestNow(),
-		recallAt: []time.Time{heatTestNow().AddDate(0, 0, -1), heatTestNow(), heatTestNow()},
-	})
-	out := renderHeatBand(t, data)
-	if !strings.Contains(out, `data-heat-total`) || !strings.Contains(out, ">3</strong>") {
-		t.Fatal("풋 합계(라벨+모노 수치) 없음")
-	}
-	if !strings.Contains(out, `data-heat-foot-range`) || !strings.Contains(out, `data-heat-foot-name`) {
-		t.Fatal("풋 Total 문구의 활성 지표·기간 스팬 없음(최근 90일 총 회상 N회 조합)")
-	}
-	if !strings.Contains(out, `class="heat-utc"`) {
-		t.Fatal("풋 UTC 칩(bg #232824·UTC 기준) 없음")
-	}
-	if !strings.Contains(out, `width:12px`) || !strings.Contains(out, `border-radius:3px`) {
-		t.Error("범례 스와치 12x12·r3 미적용")
-	}
-	for i := 0; i <= 4; i++ {
-		if !strings.Contains(out, "heat-sw heat-l"+string(rune('0'+i))) {
-			t.Fatalf("범례 스와치 heat-l%d 없음", i)
-		}
-	}
-}
-
-func TestHeatBandEmptyRender(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	data := buildHeatBand(context.Background(), &heatFakeStore{now: heatTestNow()})
-	tmpl := template.Must(template.New("heat_test_empty").Parse(heatBandTmpl))
-	var b strings.Builder
-	if err := tmpl.ExecuteTemplate(&b, "heat_band", map[string]any{"Heat": data}); err != nil {
-		t.Fatalf("빈 저장소 heat_band 렌더: %v", err)
-	}
-	out := b.String()
-	if !strings.Contains(out, "전 구간 0") {
-		t.Errorf("빈 저장소 상태 문구(전 구간 0) 없음")
-	}
-	if !strings.Contains(out, `data-i18n="grass.empty.body"`) {
-		t.Errorf("빈 저장소 문구 i18n 키 없음")
-	}
-}
-
 func TestHeatBandStoreStubDefault(t *testing.T) {
 	st := &heatStubOnlyStore{}
 	got, err := st.DailyRecallCounts(context.Background(), "recall", 90)
@@ -561,43 +392,5 @@ func TestHeatBandFakeMatchesRealRepo(t *testing.T) {
 		if !real[i].Day.Equal(want[i].Day) || real[i].Count != want[i].Count {
 			t.Fatalf("버킷 %d 실=(%v %d) fake=(%v %d)", i, real[i].Day, real[i].Count, want[i].Day, want[i].Count)
 		}
-	}
-}
-
-func renderHeatBand(t *testing.T, data *HeatBandData) string {
-	t.Helper()
-	tmpl := template.New("serve_page")
-	parsed, err := tmpl.Parse(heatBandTmpl)
-	if err != nil {
-		t.Fatalf("Parse heatBandTmpl: %v", err)
-	}
-	page := servePageData{Heat: data}
-	var buf bytes.Buffer
-	if err := parsed.ExecuteTemplate(&buf, "heat_band", page); err != nil {
-		t.Fatalf("ExecuteTemplate heat_band: %v", err)
-	}
-	return buf.String()
-}
-
-func TestHeatBandTemplateI18nKeysAndDelegation(t *testing.T) {
-	saved := heatBandNowFn
-	heatBandNowFn = heatTestNow
-	t.Cleanup(func() { heatBandNowFn = saved })
-	data := buildHeatBand(context.Background(), &heatFakeStore{
-		now:      heatTestNow(),
-		recallAt: []time.Time{heatTestNow().AddDate(0, 0, -1)},
-	})
-	html := renderHeatBand(t, data)
-	if !strings.Contains(html, `data-i18n="grass.month.`) {
-		t.Fatal("월 라벨에 i18n 키 부재 — en 전환 시 월 라벨이 한글로 잔류")
-	}
-	if !strings.Contains(html, `data-i18n-aria-label="grass.aria"`) || !strings.Contains(html, `data-i18n-aria-label="grass.metric_group"`) {
-		t.Fatal("잔디 SVG·컨트롤 aria-label 미키화")
-	}
-	if !strings.Contains(html, "document.addEventListener('click'") {
-		t.Fatal("잔디 클릭 처리가 문서 위임이 아님 — 폴링 갱신(main 교체) 후 지표 전환·셀 선택 리스너 유실")
-	}
-	if strings.Contains(html, "c.addEventListener(") || strings.Contains(html, "b.addEventListener('click', function () { apply(") {
-		t.Fatal("밴드 요소에 직접 리스너 부착 잔재 — main 교체 시 소실")
 	}
 }

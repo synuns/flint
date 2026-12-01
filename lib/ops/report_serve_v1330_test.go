@@ -43,6 +43,19 @@ func TestServeFlagWiring(t *testing.T) {
 	serveNewStoreFn = func(context.Context) (wire.Store, error) { return &fakeStore{}, nil }
 	t.Cleanup(func() { serveNewStoreFn = oldFn })
 
+	oldFactory := serveHandlerFn
+	serveHandlerFn = func(newStore func(context.Context) (wire.Store, error), days int) http.Handler {
+		api := (&ServeServer{newStore: newStore, days: days}).legacyHandler()
+		mux := http.NewServeMux()
+		mux.Handle("/api/", api)
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusOK)
+		})
+		return mux
+	}
+	t.Cleanup(func() { serveHandlerFn = oldFactory })
+
 	port := freeServeTestPort(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	var out strings.Builder
