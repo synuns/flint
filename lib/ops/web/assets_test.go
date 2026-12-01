@@ -2,9 +2,12 @@ package web
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+const assetsDir = "../../dashboard/assets"
 
 var cssCascadeFiles = []string{
 	"tokens.css",
@@ -21,7 +24,7 @@ var cssCascadeFiles = []string{
 
 func readCSSFile(t *testing.T, name string) string {
 	t.Helper()
-	raw, err := os.ReadFile(name)
+	raw, err := os.ReadFile(filepath.Join(assetsDir, name))
 	if err != nil {
 		t.Fatalf("CSS 파일 %s 읽기 실패: %v", name, err)
 	}
@@ -40,7 +43,7 @@ func loadCascadeCSS(t *testing.T) string {
 
 func TestAssetsSplitFilesExist(t *testing.T) {
 	for _, name := range cssCascadeFiles {
-		raw, err := os.ReadFile(name)
+		raw, err := os.ReadFile(filepath.Join(assetsDir, name))
 		if err != nil {
 			t.Errorf("분리 CSS 파일 %s 없음: %v", name, err)
 			continue
@@ -52,7 +55,7 @@ func TestAssetsSplitFilesExist(t *testing.T) {
 			t.Errorf("분리 CSS 파일 %s 비어 있음", name)
 		}
 	}
-	if _, err := os.Stat("basecoat.css"); err == nil {
+	if _, err := os.Stat(filepath.Join(assetsDir, "basecoat.css")); err == nil {
 		t.Error("구판 통합 basecoat.css 잔존 — 분리 완료 후 제거되어야 함")
 	}
 }

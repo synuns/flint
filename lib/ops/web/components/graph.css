@@ -1,9 +1,0 @@
-.tooltip {
-  background: var(--tooltip-bg);
-  color: #ECEBE6;
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  font-size: 12px;
-  font-family: var(--font-mono);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
