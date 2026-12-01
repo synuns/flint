@@ -261,8 +261,8 @@ func TestServePageHeroBindings(t *testing.T) {
 	if !strings.Contains(hero, wantHeadline) {
 		t.Fatalf("hero missing verbatim headline %q", wantHeadline)
 	}
-	if !strings.Contains(hero, "synthetic-signal: demo (basis: demo) → demo") {
-		t.Fatal("hero diagnosis banner missing sentence")
+	if !strings.Contains(hero, "demo (synthetic-signal)") {
+		t.Fatal("hero alert banner missing signal summary (value+key)")
 	}
 }
 
@@ -318,7 +318,7 @@ func nearestStatClass(t *testing.T, hero string, labelIdx int, wantAlert bool) b
 	return alert >= 0 && (plain < 0 || plain < alert)
 }
 
-func TestServePageHeroBannerPill(t *testing.T) {
+func TestServePageHeroBannerHiddenWhenNormal(t *testing.T) {
 	h := serveHTMLFixture(t)
 	rep := fakeServeOutput()
 	rep.Diagnosis = nil
@@ -326,18 +326,40 @@ func TestServePageHeroBannerPill(t *testing.T) {
 		return rep, nil
 	}
 	rec := serveHTMLGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
 	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	if strings.Contains(hero, `hero-banner`) {
+		t.Errorf("정상 상태에서 hero-banner 렌더됨 — 신호 0건이면 배너 마크업 자체 미생성:\n%s", hero[:min(len(hero), 600)])
+	}
+	if !strings.Contains(hero, `class="hero-stats"`) {
+		t.Error("배너 부재 시 히어로가 Stat Row부터 시작해야 함")
+	}
+}
+
+func TestServePageHeroBannerAlertStructure(t *testing.T) {
+	h := serveHTMLFixture(t)
+	rec := serveHTMLGet(t, h, "/")
+	hero := sectionBetween(t, rec.Body.String(), `data-hero="hero"`, `data-slot="loop_band"`)
+	banner := sectionBetween(t, hero, `class="hero-banner`, `class="hero-stats"`)
 	for _, want := range []string{
-		`class="hero-banner" role="status"`,
+		`class="hero-banner is-alert" role="status"`,
 		`class="banner-dot" aria-hidden="true"`,
 		`class="banner-dt"`,
-		`class="banner-title" data-i18n="hero.banner.ok_title"`,
-		`class="banner-sub" data-i18n="hero.banner.ok_sub"`,
-		`class="banner-link" data-i18n="hero.banner.view_signals"`,
+		`class="banner-title"`,
+		`>건강 신호 1건 — 확인 필요<`,
+		`class="banner-sub"`,
+		`demo (synthetic-signal) — 각 신호의 권고 조치는 행 클릭`,
+		`class="banner-link" href="#flint-tab-health"`,
+		`>1건 처리하기 →<`,
 	} {
-		if !strings.Contains(hero, want) {
-			t.Errorf("배너 알약 바 구조 미충족(내보내기 Diag Banner): %s 없음", want)
+		if !strings.Contains(banner, want) {
+			t.Errorf("경보 배너 구조 미충족(내보내기 Diag Banner): %s 없음:\n%s", want, banner)
 		}
+	}
+	if strings.Contains(banner, `badge`) {
+		t.Error("경보 배너에 구형 badge 잔재 — 제목 14/600 단일 구조로 대체됨")
 	}
 }
 
@@ -489,7 +511,7 @@ func TestServePageI18nKeys(t *testing.T) {
 	if len(keys) < 10 {
 		t.Fatalf("data-i18n 키가 %d개뿐 — 라벨 전부 키화 필요(T9 카탈로그)", len(keys))
 	}
-	for _, want := range []string{"common.refresh", "nav.settings", "nav.graph", "nav.show_help", "hero.stat.active", "hero.stat.hit_pct", "hero.stat.dup_prevented", "hero.stat.pending", "hero.headline_tag", "hero.banner.ok_title", "hero.banner.ok_sub", "hero.banner.view_signals", "panel.recall_quality", "panel.token_economy", "panel.pending_queue", "common.as_of"} {
+	for _, want := range []string{"common.refresh", "nav.settings", "nav.graph", "nav.show_help", "hero.stat.active", "hero.stat.hit_pct", "hero.stat.dup_prevented", "hero.stat.pending", "hero.headline_tag", "panel.recall_quality", "panel.token_economy", "panel.pending_queue", "common.as_of"} {
 		if !keys[want] {
 			t.Fatalf("필수 i18n 키 누락: %s", want)
 		}

@@ -63,19 +63,48 @@ func responsiveGet(t *testing.T, h http.Handler, path string) string {
 	return rec.Body.String()
 }
 
+func responsiveAllMediaBlocks(t *testing.T, css, query string) string {
+	t.Helper()
+	var b strings.Builder
+	out := css
+	for {
+		idx := strings.Index(out, query)
+		if idx < 0 {
+			break
+		}
+		block := responsiveMediaBlock(t, out, query)
+		b.WriteString(block)
+		out = out[:idx] + out[idx+len(block):]
+	}
+	if b.Len() == 0 {
+		t.Fatalf("미디어쿼리 %q 없음", query)
+	}
+	return b.String()
+}
+
+func responsiveGetCascadeCSS(t *testing.T, h http.Handler) string {
+	t.Helper()
+	var b strings.Builder
+	for _, name := range cssCascadeFiles {
+		b.WriteString(responsiveGet(t, h, "/assets/"+name))
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
 func TestServeResponsiveCSSAsset(t *testing.T) {
-	css := responsiveGet(t, responsiveFixture(t, 17520), "/assets/basecoat.css")
+	css := responsiveGetCascadeCSS(t, responsiveFixture(t, 17520))
 	for _, query := range []string{"@media (max-width: 768px)", "@media (max-width: 390px)"} {
-		block := responsiveMediaBlock(t, css, query)
+		block := responsiveAllMediaBlocks(t, css, query)
 		if !strings.Contains(block, ".panel-grid") {
 			t.Errorf("%s 블록에 .panel-grid 규칙 없음", query)
 		}
 	}
-	tablet := responsiveMediaBlock(t, css, "@media (max-width: 768px)")
+	tablet := responsiveAllMediaBlocks(t, css, "@media (max-width: 768px)")
 	if !strings.Contains(tablet, `"recall approval"`) || !strings.Contains(tablet, `"token token"`) {
 		t.Error("태블릿 패널 배치(회상+승인 2열·토큰 경제 하단)가 서빙 CSS에 없음")
 	}
-	mobile := responsiveMediaBlock(t, css, "@media (max-width: 390px)")
+	mobile := responsiveAllMediaBlocks(t, css, "@media (max-width: 390px)")
 	if !strings.Contains(mobile, `"recall"`) || !strings.Contains(mobile, `"approval"`) {
 		t.Error("모바일 패널 세로 스택이 서빙 CSS에 없음")
 	}
@@ -117,7 +146,7 @@ func TestServeResponsiveAlertMarkup(t *testing.T) {
 	if !strings.Contains(body, `badge badge--alert`) {
 		t.Error("경보 배지(badge--alert) 미출력")
 	}
-	css := responsiveGet(t, h, "/assets/basecoat.css")
+	css := responsiveGetCascadeCSS(t, h)
 	for _, sel := range []string{
 		".hero .hero-banner.is-alert",
 		".hero .hero-stat.is-alert",

@@ -37,6 +37,8 @@
   --stat-bg: #1D2A24;
   --stat-line: #2E3833;
   --help-bg: #31423A;
+  --banner-warn: #3A2D14;
+  --banner-alert: #3B201B;
   --shadow: 0 1px 2px rgba(25, 24, 22, 0.06);
 }
 
@@ -377,13 +379,13 @@ body {
 .panel-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 12px;
   align-items: start;
 }
 
 .panel-grid > .card {
   border-radius: 12px;
-  padding: 20px;
+  padding: 16px;
 }
 
 .panel-head {
@@ -488,9 +490,12 @@ main {
 .hero {
   background: var(--hero-bg);
   color: #ECEBE6;
-  border-radius: 14px;
-  padding: 32px;
+  border-radius: 12px;
+  padding: 22px;
   margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .hero .hero-stats {
@@ -500,35 +505,77 @@ main {
 }
 
 .hero .hero-banner {
-  background: var(--dark-chip);
-  border: 1px solid var(--dark-line);
-  border-radius: 999px;
-  padding: 12px 20px;
-  margin-bottom: 20px;
+  background: var(--banner-alert);
+  outline: 1px solid var(--alert-line);
+  outline-offset: -0.5px;
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .hero .banner-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--alert-dot);
   flex: none;
 }
 
-.hero .banner-state {
-  font-size: 14px;
-  font-weight: 600;
-  color: #ECEBE6;
+.hero .banner-dt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.hero .banner-aux {
-  margin-left: auto;
-  font-size: 12px;
-  color: rgba(236, 235, 230, 0.55);
+.hero .banner-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #D8E4DE;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero .banner-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--alert-muted);
+}
+
+.hero .banner-link {
+  flex: none;
+  outline: 1px solid #3A4A42;
+  outline-offset: -0.5px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--alert-accent);
+  cursor: pointer;
+}
+
+.hero .hero-banner.is-alert {
+  background: var(--banner-alert);
+  outline-color: var(--alert-line);
+}
+
+.hero .hero-banner.is-warn {
+  background: var(--banner-warn);
+  outline-color: #4A3A1D;
+}
+
+.hero .hero-banner.is-warn .banner-dot {
+  background: var(--process);
+}
+
+.hero .hero-banner.is-warn .banner-link {
+  color: var(--process);
 }
 
 .hero .hero-stat {
@@ -558,14 +605,8 @@ main {
   color: rgba(236, 235, 230, 0.55);
 }
 
-.hero .hero-banner.is-alert {
-  background: rgba(224, 123, 99, 0.12);
-  border-color: rgba(224, 123, 99, 0.35);
-  border-left: 3px solid #E06A4A;
-}
-
 .hero .hero-banner.is-alert .hero-diagnosis {
-  color: #D9A08F;
+  color: var(--alert-muted);
   font-size: 11px;
 }
 
@@ -581,14 +622,14 @@ main {
 }
 
 .hero .hero-diagnosis {
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
-  color: rgba(236, 235, 230, 0.75);
+  font-size: 11px;
+  color: var(--alert-muted);
 }
 
 .hero-headline {
@@ -617,12 +658,24 @@ main {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 20px 24px;
+  padding: 16px;
   margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 section.panels {
   margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.band > .loop-band {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .heat-c {
@@ -674,7 +727,7 @@ section.panels {
   align-items: stretch;
   gap: 8px;
   list-style: none;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
 }
 
@@ -812,7 +865,7 @@ section.panels {
 }
 
 .loop-reinject {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 12px;
   display: flex;
   align-items: baseline;
@@ -860,10 +913,11 @@ section.panels {
   border-left: 1px solid var(--line);
 }
 
-section.tabs #flint-tabs > .tab-bar {
+section.tabs[data-slot] #flint-tabs > .tab-bar {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
+  background: var(--dark-bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -1013,7 +1067,7 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
     padding: 16px;
   }
 
-  section.tabs #flint-tabs > .tab-bar label {
+  section.tabs[data-slot] #flint-tabs > .tab-bar label {
     padding: 6px 10px;
     font-size: 12px;
   }
@@ -1087,14 +1141,14 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
     display: none;
   }
 
-  section.tabs #flint-tabs > .tab-bar {
+  section.tabs[data-slot] #flint-tabs > .tab-bar {
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 0;
     border-bottom: 1px solid var(--line);
   }
 
-  section.tabs #flint-tabs > .tab-bar label {
+  section.tabs[data-slot] #flint-tabs > .tab-bar label {
     width: 100%;
     font-size: 13px;
     padding: 10px 12px;
@@ -1104,11 +1158,11 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
     white-space: normal;
   }
 
-  section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
-  section.tabs #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
-  section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
-  section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
-  section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops] {
+  section.tabs[data-slot] #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
+  section.tabs[data-slot] #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
+  section.tabs[data-slot] #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
+  section.tabs[data-slot] #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
+  section.tabs[data-slot] #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops] {
     border-radius: 0;
     border-bottom: 1px solid var(--line);
     border-left: 3px solid var(--accent);

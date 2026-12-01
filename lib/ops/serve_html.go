@@ -149,6 +149,27 @@ type serveStatCard struct {
 	Alert     bool
 }
 
+type serveBanner struct {
+	Title string
+	Sub   string
+	Link  string
+}
+
+func serveBannerData(rep ReportOutput) serveBanner {
+	if len(rep.Diagnosis) == 0 {
+		return serveBanner{}
+	}
+	parts := make([]string, 0, len(rep.Diagnosis))
+	for _, d := range rep.Diagnosis {
+		parts = append(parts, fmt.Sprintf("%s (%s)", d.Value, d.Signal))
+	}
+	return serveBanner{
+		Title: fmt.Sprintf("건강 신호 %d건 — 확인 필요", len(rep.Diagnosis)),
+		Sub:   strings.Join(parts, " · ") + " — 각 신호의 권고 조치는 행 클릭",
+		Link:  fmt.Sprintf("%d건 처리하기 →", len(rep.Diagnosis)),
+	}
+}
+
 type serveCharts struct {
 	Dates      []string `json:"dates"`
 	Reads      []int    `json:"reads"`
@@ -167,6 +188,7 @@ type servePageData struct {
 	EngineOK    bool
 	DBs         []serveDBEntry
 	Headline    string
+	Banner      serveBanner
 	Stats       []serveStatCard
 	Charts      template.JS
 	Report      ReportOutput
@@ -333,6 +355,7 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 			EngineOK:    herr == nil,
 			DBs:         dbs,
 			Headline:    knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
+			Banner:      serveBannerData(rep),
 			Stats:       serveStats(rep, days, tabs),
 			Charts:      template.JS(charts),
 			Report:      rep,

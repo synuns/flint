@@ -282,3 +282,24 @@ func ifNoneMatchHit(header, etag string) bool {
 	}
 	return false
 }
+
+func BuildHeatBand(ctx context.Context, st wire.Store) *HeatBandData {
+	return buildHeatBand(ctx, st)
+}
+
+func ServeGraphHandler(w http.ResponseWriter, r *http.Request) {
+	serveGraphHandler(w, r)
+}
+
+func ServeGraphJSON(newStore func(context.Context) (wire.Store, error), w http.ResponseWriter, r *http.Request) {
+	s := &ServeServer{newStore: newStore}
+	s.handleGraphJSON(w, r)
+}
+
+func RegisteredServeSlots() []string {
+	serveTmplMu.Lock()
+	defer serveTmplMu.Unlock()
+	out := make([]string, len(serveSlotSrcs))
+	copy(out, serveSlotSrcs)
+	return out
+}

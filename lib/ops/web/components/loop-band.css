@@ -1,0 +1,236 @@
+.band {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.band > .loop-band {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.band .loop-head h2,
+.band .heat-head h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+.band .loop-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--dark-bg);
+  border: 1px solid var(--dark-line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: #ECEBE6;
+}
+
+.loop-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 4px;
+  background: var(--help-bg);
+  color: #ECEBE6;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: help;
+}
+
+.loop-pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.loop-pipeline .loop-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loop-stage-btn {
+  appearance: none;
+  border: 1px solid var(--dark-line);
+  background: var(--dark-chip);
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-label);
+  color: #ECEBE6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.loop-stage-btn:hover {
+  border-color: var(--accent);
+}
+
+.loop-stage-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loop-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.loop-stage-head .loop-dot {
+  align-self: flex-start;
+}
+
+.loop-dot--chart-blue { background: var(--chart-blue); }
+.loop-dot--chart-green { background: var(--chart-green); }
+.loop-dot--chart-amber { background: var(--chart-amber); }
+.loop-dot--chart-gray { background: var(--chart-gray); }
+.loop-dot--accent { background: var(--accent); }
+
+.loop-stage-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.loop-stage-sub {
+  color: rgba(236, 235, 230, 0.55);
+  font-size: 11px;
+}
+
+.loop-stage-calls {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.loop-calls-label {
+  color: rgba(236, 235, 230, 0.55);
+  font-size: 11px;
+}
+
+.loop-pipeline .loop-trans {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 0 4px;
+  position: relative;
+}
+
+.loop-pipeline .loop-trans::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 1px;
+  background: var(--line);
+}
+
+.loop-pipeline .loop-trans::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 5px solid var(--ink-3);
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+}
+
+.loop-trans-btn {
+  appearance: none;
+  background: var(--card);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-label);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+}
+
+.loop-trans-pct {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.loop-rate-label {
+  color: var(--ink-3);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.loop-na {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.loop-reinject {
+  margin: 0;
+  font-size: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.loop-return {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.loop-reinject-tail {
+  color: var(--ink-3);
+}
+
+@media (max-width: 768px) {
+  .band {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 390px) {
+  .loop-pipeline {
+    flex-direction: column;
+  }
+
+  .loop-pipeline .loop-trans {
+    flex-direction: row;
+    padding: 2px 0;
+  }
+
+  .loop-pipeline .loop-trans::before,
+  .loop-pipeline .loop-trans::after {
+    display: none;
+  }
+}

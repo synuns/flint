@@ -1,0 +1,284 @@
+package dashboard
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/synuns/flint/lib/db"
+	"github.com/synuns/flint/lib/ops"
+	"github.com/synuns/flint/lib/store"
+	"github.com/synuns/flint/lib/wire"
+)
+
+func init() {
+	ops.CurrentVersionFn = func() string { return "" }
+	ops.ValidVersionFn = func(string) bool { return false }
+	ops.FetchLatestVersionFn = func() (string, error) { return "", errors.New("offline") }
+	ops.CompareVersionsFn = func(a, b string) int { return strings.Compare(a, b) }
+	ops.KnownMetaKeyFn = func(string) bool { return false }
+	ops.AnyToTimeFn = func(v any) (time.Time, bool) {
+		t, ok := v.(time.Time)
+		return t, ok
+	}
+	ops.IsConflictGroupFn = func(db.ConflictGroup, float64) bool { return false }
+	ops.ConflictDupThresholdFn = func() float64 { return store.DefaultThresholds().ConflictDupThreshold }
+	ops.BackupEncryptOnFn = func(string) bool { return false }
+	ops.BackupKeyPathFn = func() string { return "" }
+	ops.SkillSrcDirFn = func(string) string { return "" }
+	ops.CheckSkillFileFn = func(string, string) (ops.DoctorCheck, bool) { return ops.DoctorCheck{}, false }
+}
+
+type fakeStore struct {
+	wire.HistoryStubs
+}
+
+func (f *fakeStore) Migrate(ctx context.Context) error { return nil }
+func (f *fakeStore) InsertBatch(ctx context.Context, recs []map[string]any) ([]int, error) {
+	return nil, nil
+}
+func (f *fakeStore) ExistsHash(ctx context.Context, hash string) (bool, error) {
+	return false, nil
+}
+func (f *fakeStore) ExistsProject(ctx context.Context, name string) (bool, error) {
+	return false, nil
+}
+func (f *fakeStore) Commit(ctx context.Context, msg string) (string, error) {
+	return "abc123", nil
+}
+func (f *fakeStore) Ping(ctx context.Context) error { return nil }
+func (f *fakeStore) Query(ctx context.Context, sql string, args ...any) ([][]any, error) {
+	return nil, nil
+}
+func (f *fakeStore) Close() {}
+
+func fakeReportOutput() ReportOutput {
+	var out ReportOutput
+	out.Days = make([]ReportDay, 7)
+	for i := range out.Days {
+		out.Days[i].Date = fmt.Sprintf("2026-11-%02d", 18+i)
+		out.Days[i].Read = i + 1
+		out.Days[i].ReadBytes = 1000 * (i + 1)
+		out.Days[i].HotBytes = 500 * (i + 1)
+		out.Days[i].BriefBytes = 100 * (i + 1)
+	}
+	out.DupPct = 9
+	out.ZeroPct = 12
+	out.Counts.Pending = 3
+	out.Counts.Active = 40
+	out.Counts.Invalidated = 5
+	out.Stale.Days90 = 7
+	out.Stale.NeverRead = 11
+	out.Effect.ReadEventsN = 142
+	out.Effect.HitPct = 61
+	out.Effect.ZeroHitUnownedPct = 7.5
+	out.Effect.ReusePct = 33
+	out.Effect.PairPct = 44
+	out.Effect.ProfileHint = "<script>alert(1)</script>"
+	out.Effect.DupPrevented = 27
+	out.Curation.ApproveDone = 4
+	out.Curation.MaintainSupersede = 2
+	out.Curation.ImportAdded = 6
+	out.Curation.ImportSkipped = 1
+	out.Diagnosis = []DiagnosisItem{{Signal: "synthetic-signal", Value: "demo", Basis: "demo", Action: "demo"}}
+	return out
+}
+
+func dashboardFixture(t *testing.T) http.Handler {
+	t.Helper()
+	real := os.Getenv("SUPERLITE_REAL") == "1"
+	savedCollect := collectReport
+	savedHandshake := dbHandshakeFn
+	savedDBList := serveDBListFn
+	savedCompose := ops.ComposePsFn
+	t.Cleanup(func() {
+		collectReport = savedCollect
+		dbHandshakeFn = savedHandshake
+		serveDBListFn = savedDBList
+		ops.ComposePsFn = savedCompose
+	})
+	if !real {
+		collectReport = func(ctx context.Context, st wire.Store, days int) (ReportOutput, error) {
+			return fakeReportOutput(), nil
+		}
+		dbHandshakeFn = func(ctx context.Context, st wire.Store) (db.EngineInfo, error) {
+			return db.EngineInfo{Kind: "doltgres", Version: "1.32.0"}, nil
+		}
+		ops.ComposePsFn = func(ctx context.Context) ([]byte, error) { return nil, errors.New("compose unavailable") }
+		serveDBListFn = func(ctx context.Context, st wire.Store) []serveDBEntry {
+			return []serveDBEntry{{Name: "flint", Current: true}, {Name: "demo_game"}}
+		}
+	}
+	return HTMLHandler(func(ctx context.Context) (wire.Store, error) {
+		return &fakeStore{}, nil
+	}, 30)
+}
+
+func dashboardGet(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	return rec
+}
+
+func newDashboardTestServer(t *testing.T, days, port int) *ServeServer {
+	t.Helper()
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return &fakeStore{}, nil }, days, port)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	if s.ln == nil {
+		t.Fatal("no listener")
+	}
+	t.Cleanup(s.Close)
+	return s
+}
+
+func withCollectFake(t *testing.T, out ReportOutput, err error) {
+	t.Helper()
+	if os.Getenv("SUPERLITE_REAL") == "1" {
+		return
+	}
+	old := collectReport
+	collectReport = func(context.Context, wire.Store, int) (ReportOutput, error) { return out, err }
+	t.Cleanup(func() { collectReport = old })
+}
+
+func TestServePageRendersStructure(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, marker := range []string{
+		`id="topbar"`,
+		`data-loop-band`,
+		`data-heat-band`,
+	} {
+		if !strings.Contains(body, marker) {
+			t.Fatalf("page body missing marker %q — template assembly broken", marker)
+		}
+	}
+	if strings.Contains(body, `<script>alert(1)</script>`) {
+		t.Fatal("ProfileHint leaked unescaped — html/template escaping broken")
+	}
+}
+
+func TestServeGraphRoute(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/graph")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+		t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", ct)
+	}
+	if !strings.Contains(rec.Body.String(), "<title>flint</title>") {
+		t.Fatal("graph page body missing title — graph handler not wired")
+	}
+}
+
+func TestServeAssetEmbedded(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17601)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200 — embed path broken", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/javascript; charset=utf-8" {
+		t.Fatalf("app.js Content-Type = %q", ct)
+	}
+
+	rec = dashboardGet(t, h, "/assets/basecoat.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("basecoat.css status = %d, want 200 — embed path broken", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/css; charset=utf-8" {
+		t.Fatalf("basecoat.css Content-Type = %q", ct)
+	}
+
+	rec = dashboardGet(t, h, "/assets/missing.js")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("missing asset status = %d, want 404", rec.Code)
+	}
+}
+
+func TestServeDiagnoseJSON(t *testing.T) {
+	withCollectFake(t, fakeReportOutput(), nil)
+	s := newDashboardTestServer(t, 7, 17602)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/api/diagnose.json")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("body not JSON: %v", err)
+	}
+	if payload["days"] != float64(7) {
+		t.Fatalf("days = %v, want 7", payload["days"])
+	}
+	etag := rec.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("missing ETag header")
+	}
+
+	rec2 := httptest.NewRecorder()
+	req2 := httptest.NewRequest("GET", "/api/diagnose.json", nil)
+	req2.Header.Set("If-None-Match", etag)
+	h.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusNotModified {
+		t.Fatalf("If-None-Match status = %d, want 304", rec2.Code)
+	}
+}
+
+func TestServeSectionsAllFive(t *testing.T) {
+	withCollectFake(t, fakeReportOutput(), nil)
+	s := newDashboardTestServer(t, 7, 17603)
+	h := s.Handler()
+	for _, area := range []string{
+		"knowledge-hygiene", "recall-quality", "token-economy", "auto-tuning", "engine-ops",
+	} {
+		rec := dashboardGet(t, h, "/api/sections/"+area+".json")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want 200", area, rec.Code)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("%s body not JSON: %v", area, err)
+		}
+		if payload["area"] != area {
+			t.Fatalf("%s area = %v", area, payload["area"])
+		}
+	}
+
+	rec := dashboardGet(t, h, "/api/sections/unknown.json")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown section status = %d, want 404", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "<") {
+		t.Fatalf("404 body must not carry markup: %q", rec.Body.String())
+	}
+}
+
+func TestServeLocalOnly(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17604)
+	host, _, err := net.SplitHostPort(s.ln.Addr().String())
+	if err != nil {
+		t.Fatalf("listener addr %q: %v", s.ln.Addr().String(), err)
+	}
+	if host != "127.0.0.1" {
+		t.Fatalf("listener host = %q, want 127.0.0.1", host)
+	}
+}

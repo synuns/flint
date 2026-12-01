@@ -9,28 +9,48 @@ import (
 
 const chartVendorSHA256 = "3f288f4f26882c26b58931fb586a9b4f30370b5de38d69dc005b0bd05b08e113"
 
-func TestServeAssetsBasecoatCSS(t *testing.T) {
+var cssCascadeFiles = []string{
+	"tokens.css",
+	"base.css",
+	"components/topbar.css",
+	"components/hero.css",
+	"components/loop-band.css",
+	"components/grass.css",
+	"components/panels.css",
+	"components/tabs.css",
+	"components/graph.css",
+	"components/settings.css",
+}
+
+func TestServeAssetsCascadeCSS(t *testing.T) {
 	s := newServeTestServer(t, 7, 17510)
 	h := s.Handler()
 
+	for _, name := range cssCascadeFiles {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/"+name, nil))
+		if rec.Code != 200 {
+			t.Fatalf("%s status = %d, want 200", name, rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "text/css; charset=utf-8" {
+			t.Fatalf("%s Content-Type = %q, want text/css; charset=utf-8", name, ct)
+		}
+		if name == "components/settings.css" {
+			continue
+		}
+		if rec.Body.Len() == 0 {
+			t.Fatalf("%s empty css body", name)
+		}
+	}
+
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/basecoat.css", nil))
-	if rec.Code != 200 {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-	if ct := rec.Header().Get("Content-Type"); ct != "text/css; charset=utf-8" {
-		t.Fatalf("Content-Type = %q, want text/css; charset=utf-8", ct)
-	}
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/tokens.css", nil))
 	etag := rec.Header().Get("ETag")
 	if etag == "" {
 		t.Fatal("missing ETag header")
 	}
-	if rec.Body.Len() == 0 {
-		t.Fatal("empty css body")
-	}
-
 	rec2 := httptest.NewRecorder()
-	req2 := httptest.NewRequest("GET", "/assets/basecoat.css", nil)
+	req2 := httptest.NewRequest("GET", "/assets/tokens.css", nil)
 	req2.Header.Set("If-None-Match", etag)
 	h.ServeHTTP(rec2, req2)
 	if rec2.Code != 304 {
