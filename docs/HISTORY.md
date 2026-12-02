@@ -29,8 +29,8 @@ only ever grew by hand — were closed in one build.
   where the agent reads a vault original, decomposes it one claim
   per write (decision/procedure/lesson/event), deposits summaries
   only (the quality validator rejects verbatim copies), and records
-  `source_path`·`origin` provenance. Threshold keys
-  `vault_digest_confidence` (0.6) and `vault_digest_days` (-1)
+  `source_path`·`origin` provenance. Threshold key
+  `vault_digest_confidence` (0.6)
   registered in TUNING §2; below conf_floor a digest lands pending
   and `flint approve` promotes it (the collection 3-stage flow).
 - **[feat] MCP source passthrough (A1-MCP)**: the flint_write payload

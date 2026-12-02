@@ -162,7 +162,7 @@ e.g. knowledge.ClaimVocabulary() -> ["decision","procedure","lesson","event"]
 **Notes:** kind(86,287)·origin(74)·claim(116) 어휘 재사용은 T10 소유 — 이 태스크는 이름·verb·manifest만.
 
 ### T7 wire·cli 등록 정리 · Complexity 4 · Est. context 28k
-**Owns:** lib/wire/run.go, lib/wire/registry.go, lib/cli/root.go, lib/knowledge/knowledge.go, lib/wire/wire_registry_single_test.go
+**Owns:** lib/wire/run.go, lib/wire/registry.go, lib/wire/threshold_meta_test.go, lib/cli/root.go, lib/knowledge/knowledge.go, lib/wire/wire_registry_single_test.go
 **Components:** 4 **LOC owned:** 80 **Tests:** fast **Model:** sonnet
 **Est. time:** 2.5 min
 **Produces:** (내부 재배치 — cross 소비 없음)
@@ -199,7 +199,7 @@ e.g. knowledge.ClaimVocabulary() -> ["decision","procedure","lesson","event"]
 **Components:** 3 **LOC owned:** 120 **Tests:** fast **Model:** sonnet
 **Est. time:** 4 min
 **Consumes:** knowledge.SourceVocabulary() -> []string (T2) · knowledge.ClaimVocabulary() -> []string (T3) · knowledge.OriginVocabulary() -> []string (T2)
-**Produces:** source 어휘에 "vault_digest" 포함 · thresholds 키 "vault_digest_confidence"(기본 0.6)·"vault_digest_days"(기본 -1) 등록 · mcp write payload source 전달 허용 — 스펙 4. 스키마·임계값 비용: 스키마 변경 0·등록 키 2종이 전부
+**Produces:** source 어휘에 "vault_digest" 포함 · thresholds 키 "vault_digest_confidence"(기본 0.6) 등록(빈도 상한 키는 빌드 중 룰링으로 제거) · mcp write payload source 전달 허용 — 스펙 4. 스키마·임계값 비용: 스키마 변경 0·등록 키 1종이 전부
 e.g. knowledge.SourceVocabulary() 반환에 "vault_digest" 포함
 e.g. tuning get vault_digest_confidence -> 0.6
 e.g. payload {"source":"vault_digest"} write -> pending 행, {"source":"nonsense"} -> exit 3
