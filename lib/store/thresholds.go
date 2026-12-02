@@ -105,6 +105,8 @@ type Thresholds struct {
 	StateSnapshotMax int
 
 	WorkStateResolvedRetentionD int
+
+	VaultDigestConfidence float64
 }
 
 type ThresholdMeta struct {
@@ -209,6 +211,8 @@ var thresholdMetas = []ThresholdMeta{
 	{"StateSnapshotMax", "state_snapshot_max", 3, "count", false, false, "hot", ""},
 
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},
+
+	{"VaultDigestConfidence", "vault_digest_confidence", 0.6, "ratio", true, false, "write vault_digest source default confidence", ""},
 }
 
 var thresholdIntRanges = map[string][2]int{

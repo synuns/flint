@@ -15,6 +15,19 @@ type Handler func(ctx context.Context, st Store, args []string, stdin io.Reader,
 
 var registry = map[string]Handler{}
 
+var nilStoreCommands = map[string]bool{
+	"version":  true,
+	"teardown": true,
+	"mcp":      true,
+	"update":   true,
+	"seed":     true,
+	"engine":   true,
+}
+
+func nilStoreCommand(cmd string) bool {
+	return nilStoreCommands[cmd]
+}
+
 func Register(name string, h Handler) {
 	registry[name] = h
 }

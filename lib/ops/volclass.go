@@ -57,8 +57,6 @@ func SuggestVolClassForSource(topic, tags, source string) string {
 	switch strings.ToLower(strings.TrimSpace(source)) {
 	case "human", "correction":
 		return VolClassImmutable
-	case "import", "vault":
-		return VolClassConditional
 	default:
 		return SuggestVolClass(topic, tags)
 	}

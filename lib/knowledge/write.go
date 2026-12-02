@@ -101,7 +101,7 @@ func checkTierCap(r *writeState, n map[string]any) error {
 	return store.CheckTierCap(r.tierCaps, channel, conf)
 }
 
-var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap"}
+var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest"}
 
 func sourceList() string { return strings.Join(sourceRegistry, "|") }
 
@@ -114,6 +114,58 @@ var validSources = func() map[string]bool {
 	}
 	return m
 }()
+
+const defaultSource = "manual"
+
+const sourceHook = "hook"
+
+func DefaultSource() string {
+	return defaultSource
+}
+
+func SourceVocabulary() []string {
+	return append([]string(nil), sourceRegistry...)
+}
+
+var readChannelRegistry = []string{"hook", "cli", "mcp"}
+
+var validReadChannels = func() map[string]bool {
+	m := make(map[string]bool, len(readChannelRegistry))
+	for _, s := range readChannelRegistry {
+		m[s] = true
+	}
+	return m
+}()
+
+func ReadChannelVocabulary() []string {
+	return append([]string(nil), readChannelRegistry...)
+}
+
+func readChannelValid(s string) bool {
+	return validReadChannels[s]
+}
+
+func readChannelList() string {
+	return strings.Join(readChannelRegistry, "|")
+}
+
+var originRegistry = []string{"agent", "human"}
+
+var validOrigins = func() map[string]bool {
+	m := make(map[string]bool, len(originRegistry))
+	for _, s := range originRegistry {
+		m[s] = true
+	}
+	return m
+}()
+
+func OriginVocabulary() []string {
+	return append([]string(nil), originRegistry...)
+}
+
+func originList() string {
+	return strings.Join(originRegistry, "|")
+}
 
 func correctionTodayCount(ctx context.Context, st wire.Store) int {
 	key := "daily:correction_write:" + time.Now().UTC().Format("2006-01-02")
@@ -155,6 +207,12 @@ func applyCorrectionDefaults(p map[string]any, def float64) {
 func applyCorrectionOrigin(p, n map[string]any) {
 	if s, _ := p["origin"].(string); s == "" {
 		n["origin"] = "correction"
+	}
+}
+
+func applyVaultDigestDefaults(p map[string]any, def float64) {
+	if _, ok := p["confidence"]; !ok {
+		p["confidence"] = def
 	}
 }
 
@@ -271,7 +329,7 @@ func ParseSourceFlag(args []string) (string, error) {
 		}
 		return src, nil
 	}
-	return "manual", nil
+	return DefaultSource(), nil
 }
 
 type linkSpec struct {
@@ -500,6 +558,16 @@ type UsageCountStore interface {
 func RecordUsage(ctx context.Context, st wire.Store, kind, source string) {
 	if us, ok := st.(UsageStore); ok {
 		_ = us.RecordUsage(ctx, kind, source)
+	}
+}
+
+func recordUsageKind(ctx context.Context, st wire.Store, kind string, n int) {
+	if cs, ok := st.(UsageCountStore); ok {
+		_ = cs.RecordUsageCount(ctx, kind, "", n)
+		return
+	}
+	for i := 0; i < n; i++ {
+		RecordUsage(ctx, st, kind, "")
 	}
 }
 
@@ -746,6 +814,10 @@ func (r *writeState) validateAndDedupe() int {
 			applyCorrectionDefaults(p, r.th.CorrectionConfidence)
 		}
 
+		if r.source == "vault_digest" && r.kind == "knowledge" {
+			applyVaultDigestDefaults(p, r.th.VaultDigestConfidence)
+		}
+
 		if se := validateFieldBytes(p); se != nil {
 			fmt.Fprintln(r.stdout, wire.ErrLine(se))
 			return 3
@@ -970,6 +1042,9 @@ func (r *writeState) flushDupLinks(ownCommit bool) int {
 			fmt.Fprintln(r.stdout, wire.ErrLine(err))
 			return store.MapExit(err)
 		}
+		if len(pl.spec) > 0 {
+			recordUsageKind(r.ctx, r.st, "echo_link", len(pl.spec))
+		}
 		accrued = true
 	}
 	if accrued && ownCommit {
@@ -1092,6 +1167,9 @@ func (r *writeState) persist() int {
 				fmt.Fprintln(r.stdout, wire.ErrLine(err))
 				return store.MapExit(err)
 			}
+			if len(specs) > 0 {
+				recordUsageKind(r.ctx, r.st, "echo_link", len(specs))
+			}
 		}
 	}
 
@@ -1161,6 +1239,9 @@ func (r *writeState) render(ids []int) int {
 	}
 	RecordUsage(r.ctx, r.st, "write", r.source)
 	RecordDups(r.ctx, r.st, r.source, r.dups)
+	if r.source == "vault_digest" {
+		recordUsageKind(r.ctx, r.st, "vault_digest_write", len(r.recs))
+	}
 
 	if r.source == "correction" && r.kind == "knowledge" && len(r.recs) > 0 {
 		_ = db.BumpDailyFlatKey(r.ctx, r.st, "correction_write", time.Now().UTC().Format("2006-01-02"), len(r.recs))

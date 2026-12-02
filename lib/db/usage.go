@@ -56,7 +56,8 @@ type MeteringKindGroup struct {
 }
 
 var MeteringKindRegistry = []MeteringKindGroup{
-	{"usage", []string{"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief"}},
+	{"usage", []string{"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief",
+		"echo_link", "vault_digest_write", "vault_digest_approve"}},
 	{"curation", []string{"approve_done", "approve_not_found", "approve_supersede_err",
 		"maintain_supersede", "maintain_expire", "maintain_prune_rows",
 		"import_added", "import_skipped", "correction_approved", "correction_preference", "correction_fact",
@@ -307,6 +308,23 @@ func (r *Repo) RecordHotEvent(ctx context.Context, ids string) error {
 	return nil
 }
 
+func registeredThresholdKey(key string) string {
+	if _, ok := store.ThresholdMetaByKey(key); !ok {
+		panic("threshold key not in registry: " + key)
+	}
+	return key
+}
+
+var (
+	thresholdKeyPairWindowMin     = registeredThresholdKey("pair_window_minutes")
+	thresholdKeyEventsRetentionD  = registeredThresholdKey("events_retention_days")
+	thresholdKeyHotRetentionD     = registeredThresholdKey("hot_events_retention_days")
+	thresholdKeyKreadsRetentionD  = registeredThresholdKey("knowledge_reads_retention_days")
+	thresholdKeyDailyRetentionD   = registeredThresholdKey("daily_retention_days")
+	thresholdKeyWeeklyRollupsRetD = registeredThresholdKey("weekly_rollups_retention_days")
+	thresholdKeyThSnapshotsRetD   = registeredThresholdKey("threshold_snapshots_retention_days")
+)
+
 func (r *Repo) thresholdsForPrune(ctx context.Context, keys ...string) (store.Thresholds, error) {
 	def := store.DefaultThresholds()
 	rows, err := r.pool.Query(ctx,
@@ -344,8 +362,8 @@ func (r *Repo) thresholdsForPrune(ctx context.Context, keys ...string) (store.Th
 
 func (r *Repo) PruneReadEvents(ctx context.Context) error {
 	th, _ := r.thresholdsForPrune(ctx,
-		"events_retention_days", "hot_events_retention_days",
-		"knowledge_reads_retention_days")
+		thresholdKeyEventsRetentionD, thresholdKeyHotRetentionD,
+		thresholdKeyKreadsRetentionD)
 	retention := map[string]int{
 		"read_events":     th.EventsRetentionD,
 		"session_starts":  th.EventsRetentionD,
@@ -462,7 +480,7 @@ func (r *Repo) readDailyFlat(ctx context.Context, kind, day string) (int, error)
 const pruneDailyKeyPattern = `^daily:([a-z0-9_]+:)*[0-9]{4}-[0-9]{2}-[0-9]{2}$`
 
 func (r *Repo) PruneDaily(ctx context.Context) error {
-	th, _ := r.thresholdsForPrune(ctx, "daily_retention_days")
+	th, _ := r.thresholdsForPrune(ctx, thresholdKeyDailyRetentionD)
 	days := th.DailyRetentionD
 
 	cutoff := time.Now().UTC().AddDate(0, 0, -days).Format("2006-01-02")

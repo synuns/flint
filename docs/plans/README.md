@@ -28,6 +28,8 @@
 | `2026-11-28-flint-v1440-dashboard.md` | active | v1.44.0 대시보드 재설계 구현 플랜 — 메인(반응형·경보·설정·잔디)+/graph+/loop·엔진DB 제외·리뷰 게이트 8건 반영 | SDD 대기 | 2026-11-28 |
 | `2026-11-30-flint-v1450-components.md` | active | v1.45.0 컴포넌트별 재구축 플랜 — pencil 5프레임 해체 8컴포넌트(C-Topbar~C-GraphPage)·스크린샷 대조 판정·graph 컴포넌트 확정 | SDD 대기 | 2026-11-30 |
 | `2026-12-01-flint-v1460-restructure.md` | active | v1.46.0 구조화·컴포넌트 완결 — lib/dashboard 패키지·CSS 분리·컴포넌트 4조각(tmpl+css+data+test)·COMPONENTS.md 레지스트리 | SDD 진행 | 2026-12-01 |
+| `2026-12-02-flint-v1470-digest-links.spec.md` | active | v1.47.0 스펙 — 인간 문서 digest 입구(에이전트 계약 유도)·echo→relations 링크 성장·MCP source 전달·D1·D2 계측 | SDD 진행 — 14태스크 빌드 중 | 2026-12-02 |
+| `2026-12-02-flint-v1470-digest-links.md` | active | v1.47.0 플랜 — 하드코딩 등록표 수리(T1~T9)+기능 A·B(T10~T14) taskgraph | SDD 진행 | 2026-12-02 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1410-quality.md` | done | v1.41.0 기획 — 감사 APPROVED | v1.41.x 발행·머지 PR #294(2026-11-27) | 2026-11-27 |

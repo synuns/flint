@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/synuns/flint/lib/db"
+	"github.com/synuns/flint/lib/i18n"
 	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
@@ -23,10 +24,12 @@ type workStateStore interface {
 
 const stateListLimit = 50
 
-const stateUsage = "usage: flint state open --task T [--detail D] [--next A] [--project N] [--session LABEL] | flint state list [--all] | flint state resolve --id N [--by K]"
+func stateUsage() string {
+	return i18n.T("usage.state")
+}
 
 func stateUsageErr(format string, a ...any) error {
-	return wire.UsageErrorf(format+" — "+stateUsage, a...)
+	return wire.UsageErrorf(format+" — "+stateUsage(), a...)
 }
 
 func workStateStoreOf(st wire.Store) (workStateStore, error) {

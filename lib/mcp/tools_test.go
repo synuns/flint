@@ -14,6 +14,7 @@ import (
 	"github.com/synuns/flint/internal/testengine"
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/knowledge"
+	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -185,6 +186,87 @@ func TestDispatchWriteRoundtrip(t *testing.T) {
 	}
 	if got["topic"] != "t" {
 		t.Errorf("stdin topic = %v, want t", got["topic"])
+	}
+}
+
+func TestMcpSourcePassthrough(t *testing.T) {
+	calls, _ := installRun(t, `{"status":"committed","id":1}`, 0)
+	_, code := DispatchTool("flint_write", map[string]any{
+		"kind":   "knowledge",
+		"source": "vault_digest",
+		"payload": map[string]any{
+			"topic": "t", "summary": "s", "confidence": 0.7,
+		},
+	})
+	if code != 0 {
+		t.Fatalf("code = %d, want 0", code)
+	}
+	wantArgs(t, calls, []string{"write", "knowledge", "--source", "vault_digest"})
+
+	calls2, _ := installRun(t, `{"status":"committed","id":2}`, 0)
+	DispatchTool("flint_write", map[string]any{
+		"kind":    "knowledge",
+		"payload": map[string]any{"topic": "t", "summary": "s", "confidence": 0.9},
+	})
+	wantArgs(t, calls2, []string{"write", "knowledge", "--source", "mcp"})
+
+	_, code = DispatchTool("flint_write", map[string]any{
+		"kind":   "knowledge",
+		"source": "nonsense",
+		"payload": map[string]any{
+			"topic": "t", "summary": "s", "confidence": 0.9,
+		},
+	})
+	if code != 3 {
+		t.Fatalf("unknown source code = %d, want 3", code)
+	}
+}
+
+func manifestProp(t *testing.T, tool, prop string) map[string]any {
+	t.Helper()
+	for _, td := range ToolsManifest() {
+		if td.Name != tool {
+			continue
+		}
+		props, ok := td.InputSchema["properties"].(map[string]any)
+		if !ok {
+			t.Fatalf("%s properties not a map", tool)
+		}
+		m, ok := props[prop].(map[string]any)
+		if !ok {
+			t.Fatalf("%s property %q not a map", tool, prop)
+		}
+		return m
+	}
+	t.Fatalf("tool %q not found", tool)
+	return nil
+}
+
+func manifestEnum(t *testing.T, tool, prop string) []string {
+	t.Helper()
+	raw, ok := manifestProp(t, tool, prop)["enum"].([]string)
+	if !ok {
+		t.Fatalf("%s %q enum not []string", tool, prop)
+	}
+	return raw
+}
+
+func TestMcpVocabReuse(t *testing.T) {
+	origin := manifestEnum(t, "flint_read", "origin")
+	if !equal(origin, knowledge.OriginVocabulary()) {
+		t.Errorf("read origin enum = %v, want knowledge.OriginVocabulary()", origin)
+	}
+	kind := manifestEnum(t, "flint_write", "kind")
+	if !equal(kind, strings.Split(store.KindExpect, "|")) {
+		t.Errorf("write kind enum = %v, want store.KindExpect split", kind)
+	}
+	src := manifestEnum(t, "flint_write", "source")
+	if !equal(src, knowledge.SourceVocabulary()) {
+		t.Errorf("write source enum = %v, want knowledge.SourceVocabulary()", src)
+	}
+	claim := manifestEnum(t, "flint_approve", "claim")
+	if !equal(claim, knowledge.ClaimVocabulary()) {
+		t.Errorf("approve claim enum = %v, want knowledge.ClaimVocabulary()", claim)
 	}
 }
 

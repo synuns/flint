@@ -28,6 +28,10 @@ import (
 
 var ParseAsOfSpecFn func(ctx context.Context, st wire.Store, spec string) (string, error)
 
+var isValidStatusFn = store.IsValidStatus
+
+var statusVocabularyFn = store.StatusVocabulary
+
 var ErrInvalidAsOf error
 
 type readBumper interface {
@@ -305,11 +309,11 @@ func RunRead(ctx context.Context, st wire.Store, args []string, stdin io.Reader,
 	}
 
 	if res.Given("--origin") {
-		switch res.Value("--origin") {
-		case "agent", "human":
-			f.Origin = res.Value("--origin")
+		switch v := res.Value("--origin"); {
+		case validOrigins[v]:
+			f.Origin = v
 		default:
-			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{Field: "origin", Expect: "agent|human"}))
+			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{Field: "origin", Expect: originList()}))
 			return 3
 		}
 	}
@@ -370,13 +374,13 @@ func RunRead(ctx context.Context, st wire.Store, args []string, stdin io.Reader,
 
 	source := sourceSpec
 	if sourceGiven {
-		switch source {
-		case "hook", "cli", "mcp":
-		case "":
+		switch {
+		case readChannelValid(source):
+		case source == "":
 			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{Field: "source", Expect: "non-empty"}))
 			return 3
 		default:
-			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{Field: "source", Expect: "hook|cli|mcp"}))
+			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{Field: "source", Expect: readChannelList()}))
 			return 3
 		}
 	} else if session != "" {
@@ -405,14 +409,13 @@ func RunRead(ctx context.Context, st wire.Store, args []string, stdin io.Reader,
 	}
 
 	if statusGiven || statusSpec != "" {
-		switch statusSpec {
-		case "pending", "active", "invalidated":
+		if isValidStatusFn(statusSpec) {
 			if asOfSpec == "" {
 				f.Status = statusSpec
 			}
-		default:
+		} else {
 			fmt.Fprintln(stdout, wire.ErrLine(&store.SchemaError{
-				Field: "status", Expect: "pending|active|invalidated"}))
+				Field: "status", Expect: strings.Join(statusVocabularyFn(), "|")}))
 			return 3
 		}
 	}

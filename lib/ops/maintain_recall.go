@@ -523,7 +523,7 @@ func maintainReaffirm(ctx context.Context, ms MaintStore, stdout io.Writer, id i
 			continue
 		}
 		if rid, ok := render.CellToInt(r[0]); ok {
-			if status, _ := r[1].(string); status == "active" {
+			if status, _ := r[1].(string); status == store.StatusActive {
 				active[rid] = true
 			}
 		}

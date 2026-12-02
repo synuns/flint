@@ -328,6 +328,48 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   one dolt commit per run. Rows that already carry a vol tag are skipped,
   so a repeated run converges to a no-op.
 
+- Source vocabulary (v1.47.0): the knowledge write `--source` flag accepts
+  exactly the `sourceRegistry` slice in `lib/knowledge/write.go` — the code
+  is the single source (no schema CHECK); an unlisted value exits 3. The
+  MCP `flint_write` path validates payload sources against the same
+  registry (an omitted source keeps the `mcp` default — no re-labeling).
+
+  | source | meaning | default confidence |
+  |---|---|---|
+  | `hook` | hook-injected distillation (compact · session-end) | payload-specified |
+  | `manual` | agent end-of-session judgment (an unset source falls back here) | payload-specified |
+  | `mcp` | MCP tool path | payload-specified |
+  | `correction` | user correction — agent contract (B-path) · hook filter (A-path), tag `correction` | 0.7 |
+  | `gap` | machine channel — recall-failure accumulation crossing `gap_query_threshold`, tag `gap-candidate` | 0.4 |
+  | `vault_digest` | vault document digestion — claim-granularity summary deposit after touching the vault original (raw copy refused) | 0.6 (`vault_digest_confidence`) |
+
+  `flint-plugin/hooks/correction_filter.sh` is a shell filter and cannot
+  read the Go registry — its correction-marker list stays a separate
+  local concern the registry does not govern.
+- Vault digest contract (v1.47.0, spec §2 A2): no new command and no new
+  hook — the entry is an agent contract. Trigger: the agent has touched a
+  vault original (`flint index --vault` scan · read recall) and the user
+  asked for digestion or Δ≠0 is clear. Decomposition: one write = one
+  claim (decision · procedure · lesson · event); summary only — the
+  quality validator mechanically refuses raw-copy deposits. The payload
+  carries `source=vault_digest` and `source_path` (the original's path —
+  DB-local provenance, excluded from the export formats), so an original
+  revision feeds the stale-signal re-check queue. Frequency cap
+  `vault_digest_days` (default -1, disabled). Promotion is the shared
+  pending → `approve` gate. The digest layer does not replace vault_files
+  reference recall — it is a derived claim layer on top (one-way rule:
+  summary only, the vault stays the source of truth).
+- Echo-to-relations contract (v1.47.0, spec §3 B1): the write response
+  `echo` array reports near-neighbors (id · topic · score · relation). The
+  echo `relation` field is a machine suggestion (duplicates/contradicts
+  heuristics — the frozen echo contract); confirming the relation is the
+  agent's judgment, expressed as `relations` on the same write — the same
+  moment as the NOOP/UPDATE(supersede)/ADD decision. No automatic machine
+  insertion (relation judgment is contextual). Links start with their
+  owning row and become effective on promotion; `read --related <id>`
+  shows active links only (a pending link stays hidden until its owning
+  row is promoted).
+
 ## Boundaries
 
 - Non-interference of hook-entry commands: `compact` exits 0 silently when

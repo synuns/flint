@@ -45,7 +45,7 @@ func lastWeekStart(now time.Time) time.Time {
 func (r *Repo) rollupLastWeek(ctx context.Context) error {
 	ws := lastWeekStart(time.Now().UTC())
 	we := ws.Add(7 * 24 * time.Hour)
-	th, _ := r.thresholdsForPrune(ctx, "pair_window_minutes")
+	th, _ := r.thresholdsForPrune(ctx, thresholdKeyPairWindowMin)
 	window := th.PairWindowMin
 	if window <= 0 {
 		window = store.DefaultThresholds().PairWindowMin
@@ -91,7 +91,7 @@ func (r *Repo) rollupLastWeek(ctx context.Context) error {
 }
 
 func (r *Repo) pruneWeeklyRollups(ctx context.Context) error {
-	th, _ := r.thresholdsForPrune(ctx, "weekly_rollups_retention_days")
+	th, _ := r.thresholdsForPrune(ctx, thresholdKeyWeeklyRollupsRetD)
 	cutoff := retentionCutoffDays(th.WeeklyRollupsRetentionD,
 		store.DefaultThresholds().WeeklyRollupsRetentionD, time.Now().UTC())
 	_, err := r.pool.Exec(ctx,

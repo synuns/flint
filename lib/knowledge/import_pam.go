@@ -239,7 +239,7 @@ func ParsePAM(data []byte) (*PAMResult, error) {
 	verifyPAMSignature(&doc)
 	res := &PAMResult{}
 	for _, m := range doc.Memories {
-		if m.Status != "active" {
+		if m.Status != store.StatusActive {
 
 			res.Skipped = append(res.Skipped, PAMSkipped{ID: m.ID, Type: m.Type, Status: m.Status})
 			continue
@@ -275,7 +275,7 @@ func ParsePAM(data []byte) (*PAMResult, error) {
 		res.Candidates = append(res.Candidates, c)
 	}
 	for _, r := range doc.Relations {
-		if r.Type == "supersedes" {
+		if r.Type == RelSupersedes {
 
 			res.SupersedePairs = append(res.SupersedePairs, SupersedePair{From: r.From, To: r.To})
 			continue

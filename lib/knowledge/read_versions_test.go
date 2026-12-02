@@ -576,7 +576,7 @@ func TestRunReadRecallSignalWiringOrdersRows(t *testing.T) {
 }
 
 func TestReadVersionsCountInvariant(t *testing.T) {
-	const want = 17
+	const want = 18
 	const self = "TestReadVersionsCountInvariant"
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {

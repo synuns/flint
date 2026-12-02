@@ -122,7 +122,7 @@ func (r *Repo) snapshotThresholds(ctx context.Context) error {
 }
 
 func (r *Repo) pruneThresholdSnapshots(ctx context.Context) error {
-	th, _ := r.thresholdsForPrune(ctx, "threshold_snapshots_retention_days")
+	th, _ := r.thresholdsForPrune(ctx, thresholdKeyThSnapshotsRetD)
 	cutoff := retentionCutoffDays(th.ThresholdSnapshotsRetentionD,
 		store.DefaultThresholds().ThresholdSnapshotsRetentionD, time.Now().UTC())
 	_, err := r.pool.Exec(ctx,

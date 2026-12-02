@@ -429,11 +429,19 @@ func tuningUnknownKey(stdout io.Writer, key string) int {
 }
 
 func zeroMeansUnset(key string) bool {
-	switch key {
-	case "pending_max", "dup_susp_max", "conf_floor", "stale_sessions":
-		return false
+	if m, ok := store.ThresholdMetaByKey(key); ok {
+		return !m.Seed
 	}
 	return true
+}
+
+func TuningKeyKnown(k string) bool {
+	for _, key := range TuningKeyAll() {
+		if key == k {
+			return true
+		}
+	}
+	return false
 }
 
 func tuningMetaUpsert(ctx context.Context, st wire.Store, key, val string, stdout io.Writer) int {

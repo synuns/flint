@@ -2,7 +2,10 @@ package knowledge
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
+
+	"github.com/synuns/flint/lib/store"
 )
 
 type PipelineCase struct {
@@ -88,12 +91,35 @@ var pipelineCases = []PipelineCase{
 		Confidence: "관측",
 		Since:      "v1.17.0",
 	},
+	{
+		ID:         "vault-digest",
+		Name:       "볼트 문서 소화",
+		Signal:     "에이전트 계약 — vault 원본 접촉 후 claim 단위 요약 적립(원문 복사 금지)",
+		Source:     "vault_digest",
+		Tag:        "",
+		Confidence: vaultDigestConfidence(),
+		Since:      "v1.47.0",
+	},
 }
 
 func PipelineCases() []PipelineCase {
 	out := make([]PipelineCase, len(pipelineCases))
 	copy(out, pipelineCases)
+	for i := range out {
+		if out[i].ID == "vault-digest" {
+			out[i].Confidence = vaultDigestConfidence()
+		}
+	}
 	return out
+}
+
+func vaultDigestConfidence() string {
+	m, ok := store.ThresholdMetaByKey("vault_digest_confidence")
+	f, isFloat := m.Default.(float64)
+	if !ok || !isFloat {
+		return "0.6"
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
 const matrixDash = "—"

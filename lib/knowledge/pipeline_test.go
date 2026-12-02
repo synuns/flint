@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/synuns/flint/lib/store"
 )
 
 var wantPipelineCaseIDs = []string{
@@ -15,11 +17,12 @@ var wantPipelineCaseIDs = []string{
 	"manual",
 	"survived",
 	"echo",
+	"vault-digest",
 }
 
 func TestPipelineCaseRegistryComplete(t *testing.T) {
 	if len(pipelineCases) != len(wantPipelineCaseIDs) {
-		t.Fatalf("등록표 크기=%d, want %d(8케이스)", len(pipelineCases), len(wantPipelineCaseIDs))
+		t.Fatalf("등록표 크기=%d, want %d(9케이스)", len(pipelineCases), len(wantPipelineCaseIDs))
 	}
 	seen := make(map[string]bool, len(pipelineCases))
 	for i, c := range pipelineCases {
@@ -104,6 +107,7 @@ const wantPipelineCaseMatrix = `| 케이스 | 입구 신호 | source | 태그 | 
 | 수동 | 사람 명시 적립(confidence·태그 지정) | manual | — | 지정 | v0.1 |
 | 검증된 성공 | 동일 (knowledge_id, session) 재회상 관측 | — | — | 관측 | v1.14.0 |
 | 에코 검토 | write 응답 echo 필드 — 근접 활성 행 duplicates/contradicts 보고 | — | — | 관측 | v1.17.0 |
+| 볼트 문서 소화 | 에이전트 계약 — vault 원본 접촉 후 claim 단위 요약 적립(원문 복사 금지) | vault_digest | — | 0.6 | v1.47.0 |
 `
 
 func TestPipelineCaseMatrixSnapshot(t *testing.T) {
@@ -116,4 +120,23 @@ func TestPipelineCaseMatrixSnapshot(t *testing.T) {
 			t.Errorf("매트릭스에 케이스 %q(%s) 행 없음 — 파생 누락", c.Name, c.ID)
 		}
 	}
+}
+
+func TestVaultDigestConfidenceDerivedFromThreshold(t *testing.T) {
+	restore := store.ThresholdMetasReplaceForTest(store.ThresholdMeta{
+		Field: "VaultDigestConfidence", Key: "vault_digest_confidence", Default: 0.55,
+		Type: "ratio", Desc: "파생 프로브",
+	})
+	defer restore()
+
+	for _, c := range PipelineCases() {
+		if c.ID != "vault-digest" {
+			continue
+		}
+		if c.Confidence != "0.55" {
+			t.Errorf("vault-digest confidence=%q, want 0.55(thresholds 기본값 파생)", c.Confidence)
+		}
+		return
+	}
+	t.Fatal("vault-digest 케이스 부재")
 }

@@ -247,7 +247,8 @@ func TestDiagnosisReportExposure(t *testing.T) {
 }
 
 var frozenMeteringKindGroups = map[string][]string{
-	"usage": {"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief"},
+	"usage": {"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief",
+		"echo_link", "vault_digest_write", "vault_digest_approve"},
 	"curation": {"approve_done", "approve_not_found", "approve_supersede_err",
 		"maintain_supersede", "maintain_expire", "maintain_prune_rows",
 		"import_added", "import_skipped", "correction_approved", "correction_preference", "correction_fact",
@@ -265,8 +266,8 @@ func TestMeteringKindRegistryHomogeneity(t *testing.T) {
 		}
 		total += len(want)
 	}
-	if total != 29 {
-		t.Errorf("합집합 %d키, want 29키", total)
+	if total != 32 {
+		t.Errorf("합집합 %d키, want 32키", total)
 	}
 	if db.MeteringKinds("bogus") != nil {
 		t.Error("미지 그룹에 비nil 반환 — 그룹 구분 붕괴 소지")
@@ -307,8 +308,14 @@ func TestDiagnoseMeteringSilent(t *testing.T) {
 	out := diagFixture()
 	out.Days = silentDaysFixture(30)
 	out.Curation = curationFired
-	if it := hasSilent(Diagnose(out, th, 2000)); it != nil {
-		t.Fatalf("전 종 발화 창에서 silent 항목: %+v", it)
+	it := hasSilent(Diagnose(out, th, 2000))
+	if it == nil {
+		t.Fatal("신규 3종 미발화인데 silent 항목 부재")
+	}
+	for _, k := range []string{"usage:echo_link", "usage:vault_digest_write", "usage:vault_digest_approve"} {
+		if !strings.Contains(it.Value, k) {
+			t.Fatalf("silent 값 %q — 신규 kind %s 미노출(MEDIUM-3)", it.Value, k)
+		}
 	}
 
 	out = diagFixture()
@@ -318,7 +325,7 @@ func TestDiagnoseMeteringSilent(t *testing.T) {
 		out.Days[i].DupMcp = 0
 		out.Days[i].ReadBytes = 0
 	}
-	it := hasSilent(Diagnose(out, th, 2000))
+	it = hasSilent(Diagnose(out, th, 2000))
 	if it == nil {
 		t.Fatal("미발화 2종인데 silent 항목 부재")
 	}

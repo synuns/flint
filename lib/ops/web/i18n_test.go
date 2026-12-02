@@ -15,9 +15,11 @@ type catalogEntry struct {
 	En string `json:"en"`
 }
 
+const catalogPath = "../../dashboard/assets/i18n.json"
+
 func loadCatalog(t *testing.T) map[string]catalogEntry {
 	t.Helper()
-	raw, err := os.ReadFile("i18n.json")
+	raw, err := os.ReadFile(catalogPath)
 	if err != nil {
 		t.Fatalf("i18n.json 읽기 실패: %v", err)
 	}
@@ -66,7 +68,7 @@ func TestCatalogSymmetry(t *testing.T) {
 }
 
 func TestNoDuplicateKeys(t *testing.T) {
-	raw, err := os.ReadFile("i18n.json")
+	raw, err := os.ReadFile(catalogPath)
 	if err != nil {
 		t.Fatalf("i18n.json 읽기 실패: %v", err)
 	}
@@ -144,37 +146,40 @@ func TestProductionKeyCoverage(t *testing.T) {
 		"grass.range":   true,
 	}
 	used := map[string]string{}
-	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		name := d.Name()
-		scan := strings.HasSuffix(name, ".tmpl.html") ||
-			(strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go")) ||
-			(strings.HasSuffix(name, ".js") && name != "chart.vendor.js")
-		if !scan {
-			return nil
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		src := string(raw)
-		for _, m := range attrRe.FindAllStringSubmatch(src, -1) {
-			used[m[1]] = path
-		}
-		for _, re := range []*regexp.Regexp{dqRe, sqRe} {
-			for _, m := range re.FindAllString(src, -1) {
-				key := m[1 : len(m)-1]
-				if !skip[key] {
-					used[key] = path
+	scanRoots := []string{"..", "../../dashboard"}
+	for _, root := range scanRoots {
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			name := d.Name()
+			scan := strings.HasSuffix(name, ".tmpl.html") ||
+				(strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go")) ||
+				(strings.HasSuffix(name, ".js") && name != "chart.vendor.js")
+			if !scan {
+				return nil
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			src := string(raw)
+			for _, m := range attrRe.FindAllStringSubmatch(src, -1) {
+				used[m[1]] = path
+			}
+			for _, re := range []*regexp.Regexp{dqRe, sqRe} {
+				for _, m := range re.FindAllString(src, -1) {
+					key := m[1 : len(m)-1]
+					if !skip[key] {
+						used[key] = path
+					}
 				}
 			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("운영 코드 스캔 실패: %v", err)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("운영 코드 스캔 실패: %v", err)
 	}
 	if len(used) == 0 {
 		t.Fatal("사용 키 추출 0건 — 스캔 패턴 점검 필요")

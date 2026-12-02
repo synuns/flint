@@ -245,7 +245,7 @@ func RunImport(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 			"tags":       []string{"process"},
 			"domain":     "main",
 			"confidence": 0.5,
-			"status":     "pending",
+			"status":     store.StatusPending,
 			"origin":     origin,
 		}
 		rec = store.Normalize("knowledge", rec)

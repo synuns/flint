@@ -6,6 +6,50 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.47.0 (2026-12-02) — digest-links
+
+The hardcoded-registry repair plus the vault digest entry and the
+links growth contract (docs/plans/
+2026-12-02-flint-v1470-digest-links.md): the ~45 hardcoded vocabulary
+replicas were consolidated into single-source code registries under
+drift guards, and the two research gaps — a dedicated entry for
+digesting human documents into claim-axis knowledge, and links that
+only ever grew by hand — were closed in one build.
+
+- **[fix] registry single-source repair**: the status · source ·
+  claim · origin vocabularies became exported single-source
+  accessors (store.StatusVocabulary · knowledge.SourceVocabulary ·
+  ClaimVocabulary · OriginVocabulary), and the replicas across ops
+  checks · MCP dispatch · the wire registry · the dashboard graph ·
+  volclass now derive from them; unknown tuning keys are rejected
+  instead of silently falling back, and the MCP manifest assembles
+  from mcp.ToolNames with dispatch and verb-map coverage guards.
+- **[feat] vault_digest source (A1·A2)**: the source registry gained
+  `vault_digest` — an agent contract (SKILL · docs/contracts/cli.md)
+  where the agent reads a vault original, decomposes it one claim
+  per write (decision/procedure/lesson/event), deposits summaries
+  only (the quality validator rejects verbatim copies), and records
+  `source_path`·`origin` provenance. Threshold key
+  `vault_digest_confidence` (0.6)
+  registered in TUNING §2; below conf_floor a digest lands pending
+  and `flint approve` promotes it (the collection 3-stage flow).
+- **[feat] MCP source passthrough (A1-MCP)**: the flint_write payload
+  may now carry `source`, validated through the same registry — the
+  hardcoded `--source mcp` overlabeling that would have polluted the
+  D2 metering is gone; an unspecified source keeps `mcp`.
+- **[feat] echo→relations links (B1·B2)**: the write echo's near
+  neighbors carry a machine-suggested relation while the agent's
+  confirmation lands the same-write `relations` (no auto-insertion —
+  proposal and confirmation stay separated by contract);
+  BuildRelatedRead filters both join sides to `status='active'` so
+  pending links stay invisible until promoted (view unchanged — a
+  query-side fix, schema 0).
+- **[feat] D1·D2 metering (B3)**: daily flat counters
+  `usage:echo_link` · `usage:vault_digest_write` ·
+  `curation:vault_digest_approve` registered and exposed in the
+  diagnosis metering walk; numerators and denominators only —
+  ratios derive at consumption (METRICS §4.11).
+
 ### v1.45.0 (2026-11-30) — component-fidelity
 
 The dashboard component-by-component fidelity rebuild (docs/plans/

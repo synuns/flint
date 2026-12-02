@@ -21,10 +21,13 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/synuns/flint/lib/render"
+	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
 
 const pamSpecURI = "https://portable-ai-memory.org/spec/v1.0"
+
+const RelSupersedes = "supersedes"
 
 type pamExportDoc struct {
 	Schema        string              `json:"schema"`
@@ -479,7 +482,7 @@ func formatPAMDoc(rows []ExportRow, exportedBy string, key ed25519.PrivateKey, l
 	emittedAt := make(map[string]time.Time, len(rows))
 	for _, i := range order {
 		r := rows[i]
-		if r.Status == "pending" {
+		if r.Status == store.StatusPending {
 
 			continue
 		}
@@ -490,7 +493,7 @@ func formatPAMDoc(rows []ExportRow, exportedBy string, key ed25519.PrivateKey, l
 	relations := make([]pamExportRelation, 0)
 	for _, i := range order {
 		r := rows[i]
-		if r.Status == "pending" || r.SupersededBy == nil {
+		if r.Status == store.StatusPending || r.SupersededBy == nil {
 			continue
 		}
 		from := "flint:" + strconv.Itoa(*r.SupersededBy)
@@ -504,10 +507,10 @@ func formatPAMDoc(rows []ExportRow, exportedBy string, key ed25519.PrivateKey, l
 			at = emittedAt[to]
 		}
 		relations = append(relations, pamExportRelation{
-			ID:        pamRelationID(from, to, "supersedes"),
+			ID:        pamRelationID(from, to, RelSupersedes),
 			From:      from,
 			To:        to,
-			Type:      "supersedes",
+			Type:      RelSupersedes,
 			CreatedAt: at.UTC().Format(time.RFC3339),
 		})
 	}

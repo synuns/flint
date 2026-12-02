@@ -48,7 +48,7 @@ flint 메모리 규칙:
 | 도구 | 인자 | 용도 |
 |---|---|---|
 | `flint_read` | `query?`, `tag?`, `limit?` (상한 50), `min_confidence?` (0–1), `origin?` (agent|human) | 결정·지식 검색 (풀 방식) |
-| `flint_write` | `kind`, `payload` | 결정·지식 기록 + 커밋 (멱등) |
+| `flint_write` | `kind`, `payload`, `source?` | 결정·지식 기록 + 커밋 (멱등) |
 | `flint_hot` | — | 활성 프로젝트·pending·최근 결정 요약 |
 | `flint_pending` | — | 대기 지식 목록+추천(verdict: promote\|merge\|expire\|hold) JSON |
 | `flint_approve` | `id`, `claim?`, `supersede?` | 대기 지식 승격(·구 활성 대체 병합) |

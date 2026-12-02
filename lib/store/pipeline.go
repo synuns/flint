@@ -29,9 +29,9 @@ type duplicateOutput struct {
 
 func Classify(kind string, conf, floor float64) string {
 	if kind == "knowledge" && conf < floor {
-		return "pending"
+		return StatusPending
 	}
-	return "active"
+	return StatusActive
 }
 
 func OutputJSON(status, hash, state string, id int) string {

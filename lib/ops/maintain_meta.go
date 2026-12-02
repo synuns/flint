@@ -226,14 +226,14 @@ func maintainMetaAudit(ctx context.Context, ms MaintStore, stdout io.Writer) int
 
 	retention := 0
 	for _, r := range rows {
-		if len(r) >= 2 && fmt.Sprint(r[0]) == "daily_retention_days" {
+		if len(r) >= 2 && fmt.Sprint(r[0]) == dailyRetentionKey {
 			if n, ok := render.CellToInt(r[1]); ok {
 				retention = n
 			}
 		}
 	}
 	if retention <= 0 {
-		retention = 14
+		retention = maintainRetentionDefault()
 	}
 	fmt.Fprintf(stdout, `{"status":"meta-audit","total":%d,"known":%d,"thresholds":%d,"tuning":%d,"daily":%d,"retention_days":%d,"oldest_daily":%q,"unknown":%d,"unknown_keys":[`,
 		len(rows), known, thresholdN, tuningN, dailyN, retention, oldestDaily, unknown)
@@ -248,4 +248,12 @@ func maintainMetaAudit(ctx context.Context, ms MaintStore, stdout io.Writer) int
 		fmt.Fprintln(stdout, `{"hint":"unknown keys are deprecation candidates — verify then clean up manually: DELETE FROM meta WHERE key = '...'"}`)
 	}
 	return 0
+}
+
+const dailyRetentionKey = "daily_retention_days"
+
+func maintainRetentionDefault() int {
+	m, _ := store.ThresholdMetaByKey(dailyRetentionKey)
+	n, _ := strconv.Atoi(thresholdFormatValue(m.Default))
+	return n
 }

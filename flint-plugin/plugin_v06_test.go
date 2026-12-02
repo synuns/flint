@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/synuns/flint/lib/knowledge"
 )
 
 func hookWriteCommands(t *testing.T, doc map[string]any) []string {
@@ -72,7 +74,7 @@ func TestHooksPassSourceFlag(t *testing.T) {
 }
 
 func TestPluginDocsPassSourceHook(t *testing.T) {
-	sources := []string{"hook", "manual", "mcp", "correction", "gap"}
+	sources := knowledge.SourceVocabulary()
 	for _, path := range []string{
 		"commands/flint.md",
 		"skills/flint/SKILL.md",

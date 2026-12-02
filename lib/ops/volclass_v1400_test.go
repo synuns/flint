@@ -14,12 +14,12 @@ func TestForSourceHumanImmutable(t *testing.T) {
 	}
 }
 
-func TestForSourceImportConditional(t *testing.T) {
-	if got := SuggestVolClassForSource("adr 결정", "", "import"); got != VolClassConditional {
-		t.Errorf("import: SuggestVolClassForSource(\"adr 결정\", \"\", \"import\") = %q, want %q", got, VolClassConditional)
+func TestForSourceImportPrefixKeywordFallback(t *testing.T) {
+	if got := SuggestVolClassForSource("adr 결정", "", "import:/notes/a.md"); got != VolClassImmutable {
+		t.Errorf("import prefix: SuggestVolClassForSource(\"adr 결정\", \"\", import path) = %q, want %q (keyword fallback)", got, VolClassImmutable)
 	}
-	if got := SuggestVolClassForSource("버전 경로", "", "vault"); got != VolClassConditional {
-		t.Errorf("vault: got %q, want %q", got, VolClassConditional)
+	if got := SuggestVolClassForSource("버전 경로", "", "import:/notes/b.md"); got != VolClassVolatile {
+		t.Errorf("import prefix volatile: got %q, want %q (keyword fallback)", got, VolClassVolatile)
 	}
 }
 

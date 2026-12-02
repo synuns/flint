@@ -27,19 +27,20 @@ import (
 const reportDaysDefault = 7
 
 type ReportDay struct {
-	Date          string `json:"date"`
-	Write         int    `json:"write"`
-	Hook          int    `json:"hook"`
-	Manual        int    `json:"manual"`
-	Mcp           int    `json:"mcp"`
-	Dup           int    `json:"dup"`
-	DupHook       int    `json:"dup_hook"`
-	DupManual     int    `json:"dup_manual"`
-	DupMcp        int    `json:"dup_mcp"`
-	DupCorrection int    `json:"dup_correction"`
-	DupGap        int    `json:"dup_gap"`
-	Hot           int    `json:"hot"`
-	Read          int    `json:"read"`
+	Date           string `json:"date"`
+	Write          int    `json:"write"`
+	Hook           int    `json:"hook"`
+	Manual         int    `json:"manual"`
+	Mcp            int    `json:"mcp"`
+	Dup            int    `json:"dup"`
+	DupHook        int    `json:"dup_hook"`
+	DupManual      int    `json:"dup_manual"`
+	DupMcp         int    `json:"dup_mcp"`
+	DupCorrection  int    `json:"dup_correction"`
+	DupGap         int    `json:"dup_gap"`
+	DupVaultDigest int    `json:"dup_vault_digest"`
+	Hot            int    `json:"hot"`
+	Read           int    `json:"read"`
 
 	ReadZero int `json:"read_zero"`
 	ReadNear int `json:"read_zero_near"`
@@ -543,25 +544,36 @@ func WindowedDaily(ctx context.Context, st wire.Store, days int) ([]ReportDay, e
 	return daysOut, nil
 }
 
-var dailyFlatFields = map[string]func(*ReportDay, int){
-	"write":          func(d *ReportDay, n int) { d.Write = n },
-	"hook":           func(d *ReportDay, n int) { d.Hook = n },
-	"manual":         func(d *ReportDay, n int) { d.Manual = n },
-	"mcp":            func(d *ReportDay, n int) { d.Mcp = n },
-	"dup":            func(d *ReportDay, n int) { d.Dup = n },
-	"dup_hook":       func(d *ReportDay, n int) { d.DupHook = n },
-	"dup_manual":     func(d *ReportDay, n int) { d.DupManual = n },
-	"dup_mcp":        func(d *ReportDay, n int) { d.DupMcp = n },
-	"dup_correction": func(d *ReportDay, n int) { d.DupCorrection = n },
-	"dup_gap":        func(d *ReportDay, n int) { d.DupGap = n },
-	"hot":            func(d *ReportDay, n int) { d.Hot = n },
-	"read":           func(d *ReportDay, n int) { d.Read = n },
-	"brief":          func(d *ReportDay, n int) { d.Brief = n },
-	"read_zero":      func(d *ReportDay, n int) { d.ReadZero = n },
-	"read_zero_near": func(d *ReportDay, n int) { d.ReadNear = n },
-	"read_bytes":     func(d *ReportDay, n int) { d.ReadBytes = n },
-	"hot_bytes":      func(d *ReportDay, n int) { d.HotBytes = n },
-	"brief_bytes":    func(d *ReportDay, n int) { d.BriefBytes = n },
+var sourceVocabularyFn = defaultSourceVocabulary
+
+func defaultSourceVocabulary() []string {
+	return knowledge.SourceVocabulary()
+}
+
+var dailyFlatFields = buildDailyFlatFields()
+
+func buildDailyFlatFields() map[string]func(*ReportDay, int) {
+	return map[string]func(*ReportDay, int){
+		"write":            func(d *ReportDay, n int) { d.Write = n },
+		"hook":             func(d *ReportDay, n int) { d.Hook = n },
+		"manual":           func(d *ReportDay, n int) { d.Manual = n },
+		"mcp":              func(d *ReportDay, n int) { d.Mcp = n },
+		"dup":              func(d *ReportDay, n int) { d.Dup = n },
+		"dup_hook":         func(d *ReportDay, n int) { d.DupHook = n },
+		"dup_manual":       func(d *ReportDay, n int) { d.DupManual = n },
+		"dup_mcp":          func(d *ReportDay, n int) { d.DupMcp = n },
+		"dup_correction":   func(d *ReportDay, n int) { d.DupCorrection = n },
+		"dup_gap":          func(d *ReportDay, n int) { d.DupGap = n },
+		"dup_vault_digest": func(d *ReportDay, n int) { d.DupVaultDigest = n },
+		"hot":              func(d *ReportDay, n int) { d.Hot = n },
+		"read":             func(d *ReportDay, n int) { d.Read = n },
+		"brief":            func(d *ReportDay, n int) { d.Brief = n },
+		"read_zero":        func(d *ReportDay, n int) { d.ReadZero = n },
+		"read_zero_near":   func(d *ReportDay, n int) { d.ReadNear = n },
+		"read_bytes":       func(d *ReportDay, n int) { d.ReadBytes = n },
+		"hot_bytes":        func(d *ReportDay, n int) { d.HotBytes = n },
+		"brief_bytes":      func(d *ReportDay, n int) { d.BriefBytes = n },
+	}
 }
 
 func mergeDerivedReadDaily(ctx context.Context, st wire.Store, days []ReportDay) {

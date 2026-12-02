@@ -56,7 +56,7 @@ func RunCompact(ctx context.Context, st wire.Store, args []string, stdin io.Read
 	if err != nil {
 		return 0
 	}
-	code := RunWrite(ctx, st, []string{"session", "--source", "hook"},
+	code := RunWrite(ctx, st, []string{"session", "--source", sourceHook},
 		strings.NewReader(string(payload)), io.Discard)
 	if code != 0 {
 		return 0

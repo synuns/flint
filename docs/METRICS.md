@@ -435,7 +435,7 @@ never blocks operation.
 ### diagnose metering_silent — coverage (A5)
 
 The registry-vs-observed set difference (the Prometheus `absent()`
-convention): the unified observation-kind registry (29 keys — usage 10 ·
+convention): the unified observation-kind registry (32 keys — usage 13 ·
 curation 16 · bytes 3) minus the report window sums. Registered kinds
 with a zero total over the 30-day window (a code constant — no
 thresholds key, TUNING §2) are dead-wiring candidates, reported
@@ -481,6 +481,37 @@ round-over-round stability of the reclassification direction at the
 minimum sample — a stability observation, never a causal claim about
 tuning outcome. The v1.24.0 apply gate consumes the accumulation as
 gate progress, not as proof.
+
+## 4.11 Link growth · vault digest metering (v1.47.0)
+
+The D-line companions of the digest · links contracts (docs/plans/
+2026-12-02-flint-v1470-digest-links.spec.md §3 B3). Daily flat
+counters on the existing metering circuit — numerators and
+denominators only (the no-derived-ratio rule); every ratio is
+computed at consumption, never stored.
+
+### D1 — echo→links conversion
+
+When a write's echo surfaces near neighbors (id · topic · score · a
+machine-suggested relation) and the agent confirms a relation in the
+same write's `relations` payload, the `usage:echo_link` counter
+bumps. The conversion reading is Σ echo_link over Σ write-path
+deposits at consumption time; the relation breakdown distributes
+over the 4-relation vocabulary (§TUNING knowledge_links table). The
+machine suggestion and the agent confirmation stay separated by
+contract — the counter counts confirmations only; nothing is ever
+auto-inserted (relation judgment is context work, P1·K5).
+
+### D2 — vault digest deposits
+
+`usage:vault_digest_write` counts committed `--source vault_digest`
+writes (the digest contract: one write = one claim, summary-only);
+`usage:vault_digest_approve` counts their pending promotions
+through the approve path. The promotion share derives from the two
+counters at consumption. The verbatim-copy rejection rate rides the
+existing quality-validator exit-3 path — rejections are validation
+failures, not deposits, so no separate counter kind is registered
+for them.
 
 ### near_score p50/p90 (zero-row distribution)
 
@@ -548,6 +579,9 @@ measured operational numbers are cited (§5.4).
 | `usage:dup_correction` | dup mirror key — correction source | daily_retention_days (default 14) |
 | `usage:dup_gap` | dup mirror key — gap source | daily_retention_days (default 14) |
 | `usage:brief` | brief generation (brief.go) | daily_retention_days (default 14) |
+| `usage:echo_link` | write path — echo-neighbor relation confirmed in the same write's relations payload (v1.47.0 D1) | daily_retention_days (default 14) |
+| `usage:vault_digest_write` | write path — vault_digest source deposit committed (v1.47.0 D2) | daily_retention_days (default 14) |
+| `usage:vault_digest_approve` | approve path — vault_digest pending promoted (v1.47.0 D2) | daily_retention_days (default 14) |
 | `curation:approve_done` | approve path — entry approved (BumpCurationCounter) | daily_retention_days (default 14) |
 | `curation:approve_not_found` | approve path — pending entry not found | daily_retention_days (default 14) |
 | `curation:approve_supersede_err` | approve path — supersede error | daily_retention_days (default 14) |
