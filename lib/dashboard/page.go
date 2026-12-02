@@ -123,17 +123,6 @@ func buildServeTemplate() (*template.Template, error) {
 	return t, nil
 }
 
-type serveRow struct {
-	Label string
-	Value string
-}
-
-type serveArea struct {
-	ID    string
-	Title string
-	Rows  []serveRow
-}
-
 type serveStatCard struct {
 	Key       string
 	Value     string
@@ -218,42 +207,6 @@ type servePageData struct {
 	LoopBand    loopBandData
 	Tabs        TabsData
 	Heat        *HeatBandData
-}
-
-func serveAreas(rep ReportOutput) []serveArea {
-	return []serveArea{
-		{ID: "knowledge-hygiene", Title: "Knowledge hygiene", Rows: []serveRow{
-			{"pending", strconv.Itoa(rep.Counts.Pending)},
-			{"active", strconv.Itoa(rep.Counts.Active)},
-			{"invalidated", strconv.Itoa(rep.Counts.Invalidated)},
-			{"stale 90d", strconv.Itoa(rep.Stale.Days90)},
-			{"never read", strconv.Itoa(rep.Stale.NeverRead)},
-			{"dup pct", strconv.Itoa(rep.DupPct) + "%"},
-			{"zero-hit unowned pct", strconv.FormatFloat(rep.Effect.ZeroHitUnownedPct, 'f', 1, 64) + "%"},
-		}},
-		{ID: "recall-quality", Title: "Recall quality", Rows: []serveRow{
-			{"zero-hit pct", strconv.Itoa(rep.ZeroPct) + "%"},
-			{"zero-near pct", strconv.Itoa(rep.ZeroNearPct) + "%"},
-			{"hit pct", strconv.Itoa(rep.Effect.HitPct) + "%"},
-			{"read events", strconv.Itoa(rep.Effect.ReadEventsN)},
-			{"profile hint", rep.Effect.ProfileHint},
-		}},
-		{ID: "token-economy", Title: "Token economy", Rows: []serveRow{
-			{"reuse pct", strconv.Itoa(rep.Effect.ReusePct) + "%"},
-			{"read-write pair pct", strconv.Itoa(rep.Effect.PairPct) + "%"},
-			{"dup prevented", strconv.Itoa(rep.Effect.DupPrevented)},
-		}},
-		{ID: "auto-tuning", Title: "Auto-tuning", Rows: []serveRow{
-			{"approve done", strconv.Itoa(rep.Curation.ApproveDone)},
-			{"maintain supersede", strconv.Itoa(rep.Curation.MaintainSupersede)},
-			{"import added", strconv.Itoa(rep.Curation.ImportAdded)},
-			{"import skipped", strconv.Itoa(rep.Curation.ImportSkipped)},
-		}},
-		{ID: "engine-ops", Title: "Engine ops", Rows: []serveRow{
-			{"fallback pct", strconv.Itoa(rep.FallbackPct) + "%"},
-			{"diagnoses", strconv.Itoa(len(rep.Diagnosis))},
-		}},
-	}
 }
 
 func serveStats(rep ReportOutput, days int, tabs TabsData) []serveStatCard {
