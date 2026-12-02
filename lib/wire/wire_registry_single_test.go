@@ -43,7 +43,7 @@ func TestSpecialListsInRegistry(t *testing.T) {
 	}
 }
 
-func TestRegisterOnceSameHandlerIdempotent(t *testing.T) {
+func TestRegisterSameHandlerOverwriteIdempotent(t *testing.T) {
 	stub := func(ctx context.Context, st Store, args []string, stdin io.Reader, stdout io.Writer) int { return 1 }
 	name := "register-once-probe"
 	Register(name, stub)
@@ -55,7 +55,14 @@ func TestRegisterOnceSameHandlerIdempotent(t *testing.T) {
 	}
 	var out strings.Builder
 	if code := h(nil, nil, nil, strings.NewReader(""), &out); code != 1 {
-		t.Fatalf("동일 핸들러 재등록 후 exit=%d, want 1 — 등록 1회 가드가 등록체를 보존해야 함", code)
+		t.Fatalf("동일 핸들러 재등록 후 exit=%d, want 1 — 맵 덮어쓰기 멱등", code)
+	}
+}
+
+func TestRegisterNoSamePointerGuard(t *testing.T) {
+	regSrc := readSourceFile(t, "registry.go")
+	if strings.Contains(regSrc, "reflect.ValueOf(old).Pointer()") {
+		t.Error("Register의 same-pointer 무시 가드 잔존 — 이중 등록 은폐 위험")
 	}
 }
 

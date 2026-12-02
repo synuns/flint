@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"reflect"
 	"sort"
 	"strings"
 
@@ -30,9 +29,6 @@ func nilStoreCommand(cmd string) bool {
 }
 
 func Register(name string, h Handler) {
-	if old, ok := registry[name]; ok && reflect.ValueOf(old).Pointer() == reflect.ValueOf(h).Pointer() {
-		return
-	}
 	registry[name] = h
 }
 
