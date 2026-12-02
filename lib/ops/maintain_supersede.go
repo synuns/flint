@@ -52,7 +52,7 @@ func maintainSupersede(ctx context.Context, ms MaintStore, stdout io.Writer, old
 			"maintain: --supersede: NEW id=%d not found", newID)))
 		return 1
 	}
-	if oldStatus != "active" {
+	if oldStatus != store.StatusActive {
 		fmt.Fprintln(stdout, wire.ErrLine(fmt.Errorf(
 			"maintain: --supersede: id=%d is not active (status %q)", oldID, oldStatus)))
 		return 1

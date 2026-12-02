@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/synuns/flint/lib/store"
 )
 
 var ErrNotFound = errors.New("flint: not found")
@@ -1025,7 +1027,7 @@ func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 		}
 		return fmt.Errorf("approve: lookup: %w", err)
 	}
-	if status == "active" {
+	if status == store.StatusActive {
 		return nil
 	}
 	return fmt.Errorf("approve: id=%d unexpected status %q", id, status)
@@ -1082,11 +1084,11 @@ func (r *Repo) mergeUnderSupersedeLock(ctx context.Context, exec supersedeExecFn
 		if err != nil {
 			return fmt.Errorf("merge from: lookup: %w", err)
 		}
-		if status == "invalidated" {
+		if status == store.StatusInvalidated {
 			return fmt.Errorf("%w: merge: id=%d update not applied (from already processed — re-merge refused)",
 				ErrNotFound, fromID)
 		}
-		if status == "active" {
+		if status == store.StatusActive {
 
 			return fmt.Errorf("%w: merge: id=%d update not applied (active but invalid_at already set — cannot merge)",
 				ErrNotFound, fromID)
