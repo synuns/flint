@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"os/signal"
-	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -39,6 +38,7 @@ type ReportDay struct {
 	DupMcp        int    `json:"dup_mcp"`
 	DupCorrection int    `json:"dup_correction"`
 	DupGap        int    `json:"dup_gap"`
+	DupVaultDigest int   `json:"dup_vault_digest"`
 	Hot           int    `json:"hot"`
 	Read          int    `json:"read"`
 
@@ -547,43 +547,32 @@ func WindowedDaily(ctx context.Context, st wire.Store, days int) ([]ReportDay, e
 var sourceVocabularyFn = defaultSourceVocabulary
 
 func defaultSourceVocabulary() []string {
-	if os.Getenv("SUPERLITE_REAL") == "1" {
-		return knowledge.SourceVocabulary()
-	}
-	return []string{"hook", "manual", "mcp", "correction", "gap"}
+	return knowledge.SourceVocabulary()
 }
 
 var dailyFlatFields = buildDailyFlatFields()
 
 func buildDailyFlatFields() map[string]func(*ReportDay, int) {
-	m := map[string]func(*ReportDay, int){
-		"write":          func(d *ReportDay, n int) { d.Write = n },
-		"hook":           func(d *ReportDay, n int) { d.Hook = n },
-		"manual":         func(d *ReportDay, n int) { d.Manual = n },
-		"mcp":            func(d *ReportDay, n int) { d.Mcp = n },
-		"dup":            func(d *ReportDay, n int) { d.Dup = n },
-		"hot":            func(d *ReportDay, n int) { d.Hot = n },
-		"read":           func(d *ReportDay, n int) { d.Read = n },
-		"brief":          func(d *ReportDay, n int) { d.Brief = n },
-		"read_zero":      func(d *ReportDay, n int) { d.ReadZero = n },
-		"read_zero_near": func(d *ReportDay, n int) { d.ReadNear = n },
-		"read_bytes":     func(d *ReportDay, n int) { d.ReadBytes = n },
-		"hot_bytes":      func(d *ReportDay, n int) { d.HotBytes = n },
-		"brief_bytes":    func(d *ReportDay, n int) { d.BriefBytes = n },
-	}
-	for _, s := range sourceVocabularyFn() {
-		m["dup_"+s] = dailyDupFieldSetter(s)
-	}
-	return m
-}
-
-func dailyDupFieldSetter(source string) func(*ReportDay, int) {
-	field := "Dup" + strings.ToUpper(source[:1]) + source[1:]
-	return func(d *ReportDay, n int) {
-		fv := reflect.Indirect(reflect.ValueOf(d)).FieldByName(field)
-		if fv.IsValid() && fv.CanSet() && fv.Kind() == reflect.Int {
-			fv.SetInt(int64(n))
-		}
+	return map[string]func(*ReportDay, int){
+		"write":            func(d *ReportDay, n int) { d.Write = n },
+		"hook":             func(d *ReportDay, n int) { d.Hook = n },
+		"manual":           func(d *ReportDay, n int) { d.Manual = n },
+		"mcp":              func(d *ReportDay, n int) { d.Mcp = n },
+		"dup":              func(d *ReportDay, n int) { d.Dup = n },
+		"dup_hook":         func(d *ReportDay, n int) { d.DupHook = n },
+		"dup_manual":       func(d *ReportDay, n int) { d.DupManual = n },
+		"dup_mcp":          func(d *ReportDay, n int) { d.DupMcp = n },
+		"dup_correction":   func(d *ReportDay, n int) { d.DupCorrection = n },
+		"dup_gap":          func(d *ReportDay, n int) { d.DupGap = n },
+		"dup_vault_digest": func(d *ReportDay, n int) { d.DupVaultDigest = n },
+		"hot":              func(d *ReportDay, n int) { d.Hot = n },
+		"read":             func(d *ReportDay, n int) { d.Read = n },
+		"brief":            func(d *ReportDay, n int) { d.Brief = n },
+		"read_zero":        func(d *ReportDay, n int) { d.ReadZero = n },
+		"read_zero_near":   func(d *ReportDay, n int) { d.ReadNear = n },
+		"read_bytes":       func(d *ReportDay, n int) { d.ReadBytes = n },
+		"hot_bytes":        func(d *ReportDay, n int) { d.HotBytes = n },
+		"brief_bytes":      func(d *ReportDay, n int) { d.BriefBytes = n },
 	}
 }
 

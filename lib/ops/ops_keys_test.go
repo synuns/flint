@@ -1,10 +1,11 @@
 package ops
 
 import (
+	"encoding/json"
 	"reflect"
-	"strings"
 	"testing"
 
+	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
@@ -80,29 +81,60 @@ func TestDiagnosisKeysKnown(t *testing.T) {
 	}
 }
 
+func TestDefaultSourceVocabularyMatchesRegistry(t *testing.T) {
+	got := defaultSourceVocabulary()
+	want := knowledge.SourceVocabulary()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("defaultSourceVocabulary() = %v, want knowledge.SourceVocabulary() = %v", got, want)
+	}
+	found := false
+	for _, s := range got {
+		if s == "vault_digest" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("defaultSourceVocabulary() lacks vault_digest — report dup breakdown is env-gated")
+	}
+}
+
 func TestReportCountersDerived(t *testing.T) {
-	withSourceVocabulary(t, []string{"hook", "manual", "mcp", "correction", "gap"})
 	m := buildDailyFlatFields()
-	for _, s := range sourceVocabularyFn() {
+	for _, s := range knowledge.SourceVocabulary() {
 		setter, ok := m["dup_"+s]
 		if !ok {
 			t.Fatalf("dup_%s missing from daily counters", s)
 		}
 		var d ReportDay
 		setter(&d, 7)
-		field := "Dup" + strings.ToUpper(s[:1]) + s[1:]
-		fv := reflect.Indirect(reflect.ValueOf(d)).FieldByName(field)
-		if !fv.IsValid() || fv.Int() != 7 {
-			t.Fatalf("dup_%s not applied to field %s", s, field)
+		b, err := json.Marshal(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var flat map[string]any
+		if err := json.Unmarshal(b, &flat); err != nil {
+			t.Fatal(err)
+		}
+		if flat["dup_"+s] != float64(7) {
+			t.Fatalf("dup_%s not applied to ReportDay (json=%v)", s, flat["dup_"+s])
 		}
 	}
-	withSourceVocabulary(t, []string{"zzz"})
-	derived := buildDailyFlatFields()
-	if _, ok := derived["dup_zzz"]; !ok {
-		t.Fatal("dup_zzz not derived from source vocabulary")
+	var d ReportDay
+	m["dup_vault_digest"](&d, 5)
+	b, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := derived["dup_hook"]; ok {
-		t.Fatal("dup_hook present although vocabulary excludes it")
+	var flat map[string]any
+	if err := json.Unmarshal(b, &flat); err != nil {
+		t.Fatal(err)
+	}
+	if flat["dup_vault_digest"] != float64(5) {
+		t.Fatalf("dup_vault_digest = %v, want 5 (RecordDups breakdown must reach ReportDay)", flat["dup_vault_digest"])
+	}
+	withSourceVocabulary(t, []string{"zzz"})
+	if _, ok := buildDailyFlatFields()["dup_zzz"]; ok {
+		t.Fatal("dup_zzz derived from injected vocabulary — dup counters must be explicit fields")
 	}
 }
 
