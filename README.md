@@ -186,10 +186,19 @@ tar -xzf "$asset" && install flint ~/.local/bin
 **4 · Homebrew (source build)**:
 
 ```bash
-brew install synuns/tap/flint
+brew tap synuns/flint https://github.com/synuns/flint
+brew install synuns/flint/flint
 ```
 
-The tap ([synuns/homebrew-tap](https://github.com/synuns/homebrew-tap)) holds one formula per release, building from the release tag source with Go (brew installs the `go` dependency). The release binaries are unsigned, and on current macOS Homebrew-downloaded archives carry quarantine that propagates on extraction — Gatekeeper blocks the unsigned binary at first run — so a local build is the verifiable Homebrew path. macOS only — on Linux use path 1 or 2.
+The formula lives in this repository ([Formula/flint.rb](Formula/flint.rb)); CI refreshes it on every release, building from the release tag source with Go (brew installs the `go` dependency). The release binaries are unsigned, and on current macOS Homebrew-downloaded archives carry quarantine that propagates on extraction — Gatekeeper blocks the unsigned binary at first run — so a local build is the verifiable Homebrew path. macOS only — on Linux use path 1 or 2.
+
+Migrating from the retired `synuns/homebrew-tap`? Run once:
+
+```bash
+brew untap synuns/tap
+brew tap synuns/flint https://github.com/synuns/flint
+brew reinstall synuns/flint/flint
+```
 
 ### Claude Code
 
