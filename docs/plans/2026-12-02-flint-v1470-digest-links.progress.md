@@ -1,0 +1,101 @@
+# v1.47.0 digest·links 런 — 진행 (2026-12-02)
+
+- start ff070bd3 (superlite/v1470-digest-links, base=superlite/v1460-restructure)
+- 스펙: docs/plans/2026-12-02-flint-v1470-digest-links.spec.md (기획 리뷰 게이트 통과·수정 5건 반영)
+- 사용자 지시(2026-12-02): 하드코딩 전체 검수·처리 우선 → v1.47.0 스텝 1~3
+- 워크트리 주의: Formula/·README·BREW.md·ci.yml 미커밋분은 병렬 brew 계열 작업 — 본 런 스코프 밖·건드리지 않음
+- Ruling: 오케스트레이터=AI (사용자 "진행해" 지시). 하드코딩 수리는 v1.47.0 웨이브 0에 편입(별도 릴리스 안 만듦 — v1.46.0 미발행 상태에서 릴리스 분리 비용>이득).
+- unblocked: 검수 3방향 병렬 조사 파견 (2026-12-02) — 조사 결과로 플랜 작성
+- unblocked: dispatched T0 T1 T3 T5 T6 T7 T8 T9 T11 at 14:26:14; waiting on fixes: T2 T4 T10 T12 T13 T14
+- tests fast passed=2 failed=0 skipped=0 seconds=7.3
+- unblocked: dispatched T2 T4 T10 T12 T13 T14 at 14:29:26; waiting on fixes: none
+- Ruling: T3·T5는 물리 파견 사례 없음(THEN LOG 템플릿이 stable 전체를 lint-log에 기록) — T3 e.g. 불릿→plain 정규화는 동결 위반 아님(에이전트 보유 블록 없음) - 비용: 없음(에이전트 0)
+- Ruling: T0 커밋试 FAILED → 스텁(status.go·source_vocab.go)은 생산자 T1·T2 Owns라 T0 고유 파일 없음 — T0은 작업 완료(fast 2 passed)·커밋 없이 종결, 스텁은 T1·T2 커밋에 흡수(T2에 source_vocab.go 흡수 지시 전달). 비용: 없음.
+- Ruling: T10은 write.go(T2)·tools.go(T6) 파일 충돌로 T2·T6 커밋까지 보류 — lint 간선(T2→T10)은 예제 인터페이스 기준이지만 파일 단독 소유 원칙이 우선. T12·T13은 T10 커밋 후, T14는 T10·T12·T13 후 투입. 비용: critical path 지연 가능성 — 파일 충돌 회피가 우선.
+- GO 전송: T1·T2·T4·T6·T7·T8·T9·T11 (2026-12-02). 보류 대기: T10·T12·T13·T14.
+- tests fast passed=1 failed=0 skipped=0 seconds=1.6
+- tests full passed=29 failed=3 skipped=0 seconds=496.5
+- tests fast passed=0 failed=1 skipped=0 seconds=0.4
+- tests fast passed=1 failed=0 skipped=0 seconds=2.2
+- Ruling: 플랜 결함 수리 — Owns 구분자를 bare '·'에서 콤마로·경로 어노테이션 제거·상대경로 절대화(parser split_top_level은 콤마 기본·owns_match는 정확 경로 요구). T1·T0 커밋 실패의 근본 원인. 블록 byte 변경이지만 에이전트가 hold한 계약(Owns 파일 집합·Review Focus·단계)은 불변 — 파싱 가능 표기만 정규화. stable.json 스냅샷 재파생. 비용: 없음(에이전트 브리프 내용 불변).
+- tests fast passed=1 failed=1 skipped=0 seconds=4.6
+- tests fast passed=2 failed=0 skipped=0 seconds=14.0
+- tests fast passed=1 failed=0 skipped=0 seconds=122.7
+- tests fast passed=1 failed=1 skipped=0 seconds=9.3
+- tests fast passed=1 failed=2 skipped=0 seconds=89.0
+- tests fast passed=2 failed=0 skipped=0 seconds=144.3
+- tests fast passed=2 failed=1 skipped=0 seconds=55.2
+- commit T1 a8d6c36ca4 store status 등록표 승격
+- commit T1 a8d6c36ca4 store status 등록표 승격 (T0 뒤 첫 실커밋 — brew 병렬분은 사용자 승인으로 별도 커밋 118e6cd 선반영)
+- Ruling: dispatch가 T3·T5를 제안하지 않음(pool 매칭 공란) — 신규 fresh 구현자 2개 직접 투입(파일 충돌 없음 확인). 비용: 없음.
+- GO: T3·T5 직접 투입 (2026-12-02). 실행 중: T2·T3·T4·T5·T6·T7·T8·T9·T11 / 보류: T10(T2·T6 커밋 후)·T12·T13(T10 후)·T14(말단)
+- commit T1 a8d6c36ca4 store status 등록표 승격 (brew 병렬분은 사용자 승인으로 별도 커밋 118e6cd 선반영)
+- Ruling: dispatch가 T3·T5를 제안하지 않음(pool 매칭 공란) — 신규 fresh 구현자 2개 직접 투입(파일 충돌 없음 확인). 비용: 없음.
+- GO: T3·T5 직접 투입. 실행 중: T2·T3·T4·T5·T6·T7·T8·T9·T11 / 보류: T10(T2·T6 커밋 후)·T12·T13(T10 후)·T14(말단)
+- Ruling: T2 카운트 상수 허가에 따라 lib/knowledge/read_versions_test.go를 T2 Owns에 편입(기계적 상수 1행). 비용: 없음.
+- Ruling: T8의 ops/web/i18n_test.go 최소 편집 승인(삭제 수행치·이미 Owns 편입돼 있음). 비용: 없음.
+- T9 429 rate limit 중단 → 재개 지시 전송.
+- commit T11 9f2aeeb74f B2 related active 필터
+- commit T6 d7ac273daa MCP 표면 정리
+- commit T4 1b3cd0d5e1 ops thresholds 키 수리
+- commit T7 2813865660 wire
+- commit T8 3bcd64061c dashboard relation
+- tests fast passed=2 failed=0 skipped=0 seconds=19.3
+- commit T11 9f2aeeb·T6 d7ac273·T4 1b3cd0d·T7 2813865·T8 3bcd640 (5건 일괄)
+- commit T2 e1d65e3923 knowledge source
+- commit T2 e1d65e3923 knowledge source·read채널·read.go 정리 (T10 선행 충족 — GO 전송)
+- Ruling: T14 선제 진행 수용 — 플랜/스펙 문서 3건(상태 헤더·plans 색인·이메일 리터럴)은 T14 Owns로 직접 수리 지시. 이메일 리터럴은 플랜 본문에서 제거(일반 문구 대체) — 로컬 계약이 repo 문서로 새는 것 방지. 비용: 없음.
+- Ruling: T10 — claim은 seam 변수 패턴(T3 실시간 편집 파일 비접촉)·kind는 KindExpect split 재사용·lib/mcp/tools_test.go Owns 편입(기존 runFn 가짜 패턴). 비용: seam 와이어링 1회(T3 커밋 후).
+- tests fast passed=2 failed=0 skipped=0 seconds=7.4
+- tests fast passed=1 failed=1 skipped=0 seconds=0.7
+- tests fast passed=2 failed=2 skipped=0 seconds=5.2
+- commit T3 (claim vocab·RelSupersedes·status 상수 치환) 
+- Ruling: T3 이관분 — source_vocab_test.go 핀(vault_digest 추가)은 T10이 Owns 편입 후 수리(레지스트리 변경의 직접 귀결). 비용: 없음.
+- Ruling: 신규 테스트 실제 경로 정합 — T9 usage_i18n_test.go는 lib/i18n/·doclint 스캔은 internal/doclint/로, docs/plans/README.md 색인은 T14 Owns 편입. 비용: 없음.
+- commit T3 71bb1684ac knowledge claim
+- commit T3 71bb1684 claim vocab·RelSupersedes·status 상수 치환
+- tests fast passed=1 failed=2 skipped=0 seconds=8.8
+- Ruling: T10 — pipeline.go vault_digest 케이스+스냅숏 갱신 허가(Owns 이전·T2 커밋 완료)·claim은 T3 커밋(71bb168)으로 실함수 직결 전환(seam 폐기). validate.go는 여전히 금지. 비용: 없음.
+- commit T9 0c1fc3e94e i18n usage
+- commit T9 (usage i18n 키 en·ko·stateUsage i18n화·doclint SKILL 스캔 단방향 가드 — 방향 판정 유지)
+- tests fast passed=2 failed=2 skipped=0 seconds=294.4
+- tests fast passed=0 failed=50 skipped=0 seconds=459.2
+- Ruling: T5 — volclass 죽은 채널(vault·exact import) 제거 승인·volclass_v1400_test.go 단언 갱신 허가(Owns 편입). origin 저장 경로 실증(human·correction·gap·import: 접두)에 근거 — 동작 보존·죽은 분기만 제거. 비용: 없음.
+- commit T5 ec1d83a141 ops
+- commit T5 (volclass 죽은 채널 제거·status 상수화·import:<path> 폴백 고정)
+- tests fast passed=3 failed=0 skipped=0 seconds=48.1
+- Ruling: T13 — diagnosis_test.go 동결 목록 갱신 허가(Owns 편입·정당한 확장의 필수 수행치)·vault_digest_approve usage 그룹 배치 승인. 비용: 없음.
+- commit T12 eca6e4231b A2
+- commit T12 (SKILL vault_digest 6단 계약·cli.md 어휘 표·B1 계약)
+- Ruling: RUNBOOK.md를 T14 Owns에 편입(vault-digest 행렬 행 추가)·T9 정규식 밑줄 수리 후속 이관·TestAdapterToolTablesMatchManifest는 시말 리뷰 판정 보류.
+- commit T9 7241c12863 i18n usage
+- commit T9 후속 (skillSourceVocabRe 밑줄 어휘 확장 — vault_digest 인식)
+- Ruling: adapters 17문서의 flint_write source 행 누락은 T10 파급 — T10에 배정(docs/adapters/ 디렉터리 Owns 편입). RUNBOOK 행은 T12가 수행(배정 메시지 오전달이나 결과 정상 — 소유는 T14 체크포인트 흡수). 비용: 없음.
+- tests fast passed=1 failed=0 skipped=0 seconds=255.0
+- commit T10 1d9fcfa115 A1 source 확장
+- commit T10 (vault_digest 어휘·thresholds 2키·MCP source 전달·어휘 직결·adapters 17문서 source 행)
+- commit T14 9acde32ab2 문서 동반
+- commit T14 (TUNING·HISTORY·PLAN·scope·METRICS·plans 문서 일괄·docs-sync exit 0) — 14태스크 코드 전부 착지
+- commit T13 1888e6ec18 B3 계측
+- commit T13 (kinds 3종·prune 키 상수화·동결 목록 32키·silent 기대치)
+- 다각도 리뷰 ①comment-sicko: high 2(report.go:550 env 분기 seam이 실경로 fake·registry 드리프트 / report.go:567 reflect setter로 dup_vault_digest 침묵 소실)·medium 2(wire Register reflect 가드 no-op·usage.go init panic)·low 2(DefaultSource 1호출·writeSourceValid 매호출 복사)
+- Ruling(예고): MEDIUM-4 init panic은 T13의 "침묵 폴백 제거" 설계 그 자체 — 유지(타이포는 최초 CI에서 자폭·프로덕션 도달 불가). MEDIUM-3 가드 삭제·LOW-5/6 정리는 수리 배치에 포함.
+- tests fast passed=2 failed=0 skipped=0 seconds=276.4
+- 다각도 리뷰 ②스펙/원칙: APPROVED-WITH-FIXES — HIGH 4(vault_digest conf 무소비·validate 강제와 충돌해 SKILL 허위/빈도 키 무소비/D2 계측 발행 site 0/report.go env 게이트+DupVaultDigest 부재 — ④는 ①교차 확인)·MEDIUM 1(read 이중 등록 잔존·T7 TUI 계층 패턴)·LOW 2(가드·pipeline 0.6 표시 하드코딩). 정합 확인: A1·A1-MCP·A2·A3·B1·B2·원칙 전부 스펙대로.
+- Ruling: HIGH-2 빈도 키는 구현 대신 제거(죽은 키+허위 문서 척결 — spec A3 "실측 판단" 조항 정합·활성 시 재추가). MEDIUM-5 read 이중 등록은 기존 TUI 계층 패턴(pending·tuning 동일)으로 본 런 회귀 아님 — 별도 청산 이월로 기록.
+- tests full passed=29 failed=1 skipped=0 seconds=579.4
+- tests fast passed=3 failed=0 skipped=0 seconds=5.4
+- tests fast passed=0 failed=5 skipped=0 seconds=58.2
+- tests fast passed=1 failed=1 skipped=0 seconds=57.6
+- tests fast passed=2 failed=0 skipped=0 seconds=58.2
+- commit T4 3763f3d97d ops thresholds 키 수리
+- commit T7 a8c66b7745 wire
+- commit T10 f318070fc2 A1 source 확장
+- commit T14 73dd6e8f37 문서 동반
+- 수리 배치 완료: fixer-high 3/4(report env 게이트·DupVaultDigest 필드+명시 맵·digest conf 0.6 분기 — RED 5→GREEN)·fixer-sonnet 4/4(days 키 제거·동결 목록·가드 삭제·0.6 파생화)·T14 문서 동기(docs-sync exit 0)
+- Ruling: vault_digest_approve 발행은 knowledge source 열 부재로 불가 — 스키마 승격 후보로 이월(키 등록 유지·silent 계약). threshold_meta_test.go는 T7 Owns 편입(동결 목록 수리분).
+- 수리 후 최종 run_tests --full 기동
+- tests full passed=28 failed=50 skipped=0 seconds=444.7
+- 테스트 엔진 TLS 웨지(5499 handshake EOF) → compose down -v 리셋(규약 처치)·full 재기동
+- tests full passed=30 failed=0 skipped=0 seconds=210.0
+- Ruling: pt_review contract 검사 9건은 Python 전용 도구의 Go 프로젝트 false positive(locate()가 .py만·검증도 python introspection) — 구조적 한계. 대체 실증: 심볼별 HEAD grep(StatusVocabulary·SourceVocabulary·DefaultSource·ReadChannelVocabulary·OriginVocabulary·ClaimVocabulary·ToolNames·MeteringKinds 전부 실존)+컴파일+full 30/0. packet에 검증 노트 첨부 후 재판정.
