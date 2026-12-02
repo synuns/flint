@@ -9,7 +9,7 @@ import (
 )
 
 var skillCmdMentionRe = regexp.MustCompile("`flint ([a-z][a-z-]*)`")
-var skillSourceVocabRe = regexp.MustCompile(`--source ([a-z|]+)`)
+var skillSourceVocabRe = regexp.MustCompile(`--source ([a-z_|]+)`)
 var sourceRegistryLineRe = regexp.MustCompile(`var sourceRegistry = \[\]string\{([^}]*)\}`)
 
 func sourceRegistryFromCode(t *testing.T) map[string]bool {
