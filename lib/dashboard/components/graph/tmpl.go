@@ -138,11 +138,8 @@ var graphPageTmpl = template.Must(template.New("graph_page").Parse(`<!doctype ht
         <span class="num" id="graph-n-isolated"></span>
       </p>
       <div class="graph-filters" id="graph-filters">
-        <button class="chip chip--on" data-rel="refines"><span class="dot dot--refines"></span><span data-i18n="graph.relation.refines">정련</span></button>
-        <button class="chip chip--on" data-rel="supports"><span class="dot dot--supports"></span><span data-i18n="graph.relation.supports">지지</span></button>
-        <button class="chip chip--on" data-rel="contradicts"><span class="dot dot--contradicts"></span><span data-i18n="graph.relation.contradicts">모순</span></button>
-        <button class="chip chip--on" data-rel="duplicates"><span class="dot dot--duplicates"></span><span data-i18n="graph.relation.duplicates">중복</span></button>
-        <span class="chip chip--radius8 graph-axis-chip" data-i18n="graph.axis.lineage">축 · 계보 층위 ▾</span>
+        {{range .Relations}}<button class="chip chip--on" data-rel="{{.}}"><span class="dot dot--{{.}}"></span><span data-i18n="graph.relation.{{.}}">{{.}}</span></button>
+        {{end}}<span class="chip chip--radius8 graph-axis-chip" data-i18n="graph.axis.lineage">축 · 계보 층위 ▾</span>
         <button class="chip chip--radius8 graph-view-chip" id="graph-view-toggle" type="button">
           <span data-i18n="graph.view">보기</span>
           <span>·</span>
@@ -162,11 +159,8 @@ var graphPageTmpl = template.Must(template.New("graph_page").Parse(`<!doctype ht
         <div class="graph-list" id="graph-list" hidden></div>
         <div class="graph-tooltip tooltip" id="graph-tooltip" hidden></div>
         <div class="graph-legend" id="graph-legend">
-          <div class="legend-row"><span class="legend-sample legend-sample--refines"></span><span class="legend-kind">refines</span><span aria-hidden="true">—</span><span data-i18n="graph.relation.refines">정제(방향)</span></div>
-          <div class="legend-row"><span class="legend-sample legend-sample--supports"></span><span class="legend-kind">supports</span><span aria-hidden="true">—</span><span data-i18n="graph.relation.supports">지지</span></div>
-          <div class="legend-row"><span class="legend-sample legend-sample--contradicts"></span><span class="legend-kind">contradicts</span><span aria-hidden="true">—</span><span data-i18n="graph.relation.contradicts">모순</span></div>
-          <div class="legend-row"><span class="legend-sample legend-sample--duplicates"></span><span class="legend-kind">duplicates</span><span aria-hidden="true">—</span><span data-i18n="graph.relation.duplicates">중복</span></div>
-          <div class="legend-row"><span class="legend-sample legend-sample--lineage"></span><span data-i18n="graph.lineage">대체 계보(구→신)</span></div>
+          {{range .Relations}}<div class="legend-row"><span class="legend-sample legend-sample--{{.}}"></span><span class="legend-kind">{{.}}</span><span aria-hidden="true">—</span><span data-i18n="graph.relation.{{.}}">{{.}}</span></div>
+          {{end}}<div class="legend-row"><span class="legend-sample legend-sample--lineage"></span><span data-i18n="graph.lineage">대체 계보(구→신)</span></div>
         </div>
         <div class="graph-zoom" id="graph-zoom">
           <button class="btn" id="graph-zoom-out" type="button"><span aria-hidden="true">−</span><span class="sr-only" data-i18n="graph.zoom_out">축소</span></button>

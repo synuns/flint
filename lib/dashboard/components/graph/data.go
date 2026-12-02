@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/synuns/flint/lib/render"
+	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -80,11 +81,19 @@ type graphRawNode struct {
 	hasRead      bool
 }
 
-var graphRelations = map[string]bool{
-	"refines":     true,
-	"supports":    true,
-	"contradicts": true,
-	"duplicates":  true,
+var graphRelations = relationSet()
+
+func relationSet() map[string]bool {
+	vocab := store.RelationVocabulary()
+	m := make(map[string]bool, len(vocab))
+	for _, r := range vocab {
+		m[r] = true
+	}
+	return m
+}
+
+func graphRelationKnown(rel string) bool {
+	return graphRelations[rel]
 }
 
 func graphCellFloat(v any) float64 {
@@ -489,14 +498,15 @@ func ServeJSON(newStore func(context.Context) (wire.Store, error), w http.Respon
 
 func ServePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	data := graphPageData{Poll: graphPollSeconds(r)}
+	data := graphPageData{Poll: graphPollSeconds(r), Relations: store.RelationVocabulary()}
 	if err := graphPageTmpl.Execute(w, data); err != nil {
 		return
 	}
 }
 
 type graphPageData struct {
-	Poll int
+	Poll      int
+	Relations []string
 }
 
 func graphPollSeconds(r *http.Request) int {
