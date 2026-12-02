@@ -186,10 +186,19 @@ tar -xzf "$asset" && install flint ~/.local/bin
 **4 · Homebrew(소스 빌드)**:
 
 ```bash
-brew install synuns/tap/flint
+brew tap synuns/flint https://github.com/synuns/flint
+brew install synuns/flint/flint
 ```
 
-tap([synuns/homebrew-tap](https://github.com/synuns/homebrew-tap))은 릴리스마다 formula 하나를 유지하며, 릴리스 태그 소스에서 Go로 직접 빌드합니다(`go` 의존성은 brew가 설치). 릴리스 바이너리는 미서명인데 최신 macOS에서 Homebrew 다운로드의 quarantine이 압축 해제 시 전파되어 첫 실행이 Gatekeeper에 막히므로, 로컬 빌드가 검증 가능한 Homebrew 경로입니다. macOS 전용 — Linux에서는 1·2번 경로를 이용하세요.
+formula는 이 저장소의 [Formula/flint.rb](Formula/flint.rb)에 있으며 CI가 릴리스마다 자동 갱신하고, 릴리스 태그 소스에서 Go로 직접 빌드합니다(`go` 의존성은 brew가 설치). 릴리스 바이너리는 미서명인데 최신 macOS에서 Homebrew 다운로드의 quarantine이 압축 해제 시 전파되어 첫 실행이 Gatekeeper에 막히므로, 로컬 빌드가 검증 가능한 Homebrew 경로입니다. macOS 전용 — Linux에서는 1·2번 경로를 이용하세요.
+
+폐쇄된 `synuns/homebrew-tap`에서 넘어오는 경우 한 번만 실행하세요:
+
+```bash
+brew untap synuns/tap
+brew tap synuns/flint https://github.com/synuns/flint
+brew reinstall synuns/flint/flint
+```
 
 ### Claude Code
 
