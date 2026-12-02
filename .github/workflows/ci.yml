@@ -378,6 +378,32 @@ jobs:
             dist/*.zip
             dist/checksums.txt
 
+      - name: Homebrew formula 갱신
+        if: steps.version.outputs.deploy == 'true'
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          git fetch origin main
+          git checkout -B formula-update origin/main
+          TARBALL="https://github.com/synuns/flint/archive/refs/tags/${TAG}.tar.gz"
+          SHA=$(curl -sfL --retry 3 --retry-delay 5 "$TARBALL" | sha256sum | cut -d' ' -f1)
+          if [ -z "$SHA" ]; then
+            echo "error: tarball sha256 계산 실패(${TARBALL})"
+            exit 1
+          fi
+          sed -i \
+            -e "s|url \"https://github.com/synuns/flint/archive/refs/tags/v[0-9][0-9.]*\.tar.gz\"|url \"${TARBALL}\"|" \
+            -e "s|sha256 \"[0-9a-f]*\"|sha256 \"${SHA}\"|" \
+            Formula/flint.rb
+          if git diff --quiet -- Formula/flint.rb; then
+            echo "formula 이미 ${TAG} 최신 — 스킵"
+            exit 0
+          fi
+          git config user.name "synuns"
+          git config user.email "57736547+synuns@users.noreply.github.com"
+          git add Formula/flint.rb
+          git commit -m "chore: ${TAG} Homebrew formula 갱신 [skip ci]"
+          git push origin HEAD:main
+
       - name: 배포 요약
         if: steps.version.outputs.deploy == 'true'
         run: |
