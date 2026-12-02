@@ -107,8 +107,6 @@ type Thresholds struct {
 	WorkStateResolvedRetentionD int
 
 	VaultDigestConfidence float64
-
-	VaultDigestDays int
 }
 
 type ThresholdMeta struct {
@@ -214,8 +212,7 @@ var thresholdMetas = []ThresholdMeta{
 
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},
 
-	{"VaultDigestConfidence", "vault_digest_confidence", 0.6, "ratio", false, false, "write vault_digest source default confidence", ""},
-	{"VaultDigestDays", "vault_digest_days", -1, "int-neg", false, false, "vault digest frequency cap interval days (-1 disabled)", ""},
+	{"VaultDigestConfidence", "vault_digest_confidence", 0.6, "ratio", true, false, "write vault_digest source default confidence", ""},
 }
 
 var thresholdIntRanges = map[string][2]int{

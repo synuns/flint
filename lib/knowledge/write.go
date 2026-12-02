@@ -210,6 +210,12 @@ func applyCorrectionOrigin(p, n map[string]any) {
 	}
 }
 
+func applyVaultDigestDefaults(p map[string]any, def float64) {
+	if _, ok := p["confidence"]; !ok {
+		p["confidence"] = def
+	}
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
@@ -555,6 +561,16 @@ func RecordUsage(ctx context.Context, st wire.Store, kind, source string) {
 	}
 }
 
+func recordUsageKind(ctx context.Context, st wire.Store, kind string, n int) {
+	if cs, ok := st.(UsageCountStore); ok {
+		_ = cs.RecordUsageCount(ctx, kind, "", n)
+		return
+	}
+	for i := 0; i < n; i++ {
+		RecordUsage(ctx, st, kind, "")
+	}
+}
+
 func WriteThresholds(ctx context.Context, st wire.Store) store.Thresholds {
 	th, err := wire.LoadThresholds(ctx, st)
 	if err != nil {
@@ -798,6 +814,10 @@ func (r *writeState) validateAndDedupe() int {
 			applyCorrectionDefaults(p, r.th.CorrectionConfidence)
 		}
 
+		if r.source == "vault_digest" && r.kind == "knowledge" {
+			applyVaultDigestDefaults(p, r.th.VaultDigestConfidence)
+		}
+
 		if se := validateFieldBytes(p); se != nil {
 			fmt.Fprintln(r.stdout, wire.ErrLine(se))
 			return 3
@@ -1022,6 +1042,9 @@ func (r *writeState) flushDupLinks(ownCommit bool) int {
 			fmt.Fprintln(r.stdout, wire.ErrLine(err))
 			return store.MapExit(err)
 		}
+		if len(pl.spec) > 0 {
+			recordUsageKind(r.ctx, r.st, "echo_link", len(pl.spec))
+		}
 		accrued = true
 	}
 	if accrued && ownCommit {
@@ -1144,6 +1167,9 @@ func (r *writeState) persist() int {
 				fmt.Fprintln(r.stdout, wire.ErrLine(err))
 				return store.MapExit(err)
 			}
+			if len(specs) > 0 {
+				recordUsageKind(r.ctx, r.st, "echo_link", len(specs))
+			}
 		}
 	}
 
@@ -1213,6 +1239,9 @@ func (r *writeState) render(ids []int) int {
 	}
 	RecordUsage(r.ctx, r.st, "write", r.source)
 	RecordDups(r.ctx, r.st, r.source, r.dups)
+	if r.source == "vault_digest" {
+		recordUsageKind(r.ctx, r.st, "vault_digest_write", len(r.recs))
+	}
 
 	if r.source == "correction" && r.kind == "knowledge" && len(r.recs) > 0 {
 		_ = db.BumpDailyFlatKey(r.ctx, r.st, "correction_write", time.Now().UTC().Format("2006-01-02"), len(r.recs))

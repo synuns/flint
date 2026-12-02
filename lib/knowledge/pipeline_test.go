@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/synuns/flint/lib/store"
 )
 
 var wantPipelineCaseIDs = []string{
@@ -118,4 +120,23 @@ func TestPipelineCaseMatrixSnapshot(t *testing.T) {
 			t.Errorf("매트릭스에 케이스 %q(%s) 행 없음 — 파생 누락", c.Name, c.ID)
 		}
 	}
+}
+
+func TestVaultDigestConfidenceDerivedFromThreshold(t *testing.T) {
+	restore := store.ThresholdMetasReplaceForTest(store.ThresholdMeta{
+		Field: "VaultDigestConfidence", Key: "vault_digest_confidence", Default: 0.55,
+		Type: "ratio", Desc: "파생 프로브",
+	})
+	defer restore()
+
+	for _, c := range PipelineCases() {
+		if c.ID != "vault-digest" {
+			continue
+		}
+		if c.Confidence != "0.55" {
+			t.Errorf("vault-digest confidence=%q, want 0.55(thresholds 기본값 파생)", c.Confidence)
+		}
+		return
+	}
+	t.Fatal("vault-digest 케이스 부재")
 }

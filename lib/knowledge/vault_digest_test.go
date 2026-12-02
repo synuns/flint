@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -54,15 +55,77 @@ func TestVaultDigestThresholdDefaults(t *testing.T) {
 	if def.VaultDigestConfidence != 0.6 {
 		t.Errorf("VaultDigestConfidence = %v, want 0.6", def.VaultDigestConfidence)
 	}
-	if def.VaultDigestDays != -1 {
-		t.Errorf("VaultDigestDays = %v, want -1", def.VaultDigestDays)
-	}
 	_, okConf := store.ThresholdMetaByKey("vault_digest_confidence")
 	if !okConf {
 		t.Error("threshold key vault_digest_confidence not registered")
 	}
-	_, okDays := store.ThresholdMetaByKey("vault_digest_days")
-	if !okDays {
-		t.Error("threshold key vault_digest_days not registered")
+	if _, okDays := store.ThresholdMetaByKey("vault_digest_days"); okDays {
+		t.Error("threshold key vault_digest_days still registered — dead key removed")
+	}
+}
+
+func TestVaultDigestDefaultConfidenceApplied(t *testing.T) {
+	f := &fakeStore{}
+	out, code := run(t, f, []string{"knowledge", "--source", "vault_digest"},
+		`{"topic":"demo-vd-default","summary":"synthetic demo digest default confidence","claim":"lesson"}`)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (out: %s)", code, out)
+	}
+	if len(f.inserted) != 1 {
+		t.Fatalf("inserted = %d, want 1", len(f.inserted))
+	}
+	if got := f.inserted[0]["confidence"]; got != 0.6 {
+		t.Errorf("confidence = %v, want 0.6 (vault_digest_confidence default)", got)
+	}
+}
+
+type usageCountFake struct {
+	*fakeStore
+	usageCounts [][3]any
+}
+
+func (u *usageCountFake) RecordUsageCount(ctx context.Context, kind, source string, count int) error {
+	u.usageCounts = append(u.usageCounts, [3]any{kind, source, count})
+	return nil
+}
+
+func (u *usageCountFake) hasCount(kind string, count int) bool {
+	for _, c := range u.usageCounts {
+		if c[0] == kind && c[2] == count {
+			return true
+		}
+	}
+	return false
+}
+
+func TestVaultDigestWriteEmitsUsageCounter(t *testing.T) {
+	f := &usageCountFake{fakeStore: &fakeStore{}}
+	out, code := run(t, f, []string{"knowledge", "--source", "vault_digest"},
+		`{"topic":"demo-vd-counter","summary":"synthetic demo digest counter","confidence":0.7,"claim":"lesson"}`)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (out: %s)", code, out)
+	}
+	if !f.hasCount("vault_digest_write", 1) {
+		t.Fatalf("vault_digest_write not emitted after commit: %v", f.usageCounts)
+	}
+}
+
+func TestWriteRelationsEmitEchoLink(t *testing.T) {
+	f := &usageCountFake{fakeStore: &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "id = ANY($1") && strings.Contains(sql, "FROM knowledge") {
+			return [][]any{{int32(2)}}, nil
+		}
+		return nil, nil
+	}}}
+	out, code := run(t, f, []string{"knowledge"},
+		`{"topic":"demo-echo-link","summary":"synthetic demo echo link","confidence":0.9,"relations":[{"to":2,"relation":"refines"}]}`)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (out: %s)", code, out)
+	}
+	if !f.hasCount("echo_link", 1) {
+		t.Fatalf("echo_link not emitted on relations accrual: %v", f.usageCounts)
+	}
+	if f.hasCount("vault_digest_write", 1) {
+		t.Fatalf("vault_digest_write emitted for non-vault_digest source: %v", f.usageCounts)
 	}
 }
