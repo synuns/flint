@@ -185,7 +185,7 @@ func supersedeAfterApprove(ctx context.Context, st wire.Store, oldID, newID int)
 	if err != nil {
 		return err
 	}
-	if len(rows) == 0 || rows[0][0] == nil || fmt.Sprint(rows[0][0]) != "active" {
+	if len(rows) == 0 || rows[0][0] == nil || fmt.Sprint(rows[0][0]) != store.StatusActive {
 		return fmt.Errorf("supersede: id=%d is not active", oldID)
 	}
 

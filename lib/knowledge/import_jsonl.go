@@ -138,13 +138,13 @@ func rowHashRec(r ExportRow) (hashInput, rec map[string]any, se *store.SchemaErr
 	case !r.UpdatedAt.IsZero():
 		rec["valid_at"] = r.UpdatedAt.UTC()
 	}
-	if r.Status == "invalidated" && !r.UpdatedAt.IsZero() {
+	if r.Status == store.StatusInvalidated && !r.UpdatedAt.IsZero() {
 		rec["invalid_at"] = r.UpdatedAt.UTC()
 	}
 	if r.Status != "" {
 		rec["status"] = r.Status
 	} else {
-		rec["status"] = "active"
+		rec["status"] = store.StatusActive
 	}
 
 	if r.ID > 0 {
@@ -630,7 +630,7 @@ func importPAM(ctx context.Context, st wire.Store, res *PAMResult) (*importMigra
 			Topic:      render.Text(render.TruncateRunes("pam["+c.ID+"]", 80)),
 			Content:    c.Content,
 			Kind:       "knowledge",
-			Status:     "pending",
+			Status:     store.StatusPending,
 			Confidence: c.Confidence,
 			Tags:       c.Tags,
 			Source:     c.Source,

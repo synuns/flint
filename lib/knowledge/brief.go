@@ -87,7 +87,7 @@ func RunBrief(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 	}
 	q := strings.Join(pos, " ")
 
-	f.Status = "active"
+	f.Status = store.StatusActive
 	sql, sqlArgs := query.BuildReadStatus(q, f)
 
 	sql = briefRankedSQL(sql)

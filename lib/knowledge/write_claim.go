@@ -18,6 +18,10 @@ var validClaims = func() map[string]bool {
 	return m
 }()
 
+func ClaimVocabulary() []string {
+	return append([]string(nil), claimVocabulary...)
+}
+
 func normalizeClaim(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
 }
@@ -34,7 +38,7 @@ func EnforceClaimPending(rec map[string]any) map[string]any {
 	if validClaims[normalizeClaim(claimString(rec["claim"]))] {
 		return rec
 	}
-	rec["status"] = "pending"
+	rec["status"] = store.StatusPending
 	return rec
 }
 
