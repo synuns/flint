@@ -3,20 +3,17 @@ package ops
 import (
 	"context"
 	"crypto/sha256"
-	"embed"
 	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/wire"
 )
-
-//go:embed web/*
-var webAssets embed.FS
 
 const (
 	servePortDefault   = 7480
@@ -55,15 +52,25 @@ func NewServeServer(newStore func(context.Context) (wire.Store, error), days, po
 }
 
 func (s *ServeServer) Handler() http.Handler {
+	if serveHandlerFn != nil {
+		return serveHandlerFn(s.newStore, s.days)
+	}
+	return s.legacyHandler()
+}
+
+var serveHandlerFn func(newStore func(context.Context) (wire.Store, error), days int) http.Handler
+
+func SetServeHandlerFactory(fn func(newStore func(context.Context) (wire.Store, error), days int) http.Handler) {
+	serveHandlerFn = fn
+}
+
+func (s *ServeServer) legacyHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
-	mux.HandleFunc("GET /api/graph.json", s.handleGraphJSON)
-	mux.HandleFunc("GET /assets/", s.handleAsset)
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "unknown endpoint"})
 	})
-	mux.Handle("/", http.HandlerFunc(s.handlePage))
 	return mux
 }
 
@@ -98,10 +105,6 @@ func (s *ServeServer) Close() {
 	}
 }
 
-func (s *ServeServer) handlePage(w http.ResponseWriter, r *http.Request) {
-	HTMLHandler(s.newStore, serveWindowDays(r, s.days)).ServeHTTP(w, r)
-}
-
 func (s *ServeServer) collect(ctx context.Context, days int) (ReportOutput, error) {
 	st, err := s.newStore(ctx)
 	if err != nil {
@@ -109,38 +112,6 @@ func (s *ServeServer) collect(ctx context.Context, days int) (ReportOutput, erro
 	}
 	defer st.Close()
 	return serveCollectReportFn(ctx, st, days)
-}
-
-func (s *ServeServer) handleAsset(w http.ResponseWriter, r *http.Request) {
-	name := strings.TrimPrefix(r.URL.Path, "/assets/")
-	data, err := webAssets.ReadFile("web/" + name)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	etag := fmt.Sprintf(`"%x"`, sha256.Sum256(data))
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("ETag", etag)
-	if ifNoneMatchHit(r.Header.Get("If-None-Match"), etag) {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
-	w.Header().Set("Content-Type", assetContentType(name))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(data)
-}
-
-func assetContentType(name string) string {
-	switch {
-	case strings.HasSuffix(name, ".css"):
-		return "text/css; charset=utf-8"
-	case strings.HasSuffix(name, ".svg"):
-		return "image/svg+xml"
-	case strings.HasSuffix(name, ".json"):
-		return "application/json"
-	default:
-		return "text/javascript; charset=utf-8"
-	}
 }
 
 func (s *ServeServer) handleDiagnose(w http.ResponseWriter, r *http.Request) {
@@ -281,4 +252,27 @@ func ifNoneMatchHit(header, etag string) bool {
 		}
 	}
 	return false
+}
+
+func BuildHeatBand(ctx context.Context, st wire.Store) *HeatBandData {
+	return buildHeatBand(ctx, st)
+}
+
+var (
+	serveTmplMu   sync.Mutex
+	serveSlotSrcs []string
+)
+
+func RegisterServeSlot(src string) {
+	serveTmplMu.Lock()
+	defer serveTmplMu.Unlock()
+	serveSlotSrcs = append(serveSlotSrcs, src)
+}
+
+func RegisteredServeSlots() []string {
+	serveTmplMu.Lock()
+	defer serveTmplMu.Unlock()
+	out := make([]string, len(serveSlotSrcs))
+	copy(out, serveSlotSrcs)
+	return out
 }

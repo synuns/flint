@@ -7,11 +7,24 @@ import (
 	"io"
 	"strings"
 
+	"github.com/synuns/flint/lib/dashboard"
+	_ "github.com/synuns/flint/lib/dashboard/components/graph"
+	_ "github.com/synuns/flint/lib/dashboard/components/grass"
+	_ "github.com/synuns/flint/lib/dashboard/components/hero"
+	_ "github.com/synuns/flint/lib/dashboard/components/loopband"
+	_ "github.com/synuns/flint/lib/dashboard/components/panels"
+	_ "github.com/synuns/flint/lib/dashboard/components/settings"
+	_ "github.com/synuns/flint/lib/dashboard/components/tabs"
+	_ "github.com/synuns/flint/lib/dashboard/components/topbar"
 	"github.com/synuns/flint/lib/i18n"
 	"github.com/synuns/flint/lib/ops"
 	"github.com/synuns/flint/lib/tui"
 	"github.com/synuns/flint/lib/wire"
 )
+
+func init() {
+	ops.SetServeHandlerFactory(dashboard.NewHandler)
+}
 
 var (
 	reportCollectFn = func(ctx context.Context, st Store, args []string, stdin io.Reader) (string, int) {

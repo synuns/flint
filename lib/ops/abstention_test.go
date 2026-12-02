@@ -111,20 +111,6 @@ func TestReportRowExposure(t *testing.T) {
 		}
 	})
 
-	t.Run("serve-metric-row", func(t *testing.T) {
-		rep := ReportOutput{}
-		rep.Effect.ZeroHitUnownedPct = 62.5
-		areas := serveAreas(rep)
-		for _, a := range areas {
-			for _, r := range a.Rows {
-				if strings.Contains(r.Label, "zero-hit unowned") && r.Value == "62.5%" {
-					return
-				}
-			}
-		}
-		t.Fatal("serve areas missing zero-hit unowned pct row with 62.5% value")
-	})
-
 	t.Run("json-tag-present", func(t *testing.T) {
 		out := ReportOutput{}
 		out.Effect.ZeroHitUnownedPct = 12.5

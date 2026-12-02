@@ -1,17 +1,20 @@
-package ops
+package panels
 
 import (
+	"bytes"
 	"encoding/json"
 	"html/template"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/synuns/flint/lib/ops"
 )
 
-func panelsTestPage(items []PendingItemCard) servePageData {
-	rep := ReportOutput{}
-	rep.Days = []ReportDay{
+func panelsTestData(items []ops.PendingItemCard) Data {
+	rep := ops.ReportOutput{}
+	rep.Days = []ops.ReportDay{
 		{Date: "2026-11-28", Read: 40, ReadZero: 9, ReadBytes: 2000, HotBytes: 900, BriefBytes: 300, Hot: 1350, Brief: 1220},
 		{Date: "2026-11-29", Read: 30, ReadZero: 4, ReadBytes: 1600, HotBytes: 700, BriefBytes: 200, Hot: 900, Brief: 800},
 	}
@@ -25,18 +28,18 @@ func panelsTestPage(items []PendingItemCard) servePageData {
 	rep.Effect.Cost.HitInjectionCostBytes = 155648
 	rep.Curation.ApproveDone = 7
 	rep.Curation.MaintainExpire = 2
-	return servePageData{
+	return Data{
 		Days:   14,
 		Report: rep,
-		Tabs:   TabsData{Pending: PendingTab{Available: true, Items: items}},
+		Tabs:   ops.TabsData{Pending: ops.PendingTab{Available: true, Items: items}},
 	}
 }
 
-func panelsTestItems(n int) []PendingItemCard {
-	items := make([]PendingItemCard, 0, n)
+func panelsTestItems(n int) []ops.PendingItemCard {
+	items := make([]ops.PendingItemCard, 0, n)
 	verdicts := []string{"promote", "merge", "expire", "hold", "promote"}
 	for i := 0; i < n; i++ {
-		items = append(items, PendingItemCard{
+		items = append(items, ops.PendingItemCard{
 			ID: 1047 + i, Verdict: verdicts[i%len(verdicts)],
 			AgeDays: 3 + i, Topic: "대기 항목 주제", Origin: "demo",
 		})
@@ -44,18 +47,35 @@ func panelsTestItems(n int) []PendingItemCard {
 	return items
 }
 
-func renderPanelsRow(t *testing.T, page servePageData) string {
+func parsePanelsTmpl(t *testing.T) *template.Template {
 	t.Helper()
-	tmpl := template.Must(template.New("panels_test").Parse(servePanelsTmpl))
-	var b strings.Builder
-	if err := tmpl.ExecuteTemplate(&b, "panels_row", page); err != nil {
+	tmpl := template.New("serve_page")
+	if _, err := tmpl.Parse(panelsTmpl); err != nil {
+		t.Fatalf("parse panelsTmpl: %v", err)
+	}
+	return tmpl
+}
+
+func renderPanelsRow(t *testing.T, page Data) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := parsePanelsTmpl(t).ExecuteTemplate(&b, "panels_row", page); err != nil {
 		t.Fatalf("panels_row 렌더: %v", err)
 	}
 	return b.String()
 }
 
+func TestPanelsDefinesExist(t *testing.T) {
+	tmpl := parsePanelsTmpl(t)
+	for _, name := range []string{"panels_row", "pending_row_item"} {
+		if tmpl.Lookup(name) == nil {
+			t.Fatalf("template %q not defined after parse", name)
+		}
+	}
+}
+
 func TestPanelsRowTemplateRender(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestPage(panelsTestItems(2)))
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
 	for _, want := range []string{
 		`<div class="panel-grid" data-panels-row>`,
 		`data-area="recall-quality"`,
@@ -124,7 +144,7 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 }
 
 func TestPanelsRowPendingPreviewCap(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestPage(panelsTestItems(5)))
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
 	card := out
 	if i := strings.Index(out, `data-area="approval-wide"`); i >= 0 {
 		card = out[:i]
@@ -146,7 +166,7 @@ func TestPanelsRowPendingPreviewCap(t *testing.T) {
 }
 
 func TestPanelsRowWideTabletList(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestPage(panelsTestItems(5)))
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
 	i := strings.Index(out, `<section class="pending-wide"`)
 	if i < 0 {
 		t.Fatal("태블릿 전체 폭 승인 리스트(approval-wide) 없음")
@@ -166,14 +186,13 @@ func TestPanelsRowWideTabletList(t *testing.T) {
 	if got := strings.Count(wide, `class="pending-card"`); got != 3 {
 		t.Errorf("wide 행 수 = %d, want 3", got)
 	}
-	card := out[:i]
-	if strings.Contains(card, `pending-wide`) {
+	if strings.Contains(out[:i], "pending-wide") {
 		t.Errorf("데스크톱 카드 영역에 wide 클래스 침투")
 	}
 }
 
 func TestPanelsRowPendingEmpty(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestPage(nil))
+	out := renderPanelsRow(t, panelsTestData(nil))
 	if strings.Contains(out, `class="pending-card"`) {
 		t.Errorf("대기 항목 없을 때 행 카드가 렌더됨")
 	}
@@ -185,20 +204,51 @@ func TestPanelsRowPendingEmpty(t *testing.T) {
 	}
 }
 
-func TestPanelsRowRegisteredInServeTemplate(t *testing.T) {
-	shared, err := servePageTemplate()
-	if err != nil {
-		t.Fatalf("servePageTemplate: %v", err)
+func TestPanelsOverridesStub(t *testing.T) {
+	tmpl := template.New("serve_page")
+	if _, err := tmpl.Parse(`{{define "panels_row"}}{{end}}`); err != nil {
+		t.Fatalf("parse stub: %v", err)
 	}
-	if shared.Lookup("panels_row") == nil || shared.Lookup("pending_row_item") == nil {
-		t.Fatalf("panels_row·pending_row_item define이 serve 템플릿에 등록되지 않음")
+	if _, err := tmpl.Parse(panelsTmpl); err != nil {
+		t.Fatalf("parse panelsTmpl: %v", err)
+	}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "panels_row", panelsTestData(panelsTestItems(1))); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if !strings.Contains(buf.String(), `data-panels-row`) {
+		t.Error("등록된 panelsTmpl이 빈 스텁 define을 덮어써야 함")
 	}
 }
 
-func TestPanelsRowI18nKeysCataloged(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestPage(panelsTestItems(5)))
+func TestBuildChartsData(t *testing.T) {
+	rep := ops.ReportOutput{}
+	rep.Days = []ops.ReportDay{
+		{Date: "2026-11-28", Read: 12, ReadZero: 3, ReadBytes: 100, HotBytes: 50, BriefBytes: 10},
+		{Date: "2026-11-29", Read: 8, ReadZero: 1, ReadBytes: 80, HotBytes: 40, BriefBytes: 5},
+	}
+	raw, err := json.Marshal(BuildChartsData(rep))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	for _, key := range []string{"dates", "reads", "zeros", "read_bytes", "hot_bytes", "brief_bytes"} {
+		if _, ok := got[key]; !ok {
+			t.Errorf("charts JSON에 키 없음: %s", key)
+		}
+	}
+	if len(got["dates"].([]any)) != 2 || len(got["reads"].([]any)) != 2 {
+		t.Errorf("charts 시리즈 길이 = dates %d / reads %d, want 2/2", len(got["dates"].([]any)), len(got["reads"].([]any)))
+	}
+}
+
+func TestPanelsI18nKeysCataloged(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
 	re := regexp.MustCompile(`data-i18n="([^"]+)"`)
-	rawBytes, err := os.ReadFile("web/i18n.json")
+	rawBytes, err := os.ReadFile("../../assets/i18n.json")
 	if err != nil {
 		t.Fatalf("i18n.json 읽기 실패: %v", err)
 	}

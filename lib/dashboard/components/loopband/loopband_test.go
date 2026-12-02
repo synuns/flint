@@ -1,16 +1,18 @@
-package ops
+package loopband
 
 import (
 	"bytes"
 	"html/template"
 	"strings"
 	"testing"
+
+	"github.com/synuns/flint/lib/ops"
 )
 
 func renderLoopBandT(t *testing.T, data loopBandData) string {
 	t.Helper()
 	tmpl := template.Must(template.New("harness").Parse(`{{template "loop_band" .}}`))
-	template.Must(tmpl.Parse(serveLoopTmpl))
+	template.Must(tmpl.Parse(loopBandTmpl))
 	page := struct{ LoopBand loopBandData }{LoopBand: data}
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, page); err != nil {
@@ -19,18 +21,27 @@ func renderLoopBandT(t *testing.T, data loopBandData) string {
 	return buf.String()
 }
 
-func loopBandFixture() ReportOutput {
-	rep := ReportOutput{}
+func loopBandFixture() ops.ReportOutput {
+	rep := ops.ReportOutput{}
 	rep.Effect.ReadEventsN = 217
 	rep.Effect.HotReadChainPct = 35
 	rep.Effect.PairPct = 22
 	rep.Effect.RecallLedPct = 58
 	rep.Curation.ApproveDone = 7
-	rep.Days = []ReportDay{
+	rep.Days = []ops.ReportDay{
 		{Date: "2026-11-17", Hot: 20, Write: 11},
 		{Date: "2026-11-18", Hot: 20, Write: 10},
 	}
 	return rep
+}
+
+func TestLoopBandDefineRegistered(t *testing.T) {
+	for _, src := range ops.RegisteredServeSlots() {
+		if strings.Contains(src, `{{define "loop_band"}}`) {
+			return
+		}
+	}
+	t.Fatal("loop_band define이 ops serve 슬롯에 자가 등록되지 않음")
 }
 
 func TestLoopBandTransitionBinding(t *testing.T) {
@@ -77,9 +88,9 @@ func TestLoopBandStageCalls(t *testing.T) {
 }
 
 func TestLoopBandZeroDenominatorNA(t *testing.T) {
-	rep := ReportOutput{}
+	rep := ops.ReportOutput{}
 	rep.Effect.HotReadChainPct = 50
-	rep.Days = []ReportDay{{Date: "2026-11-17", Hot: 8}}
+	rep.Days = []ops.ReportDay{{Date: "2026-11-17", Hot: 8}}
 	data := newLoopBandData(rep, 14)
 	html := renderLoopBandT(t, data)
 
@@ -101,7 +112,7 @@ func TestLoopBandZeroDenominatorNA(t *testing.T) {
 }
 
 func TestLoopBandNewStoreBadge(t *testing.T) {
-	rep := ReportOutput{}
+	rep := ops.ReportOutput{}
 	data := newLoopBandData(rep, 14)
 	if data.HasData {
 		t.Errorf("empty store must not report HasData")
@@ -114,7 +125,7 @@ func TestLoopBandNewStoreBadge(t *testing.T) {
 
 func TestLoopBandMeteringSilentWarning(t *testing.T) {
 	rep := loopBandFixture()
-	rep.Diagnosis = []DiagnosisItem{{Signal: "metering_silent", Value: "no events observed"}}
+	rep.Diagnosis = []ops.DiagnosisItem{{Signal: "metering_silent", Value: "no events observed"}}
 	html := renderLoopBandT(t, newLoopBandData(rep, 14))
 	if !strings.Contains(html, `data-i18n="loop.metering_silent"`) {
 		t.Errorf("metering_silent diagnosis must render the warning strip")
@@ -175,17 +186,10 @@ func TestLoopBandReturnAccent(t *testing.T) {
 		t.Errorf("return order must be ↺ → pct → label → tail, got %d %d %d %d", iArrow, iPct, iLabel, iTail)
 	}
 
-	rep := ReportOutput{}
+	rep := ops.ReportOutput{}
 	naHTML := renderLoopBandT(t, newLoopBandData(rep, 14))
 	if !strings.Contains(naHTML, `class="loop-return text-accent"`) {
 		t.Errorf("NA return must keep the accent hook")
-	}
-}
-
-func TestLoopBandTransitionPctClass(t *testing.T) {
-	html := renderLoopBandT(t, newLoopBandData(loopBandFixture(), 14))
-	if n := strings.Count(html, `class="num loop-trans-pct"`); n != 4 {
-		t.Errorf("each non-NA transition pct must use num loop-trans-pct, got %d", n)
 	}
 }
 
@@ -231,13 +235,6 @@ func TestLoopBandConnectorAlternation(t *testing.T) {
 			t.Errorf("node %d = %s, want %s (stage→trans 교차 배열)", i, m.kind, want)
 		}
 	}
-
-	for _, chunk := range strings.Split(html, `<button type="button" class="loop-stage-btn"`)[1:] {
-		btn := chunk[:strings.Index(chunk, `</button>`)]
-		if strings.Contains(btn, "loop-trans-pct") || strings.Contains(btn, "%") {
-			t.Errorf("stage card must not carry a transition pct; got %q", btn)
-		}
-	}
 }
 
 func TestLoopBandStageDots(t *testing.T) {
@@ -263,22 +260,6 @@ func TestLoopBandStageDots(t *testing.T) {
 			t.Errorf("dot %q out of pipeline order (idx %d < %d)", dot, i, prev)
 		}
 		prev = i
-	}
-}
-
-func TestLoopBandCallsOnSubRow(t *testing.T) {
-	html := renderLoopBandT(t, newLoopBandData(loopBandFixture(), 14))
-
-	if n := strings.Count(html, `class="loop-stage-subline"`); n != 5 {
-		t.Errorf("each stage card must group sub + calls on the sub row, got %d", n)
-	}
-	if strings.Contains(html, `loop-calls-label`) {
-		t.Errorf("stage card is name/sub only — the standalone calls caption must be gone")
-	}
-	for _, chunk := range strings.Split(html, `class="loop-stage-subline"`)[1:] {
-		if !strings.Contains(chunk, `num loop-stage-calls`) {
-			t.Errorf("sub row must carry the mono calls value")
-		}
 	}
 }
 

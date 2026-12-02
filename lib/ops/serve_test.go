@@ -254,3 +254,13 @@ func TestServeStoreErrorJSON(t *testing.T) {
 		t.Fatal("error detail leaked to response")
 	}
 }
+
+func TestServeSlotRegistration(t *testing.T) {
+	RegisterServeSlot(`{{define "probe_slot_roundtrip"}}{{end}}`)
+	for _, src := range RegisteredServeSlots() {
+		if strings.Contains(src, `{{define "probe_slot_roundtrip"}}`) {
+			return
+		}
+	}
+	t.Fatal("등록된 슬롯 소스가 RegisteredServeSlots에 노출되지 않음")
+}

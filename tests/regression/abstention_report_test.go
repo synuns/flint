@@ -12,6 +12,15 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/synuns/flint/lib/dashboard"
+	_ "github.com/synuns/flint/lib/dashboard/components/graph"
+	_ "github.com/synuns/flint/lib/dashboard/components/grass"
+	_ "github.com/synuns/flint/lib/dashboard/components/hero"
+	_ "github.com/synuns/flint/lib/dashboard/components/loopband"
+	_ "github.com/synuns/flint/lib/dashboard/components/panels"
+	_ "github.com/synuns/flint/lib/dashboard/components/settings"
+	_ "github.com/synuns/flint/lib/dashboard/components/tabs"
+	_ "github.com/synuns/flint/lib/dashboard/components/topbar"
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/ops"
 	"github.com/synuns/flint/lib/wire"
@@ -237,7 +246,7 @@ func TestRegressionExposure(t *testing.T) {
 		}
 		return &abstPgxStore{pool: p}, nil
 	}
-	srv := httptest.NewServer(ops.HTMLHandler(storeFn, 1))
+	srv := httptest.NewServer(dashboard.NewHandler(storeFn, 1))
 	defer srv.Close()
 	resp, err := http.Get(srv.URL + "/")
 	if err != nil {

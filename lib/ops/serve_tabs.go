@@ -3,9 +3,7 @@ package ops
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"encoding/json"
-	"html/template"
 	"regexp"
 	"strings"
 	"time"
@@ -16,13 +14,6 @@ import (
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
-
-//go:embed serve_tabs.tmpl.html
-var serveTabsTmpl string
-
-func ParseTabsInto(t *template.Template) (*template.Template, error) {
-	return t.Parse(serveTabsTmpl)
-}
 
 var diagSignalKeys = []string{
 	"hot_budget_saturation",

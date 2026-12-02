@@ -1,15 +1,26 @@
+{{define "topbar"}}{{end}}
 {{define "loop_band"}}{{end}}
 {{define "heat_band"}}{{end}}
 {{define "panels_row"}}{{end}}
 {{define "tabs_area"}}{{end}}
 {{define "settings_panel"}}{{end}}
+{{define "hero"}}{{end}}
 <!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="common.app_title">flint</title>
-<link rel="stylesheet" href="/assets/basecoat.css">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/components/topbar.css">
+<link rel="stylesheet" href="/assets/components/hero.css">
+<link rel="stylesheet" href="/assets/components/loop-band.css">
+<link rel="stylesheet" href="/assets/components/grass.css">
+<link rel="stylesheet" href="/assets/components/panels.css">
+<link rel="stylesheet" href="/assets/components/tabs.css">
+<link rel="stylesheet" href="/assets/components/graph.css">
+<link rel="stylesheet" href="/assets/components/settings.css">
 <style>
 #topbar .brand{display:flex;align-items:center;gap:10px}
 #topbar .brand-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#0F1411;border-radius:7px;color:#7CC49B;font-family:var(--font-mono),monospace;font-size:14px;font-weight:600}
@@ -30,14 +41,12 @@
 #topbar .btn-refresh{background:#0F1411;border:1px solid #2C322D;border-radius:8px;padding:6px 12px;font-family:var(--font-label);font-size:12px;font-weight:600;color:#EDEBE6}
 .help-btn{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;background:#31423A;border-radius:7px;color:#B9C4BF;font-family:var(--font-label);font-size:9px;font-weight:600;flex-shrink:0;cursor:help}
 body.help-off .help-btn{display:none}
-.hero-banner{display:flex;align-items:center;gap:12px;background:#1D2A24;border:1px solid #2E3833;border-radius:9px;padding:10px 14px;width:100%}
-.hero-banner.is-alert{background:#3B201B;border-color:#543029}
-.hero-banner .banner-dot{flex-shrink:0;width:9px;height:9px;border-radius:5px;background:#7CC49B}
-.hero-banner.is-alert .banner-dot{background:#E06A4A}
+.hero-banner{display:flex;align-items:center;gap:12px;background:#3B201B;border:1px solid #543029;border-radius:9px;padding:10px 14px;width:100%}
+.hero-banner .banner-dot{flex-shrink:0;width:9px;height:9px;border-radius:5px;background:#E06A4A}
 .hero-banner .banner-dt{display:flex;flex-direction:column;gap:2px;flex:1 1 0}
-.hero-banner .banner-title{font-family:var(--font-label);font-size:14px;font-weight:600;color:#D8E4DE}
-.hero-banner .banner-sub{font-family:var(--font-label);font-size:11px;color:#9AA9A3}
-.hero-banner .banner-link{border:1px solid #3A4A42;border-radius:6px;padding:4px 8px;font-family:var(--font-label);font-size:11px;font-weight:600;color:#7CC49B}
+.hero-banner .banner-title{font-family:var(--font-label);font-size:14px;font-weight:600;color:#D8E4DE;white-space:nowrap}
+.hero-banner .banner-sub{font-family:var(--font-label);font-size:11px;font-weight:400;color:#D9A08F}
+.hero-banner .banner-link{border:1px solid #3A4A42;border-radius:6px;padding:4px 8px;font-family:var(--font-label);font-size:11px;font-weight:600;color:#E8A090}
 .hero-stats{display:flex;flex-direction:row;gap:14px;width:100%}
 .hero .hero-stat{display:flex;flex-direction:column;gap:6px;flex:1 1 0;background:#1D2A24;border:1px solid #2E3833;border-radius:9px;padding:14px}
 .hero .hero-stat.is-alert{border-color:#543029}
@@ -63,58 +72,9 @@ body.help-off .help-btn{display:none}
 <script src="/assets/settings.js" defer></script>
 </head>
 <body data-poll="{{.Poll}}" data-days="{{.Days}}">
-<header id="topbar" class="topbar">
-<div class="brand" id="brand">
-<span class="brand-mark" aria-hidden="true">f</span>
-<div class="brand-tx">
-<span class="brand-name">flint</span>
-<span class="brand-sub" data-i18n="nav.brand_sub">장기기억 계기판</span>
-</div>
-</div>
-<span class="spacer"></span>
-<details id="db-popover" class="db-popover">
-<summary class="chip db-pill" id="db-chip"><span class="db-dot" aria-hidden="true"></span><span class="db-pill-t">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}}</span><span class="caret" aria-hidden="true">&#9662;</span></summary>
-<div class="popover-body">
-<p class="mono popover-engine">{{if .EngineOK}}{{.Engine.Kind}} {{.Engine.Version}}{{else}}db{{end}} &middot; {{.Days}}d &middot; poll {{.Poll}}s</p>
-{{if .DBs}}<ul class="db-list">
-{{range .DBs}}<li class="db-row{{if .Current}} is-current{{end}}"><span class="mono db-name">{{.Name}}</span></li>{{end}}
-</ul>{{end}}
-</div>
-</details>
-<span class="chip chip-asof"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time></span>
-{{if .PollOn}}<span class="chip chip-poll"><span data-i18n="nav.auto_refresh_on">auto</span> <span class="mono poll-secs">{{.Poll}}s</span></span>{{end}}
-<button type="button" class="switch" id="help-toggle" role="switch" aria-checked="true" data-i18n-aria-label="nav.show_help"><span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span><span class="switch-label" data-i18n="nav.show_help">설명 보기</span></button>
-<button type="button" class="btn btn-refresh" id="refresh" data-i18n="common.refresh">새로고침</button>
-<button type="button" class="btn btn--icon" id="gear-btn" aria-label="Settings" data-i18n-aria-label="nav.settings">&#9881;&#65038;</button>
-</header>
+{{template "topbar" .}}
 <main>
-<section class="hero" data-hero="hero">
-<div class="hero-banner{{if .Report.Diagnosis}} is-alert{{end}}" role="status">
-<span class="banner-dot" aria-hidden="true"></span>
-<div class="banner-dt">
-{{if .Report.Diagnosis}}<span class="badge badge--alert banner-title" data-i18n="hero.diagnosis">종합 진단</span>
-<ul class="hero-diagnosis">
-{{range .Report.Diagnosis}}<li class="mono">{{.Sentence}}</li>{{end}}
-</ul>
-{{else}}<span class="banner-title" data-i18n="hero.banner.ok_title">자가진단 정상 — 건강 신호 0건</span>
-<span class="banner-sub" data-i18n="hero.banner.ok_sub">9개 신호 모두 문제 없음</span>
-<span class="banner-sub mono">{{.GeneratedAt}}</span>{{end}}
-</div>
-{{if not .Report.Diagnosis}}<span class="banner-link" data-i18n="hero.banner.view_signals">신호 전체 보기 →</span>{{end}}
-</div>
-<div class="hero-stats">
-{{range .Stats}}<div class="hero-stat{{if .Alert}} is-alert{{end}}">
-<div class="stat-lr"><span class="stat-label" data-i18n="{{.Key}}">{{.Def}}</span><span class="help-btn" title="{{.Def}}">?</span></div>
-<div class="stat-vr"><span class="stat-v"><span class="stat-value">{{.Value}}</span><span class="stat-unit">{{.Unit}}</span></span>{{if .Spark}}<svg class="spark" viewBox="0 0 20 36" preserveAspectRatio="none" aria-hidden="true"><path class="spark-fill" d="{{.SparkFill}}"/><path class="spark-line" d="{{.Spark}}"/></svg>{{end}}</div>
-<div class="stat-sr">{{if .Delta}}<span class="delta-chip delta-chip--{{.DeltaTone}}">{{.Delta}}</span>{{end}}<span class="stat-note">{{.Note}}</span></div>
-</div>
-{{end}}</div>
-<div class="hero-headline">
-<span class="tag-chip" data-i18n="hero.headline_tag">세션 시작 요약</span>
-<code class="mono" id="injection-preview">{{.Headline}}</code>
-<span class="help-btn" title="{{.Headline}}">?</span>
-</div>
-</section>
+{{template "hero" .}}
 <section class="band" data-slot="loop_band">{{template "loop_band" .}}</section>
 <section class="band" data-slot="heat_band">{{template "heat_band" .}}</section>
 <section class="panels" data-slot="panels_row">{{template "panels_row" .}}</section>
