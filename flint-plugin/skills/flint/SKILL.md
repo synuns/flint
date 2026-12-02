@@ -48,6 +48,40 @@ write 실행 전 아래 순서를 따른다:
   `correction`이 자동 부착된다(기존 태그 보존 병합). 다른 write와
   같이 pending으로 시작해 `flint approve`로 승격한다.
 
+## 볼트 문서 소화 — `source=vault_digest` (v1.47.0)
+
+vault 원본(`flint index --vault` 색인·`flint read` 회상으로 파일 참조 획득)을
+접촉한 뒤 사용자가 소화를 지시했거나 Δ≠0가 명확할 때, 문서를 claim 단위
+지식으로 적립한다:
+
+1. **원본 읽기** — 회상으로 원본 경로를 확인하고 원문을 읽는다.
+2. **claim 분해** — 한 write=한 claim. decision/procedure/lesson/event 축
+   하나를 선택해 payload의 claim으로 명시한다.
+3. **요약만 적립** — 원문 복사 금지(품질 검증자가 기계 거부). 세션 요약
+   원문 복사와 같은 실패 모드를 재현하지 않는다.
+4. **provenance 기재** — `source=vault_digest`·payload에 `source_path`(원본
+   경로)를 남긴다. 원본 개정 시 재점검 대상이 된다(근원 변화 낡음 신호와
+   연결). confidence 미지정 시 기본 0.6(`vault_digest_confidence`).
+5. **echo 이웃 relations 동시 첨부** — write 응답의 echo 배열에 관계성이
+   보이면 같은 write의 `relations`로 적립한다(아래 이웃 관계 판정 절).
+6. **approve 지연 확정** — confidence<0.8 → pending으로 시작해
+   `flint approve`로 승격한다(수집 3단과 동일).
+
+경계: digest는 vault_files 참조 회상을 대체하지 않는다 — 그 위의 파생
+claim 계층이다. 요약만 적립하고 원본의 단일 소스는 vault다(단방향 규칙).
+빈도 상한 `vault_digest_days`(기본 -1·끔)가 적용된다.
+
+## 이웃 관계 판정 — write `relations` (v1.47.0)
+
+write 응답의 echo 배열은 근사 이웃(id·topic·score·relation)을 보고한다.
+관계 4종(refines/supports/contradicts/duplicates) 중 해당하는 것이
+판정되면 같은 write에 `relations`를 첨부해 적립한다 — NOOP/UPDATE/ADD
+판정과 같은 순간에. echo의 relation 필드는 기계 제안(duplicates·
+contradicts 휴리스틱)이고 확정은 에이전트 몫이다 — 제안과 확정을 구분해
+판정하고 기계 자동 삽입은 없다(관계 판정은 문맥 판단). 링크는 소유 행과
+같이 시작해 승격 시 함께 유효화되며 `flint read --related <id>`는
+active 링크만 표시한다(pending 링크는 승격까지 숨는다).
+
 ## MCP 세션
 
 MCP 클라이언트로 참여하는 세션에서는 셸 CLI 대신 MCP 도구를 사용한다:
@@ -124,7 +158,9 @@ Claude Code 표준 경로는 PostCompact이며 Stop 훅 stdin에
 - `flint write knowledge --source hook|manual|mcp|correction|gap` — stdin
   JSON/JSONL (confidence<0.8 → pending · 소스 미지정 시 manual 취급 ·
   correction은 payload 미지정 시 기본 confidence 0.7 · gap은 격차 후보
-  적립용 기계 채널 — 회상 실패 누적 임계 도달 시 자동 적립)
+  적립용 기계 채널 — 회상 실패 누적 임계 도달 시 자동 적립).
+  여기에 `vault_digest`(볼트 문서 소화 — 기본 confidence 0.6·
+  `source_path`에 원본 경로 기재)가 같은 채널로 등록되어 있다(위 절)
 - `flint hot` — 활성 프로젝트+pending+최근 결정 7일 (2,000자 상한),
   전체 펼침은 `flint hot --full`
   (pending 열람 — `flint read --status pending`, --as-of 병용 시 as-of 우선)

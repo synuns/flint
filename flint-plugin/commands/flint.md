@@ -12,6 +12,10 @@ flint 장기기억 조회·기록 슬래시 커맨드.
 - `/flint read <쿼리>` — 활성 knowledge 조회 (기본 10건, 상한 50)
 - `/flint write` — 확정한 결정·선호를 커밋: `flint write knowledge --source hook`.
   종료 전 필수. confidence<0.8은 pending으로 판정된다.
+- `/flint write --source vault_digest` — 볼트 문서 소화: 원본을 한 write=한
+  claim으로 분해해 요약만 적립한다(원문 복사 금지·`source_path`에 원본 경로).
+  echo 이웃에 관계가 보이면 `relations`를 같은 write에 첨부한다 — echo의
+  relation은 기계 제안, 확정은 판정 후 승격 시점에 유효화된다.
 - `/flint hot` — 활성 프로젝트+pending+최근 결정 7일 요약
 
 ## 동작
