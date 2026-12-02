@@ -115,6 +115,58 @@ var validSources = func() map[string]bool {
 	return m
 }()
 
+const defaultSource = "manual"
+
+const sourceHook = "hook"
+
+func DefaultSource() string {
+	return defaultSource
+}
+
+func SourceVocabulary() []string {
+	return append([]string(nil), sourceRegistry...)
+}
+
+var readChannelRegistry = []string{"hook", "cli", "mcp"}
+
+var validReadChannels = func() map[string]bool {
+	m := make(map[string]bool, len(readChannelRegistry))
+	for _, s := range readChannelRegistry {
+		m[s] = true
+	}
+	return m
+}()
+
+func ReadChannelVocabulary() []string {
+	return append([]string(nil), readChannelRegistry...)
+}
+
+func readChannelValid(s string) bool {
+	return validReadChannels[s]
+}
+
+func readChannelList() string {
+	return strings.Join(readChannelRegistry, "|")
+}
+
+var originRegistry = []string{"agent", "human"}
+
+var validOrigins = func() map[string]bool {
+	m := make(map[string]bool, len(originRegistry))
+	for _, s := range originRegistry {
+		m[s] = true
+	}
+	return m
+}()
+
+func OriginVocabulary() []string {
+	return append([]string(nil), originRegistry...)
+}
+
+func originList() string {
+	return strings.Join(originRegistry, "|")
+}
+
 func correctionTodayCount(ctx context.Context, st wire.Store) int {
 	key := "daily:correction_write:" + time.Now().UTC().Format("2006-01-02")
 	rows, err := wire.QueryOnce(ctx, st, `SELECT value FROM meta WHERE key = $1`, []any{key})
@@ -271,7 +323,7 @@ func ParseSourceFlag(args []string) (string, error) {
 		}
 		return src, nil
 	}
-	return "manual", nil
+	return DefaultSource(), nil
 }
 
 type linkSpec struct {
