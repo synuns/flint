@@ -675,11 +675,11 @@ const RelatedMaxRows = VaultMaxRows
 func BuildRelatedRead(id int) (string, []any) {
 	sql := "SELECT k.id, k.topic, k.summary, l.relation, 'forward' AS direction" +
 		" FROM knowledge_links l JOIN active_knowledge k ON k.id = l.to_id::int" +
-		" WHERE l.from_id = $1" +
+		" WHERE l.from_id = $1 AND k.status = 'active'" +
 		" UNION ALL " +
 		"SELECT k.id, k.topic, k.summary, l.relation, 'reverse' AS direction" +
 		" FROM knowledge_links l JOIN active_knowledge k ON k.id = l.from_id::int" +
-		" WHERE l.to_id = $1" +
+		" WHERE l.to_id = $1 AND k.status = 'active'" +
 		" ORDER BY id LIMIT " + strconv.Itoa(RelatedMaxRows)
 	return sql, []any{id}
 }
