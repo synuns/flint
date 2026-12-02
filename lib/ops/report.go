@@ -27,20 +27,20 @@ import (
 const reportDaysDefault = 7
 
 type ReportDay struct {
-	Date          string `json:"date"`
-	Write         int    `json:"write"`
-	Hook          int    `json:"hook"`
-	Manual        int    `json:"manual"`
-	Mcp           int    `json:"mcp"`
-	Dup           int    `json:"dup"`
-	DupHook       int    `json:"dup_hook"`
-	DupManual     int    `json:"dup_manual"`
-	DupMcp        int    `json:"dup_mcp"`
-	DupCorrection int    `json:"dup_correction"`
-	DupGap        int    `json:"dup_gap"`
-	DupVaultDigest int   `json:"dup_vault_digest"`
-	Hot           int    `json:"hot"`
-	Read          int    `json:"read"`
+	Date           string `json:"date"`
+	Write          int    `json:"write"`
+	Hook           int    `json:"hook"`
+	Manual         int    `json:"manual"`
+	Mcp            int    `json:"mcp"`
+	Dup            int    `json:"dup"`
+	DupHook        int    `json:"dup_hook"`
+	DupManual      int    `json:"dup_manual"`
+	DupMcp         int    `json:"dup_mcp"`
+	DupCorrection  int    `json:"dup_correction"`
+	DupGap         int    `json:"dup_gap"`
+	DupVaultDigest int    `json:"dup_vault_digest"`
+	Hot            int    `json:"hot"`
+	Read           int    `json:"read"`
 
 	ReadZero int `json:"read_zero"`
 	ReadNear int `json:"read_zero_near"`
