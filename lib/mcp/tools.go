@@ -24,6 +24,30 @@ type ToolDef struct {
 }
 
 const (
+	toolRead    = "flint_read"
+	toolWrite   = "flint_write"
+	toolHot     = "flint_hot"
+	toolPending = "flint_pending"
+	toolApprove = "flint_approve"
+	toolWork    = "flint_work"
+)
+
+var toolNames = []string{toolRead, toolWrite, toolHot, toolPending, toolApprove, toolWork}
+
+var toolVerbs = map[string]string{
+	toolRead:    "read",
+	toolWrite:   "write",
+	toolHot:     "hot",
+	toolPending: "pending",
+	toolApprove: "approve",
+	toolWork:    "state",
+}
+
+func ToolNames() []string {
+	return append([]string(nil), toolNames...)
+}
+
+const (
 	readOutputSchema    = `{"type":"object","properties":{"results":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"topic":{"type":"string"},"summary":{"type":"string"}}}},"hits":{"type":"number"},"error":{"type":"string"}}}`
 	writeOutputSchema   = `{"type":"object","properties":{"status":{"type":"string"},"hash":{"type":"string"},"state":{"type":"string"},"id":{"type":"integer"}}}`
 	hotOutputSchema     = `{"type":"object","properties":{}}`
@@ -59,9 +83,8 @@ func serverStore() wire.Store {
 }
 
 func ToolsManifest() []ToolDef {
-	return []ToolDef{
-		{
-			Name:        "flint_read",
+	defs := map[string]ToolDef{
+		toolRead: {
 			Description: "Search active knowledge (pool mode). Filter by query/tag/origin, confidence floor, limit up to 50.",
 			InputSchema: map[string]any{
 				"type": "object",
@@ -76,8 +99,7 @@ func ToolsManifest() []ToolDef {
 			},
 			OutputSchema: json.RawMessage(readOutputSchema),
 		},
-		{
-			Name:        "flint_write",
+		toolWrite: {
 			Description: "Record a decision or knowledge item (kind+payload, idempotent: identical payload returns duplicate).",
 			InputSchema: map[string]any{
 				"type":     "object",
@@ -89,9 +111,7 @@ func ToolsManifest() []ToolDef {
 			},
 			OutputSchema: json.RawMessage(writeOutputSchema),
 		},
-		{
-
-			Name:        "flint_hot",
+		toolHot: {
 			Description: "Hot summary for injection (2,000-char cap). All recent items (no session filter).",
 			InputSchema: map[string]any{
 				"type":       "object",
@@ -99,15 +119,12 @@ func ToolsManifest() []ToolDef {
 			},
 			OutputSchema: json.RawMessage(hotOutputSchema),
 		},
-		{
-
-			Name:         "flint_pending",
+		toolPending: {
 			Description:  "Pending knowledge list + rule-based suggestions. verdict is promote|merge|expire|hold. Returns JSON.",
 			InputSchema:  map[string]any{"type": "object", "properties": map[string]any{}},
 			OutputSchema: json.RawMessage(pendingOutputSchema),
 		},
-		{
-			Name:        "flint_approve",
+		toolApprove: {
 			Description: "Promote pending knowledge. With supersede, the old active item is replaced by the new one.",
 			InputSchema: map[string]any{
 				"type": "object",
@@ -120,8 +137,7 @@ func ToolsManifest() []ToolDef {
 			},
 			OutputSchema: json.RawMessage(approveOutputSchema),
 		},
-		{
-			Name:        "flint_work",
+		toolWork: {
 			Description: "Track in-progress work state. action=open records task progress (server-side hash absorbs re-reports into the same open row), action=update is an alias, action=resolve closes by id (optional by=knowledge id), action=list returns open states (all=true includes resolved).",
 			InputSchema: map[string]any{
 				"type":     "object",
@@ -140,21 +156,28 @@ func ToolsManifest() []ToolDef {
 			OutputSchema: json.RawMessage(workOutputSchema),
 		},
 	}
+	out := make([]ToolDef, 0, len(toolNames))
+	for _, name := range toolNames {
+		d := defs[name]
+		d.Name = name
+		out = append(out, d)
+	}
+	return out
 }
 
 func DispatchTool(name string, args map[string]any) (string, int) {
 	switch name {
-	case "flint_read":
+	case toolRead:
 		return dispatchRead(args)
-	case "flint_write":
+	case toolWrite:
 		return dispatchWrite(args)
-	case "flint_hot":
+	case toolHot:
 		return dispatchHot(args)
-	case "flint_pending":
-		return runCall([]string{"pending", "--json"}, strings.NewReader(""))
-	case "flint_approve":
+	case toolPending:
+		return runCall([]string{toolVerbs[toolPending], "--json"}, strings.NewReader(""))
+	case toolApprove:
 		return dispatchApprove(args)
-	case "flint_work":
+	case toolWork:
 		return dispatchWork(args)
 	default:
 
@@ -183,7 +206,7 @@ func dispatchRead(args map[string]any) (string, int) {
 	if q := strArg(args, "query"); q != "" {
 		cliArgs = append(cliArgs, "--", q)
 	}
-	return runCall(append([]string{"read", "--json"}, cliArgs...), strings.NewReader(""))
+	return runCall(append([]string{toolVerbs[toolRead], "--json"}, cliArgs...), strings.NewReader(""))
 }
 
 func structuredContent(tool, out string) map[string]any {
@@ -241,7 +264,7 @@ func dispatchApprove(args map[string]any) (string, int) {
 	if !ok || id < 1 {
 		return `{"error":"schema","field":"id","expect":"positive integer"}`, 3
 	}
-	cliArgs := []string{"approve", "--id", strconv.Itoa(id)}
+	cliArgs := []string{toolVerbs[toolApprove], "--id", strconv.Itoa(id)}
 
 	if claim := strArg(args, "claim"); claim != "" {
 		cliArgs = append(cliArgs, "--claim", claim)
@@ -296,11 +319,11 @@ func dispatchWrite(args map[string]any) (string, int) {
 	if err != nil {
 		return fmt.Sprintf(`{"error":"schema","field":"payload","expect":"valid JSON: %s"}`, err), 3
 	}
-	return runCall([]string{"write", kind, "--source", "mcp"}, bytes.NewReader(b))
+	return runCall([]string{toolVerbs[toolWrite], kind, "--source", "mcp"}, bytes.NewReader(b))
 }
 
 func dispatchHot(args map[string]any) (string, int) {
-	return runCall([]string{"hot"}, strings.NewReader(""))
+	return runCall([]string{toolVerbs[toolHot]}, strings.NewReader(""))
 }
 
 func dispatchWork(args map[string]any) (string, int) {
@@ -310,7 +333,7 @@ func dispatchWork(args map[string]any) (string, int) {
 		if task == "" {
 			return `{"error":"schema","field":"task","expect":"non-empty task required for action ` + action + `"}`, 3
 		}
-		cliArgs := []string{"state", "open", "--task", task}
+		cliArgs := []string{toolVerbs[toolWork], "open", "--task", task}
 		if d := strArg(args, "detail"); d != "" {
 			cliArgs = append(cliArgs, "--detail", d)
 		}
@@ -326,13 +349,13 @@ func dispatchWork(args map[string]any) (string, int) {
 		if !ok || id < 1 {
 			return `{"error":"schema","field":"id","expect":"positive integer"}`, 3
 		}
-		cliArgs := []string{"state", "resolve", "--id", strconv.Itoa(id)}
+		cliArgs := []string{toolVerbs[toolWork], "resolve", "--id", strconv.Itoa(id)}
 		if by, ok := intArgStrict(args, "by"); ok && by > 0 {
 			cliArgs = append(cliArgs, "--by", strconv.Itoa(by))
 		}
 		return runCall(cliArgs, strings.NewReader(""))
 	case "list":
-		cliArgs := []string{"state", "list"}
+		cliArgs := []string{toolVerbs[toolWork], "list"}
 		if b, ok := args["all"].(bool); ok && b {
 			cliArgs = append(cliArgs, "--all")
 		}
