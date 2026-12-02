@@ -101,7 +101,7 @@ func checkTierCap(r *writeState, n map[string]any) error {
 	return store.CheckTierCap(r.tierCaps, channel, conf)
 }
 
-var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap"}
+var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest"}
 
 func sourceList() string { return strings.Join(sourceRegistry, "|") }
 

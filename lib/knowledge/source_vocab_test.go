@@ -93,7 +93,7 @@ func TestDefaultSourceConst(t *testing.T) {
 }
 
 func TestPipelineMatrixIterates(t *testing.T) {
-	want := []string{"hook", "manual", "mcp", "correction", "gap"}
+	want := []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest"}
 	got := SourceVocabulary()
 	if !slices.Equal(got, want) {
 		t.Fatalf("SourceVocabulary = %v, want %v", got, want)

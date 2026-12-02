@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/synuns/flint/lib/cli"
+	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/query"
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
@@ -56,6 +57,19 @@ const (
 	workOutputSchema    = `{"type":"object","properties":{"status":{"type":"string"},"id":{"type":"integer"},"results":{"type":"array"}}}`
 )
 
+var writeKindVocabulary = strings.Split(store.KindExpect, "|")
+
+const defaultWriteSource = "mcp"
+
+func writeSourceValid(s string) bool {
+	for _, v := range knowledge.SourceVocabulary() {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
 var runFn = func(cliArgs []string, stdin io.Reader, stdout io.Writer) int {
 	return runWithStoreFn(cliArgs, stdin, stdout, serverStore())
 }
@@ -94,7 +108,7 @@ func ToolsManifest() []ToolDef {
 					"limit": map[string]any{"type": "integer", "maximum": 50},
 
 					"min_confidence": map[string]any{"type": "number", "minimum": float64(0), "maximum": float64(1)},
-					"origin":         map[string]any{"type": "string", "enum": []string{"agent", "human"}},
+					"origin":         map[string]any{"type": "string", "enum": knowledge.OriginVocabulary()},
 				},
 			},
 			OutputSchema: json.RawMessage(readOutputSchema),
@@ -105,8 +119,9 @@ func ToolsManifest() []ToolDef {
 				"type":     "object",
 				"required": []string{"kind", "payload"},
 				"properties": map[string]any{
-					"kind":    map[string]any{"type": "string", "enum": []string{"knowledge", "session", "project"}},
+					"kind":    map[string]any{"type": "string", "enum": writeKindVocabulary},
 					"payload": map[string]any{"type": "object"},
+					"source":  map[string]any{"type": "string", "enum": knowledge.SourceVocabulary(), "description": "provenance source (default mcp)"},
 				},
 			},
 			OutputSchema: json.RawMessage(writeOutputSchema),
@@ -130,7 +145,7 @@ func ToolsManifest() []ToolDef {
 				"type": "object",
 				"properties": map[string]any{
 					"id":        map[string]any{"type": "integer", "description": "pending id to promote"},
-					"claim":     map[string]any{"type": "string", "enum": []string{"decision", "procedure", "lesson", "event"}, "description": "required to promote a row whose claim is unset (backfill=event)"},
+					"claim":     map[string]any{"type": "string", "enum": knowledge.ClaimVocabulary(), "description": "required to promote a row whose claim is unset (backfill=event)"},
 					"supersede": map[string]any{"type": "integer", "description": "old active id to replace (optional)"},
 				},
 				"required": []string{"id"},
@@ -306,10 +321,22 @@ func dispatchWrite(args map[string]any) (string, int) {
 	if kind == "" {
 		return `{"error":"schema","field":"kind","expect":"required"}`, 3
 	}
-	switch kind {
-	case "knowledge", "session", "project":
-	default:
+	kindOK := false
+	for _, v := range writeKindVocabulary {
+		if v == kind {
+			kindOK = true
+			break
+		}
+	}
+	if !kindOK {
 		return `{"error":"schema","field":"kind","expect":"` + writeKindExpect + `"}`, 3
+	}
+	source := defaultWriteSource
+	if s := strArg(args, "source"); s != "" {
+		if !writeSourceValid(s) {
+			return `{"error":"schema","field":"source","expect":"` + strings.Join(knowledge.SourceVocabulary(), "|") + `"}`, 3
+		}
+		source = s
 	}
 	payload, ok := args["payload"]
 	if !ok {
@@ -319,7 +346,7 @@ func dispatchWrite(args map[string]any) (string, int) {
 	if err != nil {
 		return fmt.Sprintf(`{"error":"schema","field":"payload","expect":"valid JSON: %s"}`, err), 3
 	}
-	return runCall([]string{toolVerbs[toolWrite], kind, "--source", "mcp"}, bytes.NewReader(b))
+	return runCall([]string{toolVerbs[toolWrite], kind, "--source", source}, bytes.NewReader(b))
 }
 
 func dispatchHot(args map[string]any) (string, int) {

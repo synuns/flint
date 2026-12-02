@@ -88,6 +88,15 @@ var pipelineCases = []PipelineCase{
 		Confidence: "관측",
 		Since:      "v1.17.0",
 	},
+	{
+		ID:         "vault-digest",
+		Name:       "볼트 문서 소화",
+		Signal:     "에이전트 계약 — vault 원본 접촉 후 claim 단위 요약 적립(원문 복사 금지)",
+		Source:     "vault_digest",
+		Tag:        "",
+		Confidence: "0.6",
+		Since:      "v1.47.0",
+	},
 }
 
 func PipelineCases() []PipelineCase {
