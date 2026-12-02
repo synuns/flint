@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -15,7 +16,23 @@ type Handler func(ctx context.Context, st Store, args []string, stdin io.Reader,
 
 var registry = map[string]Handler{}
 
+var nilStoreCommands = map[string]bool{
+	"version":  true,
+	"teardown": true,
+	"mcp":      true,
+	"update":   true,
+	"seed":     true,
+	"engine":   true,
+}
+
+func nilStoreCommand(cmd string) bool {
+	return nilStoreCommands[cmd]
+}
+
 func Register(name string, h Handler) {
+	if old, ok := registry[name]; ok && reflect.ValueOf(old).Pointer() == reflect.ValueOf(h).Pointer() {
+		return
+	}
 	registry[name] = h
 }
 

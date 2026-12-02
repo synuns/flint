@@ -86,7 +86,7 @@ func Run(args []string, stdin io.Reader, stdout io.Writer, newStore func(ctx con
 		}
 	}
 
-	if cmd == "version" || cmd == "teardown" || cmd == "mcp" || cmd == "update" || cmd == "seed" || cmd == "engine" {
+	if nilStoreCommand(cmd) {
 		return run(ctx, nil, rest, stdin, stdout)
 	}
 

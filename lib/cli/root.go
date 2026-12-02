@@ -34,11 +34,9 @@ func init() {
 
 	wire.ConfigDir = configDir
 
-	Register("write", runWrite)
 	Register("read", func(ctx context.Context, st Store, args []string, stdin io.Reader, stdout io.Writer) int {
 		return tui.ReadEntry(ctx, st, args, stdin, stdout, runRead, tui.ReadDeps{})
 	})
-	Register("hot", runHot)
 	Register("backup", ops.RunBackup)
 	Register("restore", ops.RunRestore)
 
