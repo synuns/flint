@@ -175,6 +175,10 @@ func hashSQL(sqlText string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+func dropViewsSQL(script string) string {
+	return "DROP VIEW IF EXISTS " + strings.Join(viewNames(script), ", ")
+}
+
 func (r *Repo) reapplyViews(ctx context.Context) error {
 	sep := "?"
 	if strings.Contains(r.dsn, "?") {
@@ -190,8 +194,7 @@ func (r *Repo) reapplyViews(ctx context.Context) error {
 			return fmt.Errorf("views: prereq: %w", err)
 		}
 	}
-	if _, err := conn.Exec(ctx,
-		`DROP VIEW IF EXISTS active_knowledge, hot_view, supersede_chains, recall_knowledge, open_work_state`); err != nil {
+	if _, err := conn.Exec(ctx, dropViewsSQL(viewsSQLFn())); err != nil {
 		return fmt.Errorf("views: drop: %w", err)
 	}
 	for _, stmt := range splitStatements(viewsSQLFn()) {
