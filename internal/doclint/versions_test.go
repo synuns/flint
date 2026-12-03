@@ -606,6 +606,15 @@ var versionDocContracts = []struct {
 	{name: "TestVersion01450Milestone", doc: "HISTORY.md", wants: []string{
 		"v1.45.0", "component-fidelity",
 	}},
+	{name: "TestVersion01460Milestone", doc: "HISTORY.md", wants: []string{
+		"v1.46.0", "restructure",
+	}},
+	{name: "TestVersion01470Milestone", doc: "HISTORY.md", wants: []string{
+		"v1.47.0", "digest-links",
+	}},
+	{name: "TestVersion01471Milestone", doc: "HISTORY.md", wants: []string{
+		"v1.47.1", "view-drift",
+	}},
 	{name: "TestVersion0170Milestone", doc: "HISTORY.md", wants: []string{
 		"v1.7.0", "sync",
 	}},
