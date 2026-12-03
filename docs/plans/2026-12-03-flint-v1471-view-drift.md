@@ -1,4 +1,6 @@
-# v1.47.1 — 뷰 자기수리 사각 제거·버전 동기·게이트 강화
+# v1.47.1 — 뷰 자기수리 사각 제거·버전 동기·게이트 강화 (2026-12-03)
+
+상태: active
 
 **Spec:** docs/plans/2026-12-03-flint-v1471-view-drift.spec.md
 **Detail:** tests | **Target-min:** 6 | **Budget-usd:** 3
