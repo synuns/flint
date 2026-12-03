@@ -6,6 +6,18 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.47.2 (2026-12-03) — drop-derive
+
+The post-release audit patch: reapplyViews' DROP statement kept a
+second hand-maintained view list beside views.sql while the detection
+side (viewsSig) already derived from viewNames — the DROP now derives
+the same way (`dropViewsSQL`), closing the list-bifurcation recurrence
+path where a sixth view in views.sql with a later column-shrinking
+change would break CREATE OR REPLACE and take Migrate down with it.
+A TestMigrateHealsDriftedOpenWorkState regression (old view definition
+→ Migrate → next_action restored) and a derivation unit test back the
+change.
+
 ### v1.47.1 (2026-12-03) — view-drift
 
 The view self-heal blind-spot patch (docs/plans/

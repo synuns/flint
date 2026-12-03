@@ -615,6 +615,9 @@ var versionDocContracts = []struct {
 	{name: "TestVersion01471Milestone", doc: "HISTORY.md", wants: []string{
 		"v1.47.1", "view-drift",
 	}},
+	{name: "TestVersion01472Milestone", doc: "HISTORY.md", wants: []string{
+		"v1.47.2", "drop-derive",
+	}},
 	{name: "TestVersion0170Milestone", doc: "HISTORY.md", wants: []string{
 		"v1.7.0", "sync",
 	}},
