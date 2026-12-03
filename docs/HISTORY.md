@@ -6,6 +6,28 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.47.1 (2026-12-03) — view-drift
+
+The view self-heal blind-spot patch (docs/plans/
+2026-12-03-flint-v1471-view-drift.md): the two views that lived only
+in the v20 migration gate — recall_knowledge · open_work_state —
+folded into the views.sql single source, so a drifted definition is
+healed by Migrate alone instead of surviving until the next fresh
+database.
+
+- **[fix] view self-heal coverage**: views.sql now carries all five
+  views; the v20 gate creates tables only, and reapplyViews drops
+  and recreates the two newcomers so the read path's column contract
+  (recall_knowledge.status) survives drift.
+- **[fix] version sync repaired**: v1.46.0 and v1.47.0 shipped with
+  five version artifacts stalled at 1.45.0 (the gate never checked
+  the tag↔VERSION relation) and HISTORY missing its v1.46.0 entry —
+  all five now read 1.47.1 with doclint milestone rows for
+  01460 · 01470 · 01471, and HISTORY regains its v1.46.0 entry.
+- **[feat] release gate tag check**: release_gate.sh now fails when
+  VERSION falls behind the latest tag, so this stall class cannot
+  recur silently.
+
 ### v1.47.0 (2026-12-02) — digest-links
 
 The hardcoded-registry repair plus the vault digest entry and the
@@ -49,6 +71,15 @@ only ever grew by hand — were closed in one build.
   `curation:vault_digest_approve` registered and exposed in the
   diagnosis metering walk; numerators and denominators only —
   ratios derive at consumption (METRICS §4.11).
+
+### v1.46.0 (2026-12-02) — restructure
+
+The restructuring release: the web dashboard moved out of lib/ops
+into a dedicated lib/dashboard package organized as eight components
+(blank-import wiring, live-chained CSS, the ops/web assets
+consolidated into dashboard/assets), and the Homebrew distribution switched to the in-repo
+Formula (Formula/flint.rb) with the CI release path and tap-migration
+guidance updated to match.
 
 ### v1.45.0 (2026-11-30) — component-fidelity
 

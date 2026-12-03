@@ -9,7 +9,7 @@
    - 근원: 운영 DB의 `recall_knowledge` 뷰가 v20 마이그레이션 이전 정의(status 컬럼 부재)로 드리프트. `query.BuildRead` 기본 경로는 `recallColumns`(status 포함, lib/query/read.go:52)로 이 뷰를 SELECT.
    - 구조 결함: 뷰 자기수리 장치(lib/db/repo.go Migrate — views_hash+views_sig 이중 검사)는 `lib/sqlfs/views.sql`의 3종(active_knowledge·supersede_chains·hot_view)만 커버. `recall_knowledge`·`open_work_state`는 v20 마이그레이션(lib/db/admin.go)에서만 생성되는 커버 밖 뷰 — 기존 DB에서 뷰가 어떤 경로로든 낡아도 감지·수리 불가.
    - fresh DB 테스트는 최신 정의로 생성돼 통과(fresh-only 맹점). doctor schema 체크는 schema_version 값만 보고 오판(ok).
-   - 파급: recall_starved_count 312 누적. 2026-12-03 운영 뷰 수동 복원으로 read 부활 실증 완료(원본 데이터 무변).
+   - 파급: recall_starved_count 누적. 2026-12-03 운영 뷰 수동 복원으로 read 부활 실증 완료(원본 데이터 무변).
 
 2. **버전 동기 정체 — v1.46.0·v1.47.0 발행 시 5곳 미갱신**
    - VERSION=1.45.0·plugin.json=1.45.0·README.md/README.ko.md 배지=release-v1.45.0-blue·versions_test 계약행=TestVersion01450 종점. docs/HISTORY.md는 v1.47.0 항목은 있으나 v1.46.0 항목 누락.
