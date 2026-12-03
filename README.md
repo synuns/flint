@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.45.0-blue" alt="v1.45.0">
+  <img src="https://img.shields.io/badge/release-v1.47.1-blue" alt="v1.47.1">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full support list is in the <a href="#agents--adapters">adapter table</a> below.</sub>
@@ -48,6 +48,7 @@ It adds up. Week one, it learns the stack. By week four, it remembers why you ch
 
 Humans take notes in Obsidian. Agents take notes in flint — the stone you strike to make fire and tools.
 
+> v1.47.1 · view-drift — view self-heal coverage extended (recall_knowledge · open_work_state folded into the views.sql single source, drift healed by Migrate) · version sync repaired (five artifacts stalled at 1.45.0 across v1.46/v1.47, HISTORY missing its v1.46.0 entry) · release gate now blocks when VERSION falls behind the latest tag · [full changelog](docs/HISTORY.md)
 > v1.45.0 · component-fidelity — dashboard components rebuilt against the design frames: hero dark panel with the `[flint]` mono headline · memory loop pipeline cards with mono transition rates · grass palette/tooltip fidelity · panels separated (serve_panels: donut-center count · pending row list) · tabs five-state alignment (scoped CSS) · tablet two-column + approval wide list · mobile accordion · alert tones (`.is-alert`) · topbar multi-DB popover · i18n 216 keys · watcher gate · [full changelog](docs/HISTORY.md)
 > v1.44.0 · dashboard-redesign — web dashboard full redesign: main page rebuilt (hero with `[flint]` headline · memory loop band with transition rates · 53-week activity heatmap · three-column panels · five tabs) · responsive tablet/mobile frames · alert tone states · new /graph knowledge graph page (server-side static layout, SVG client render) · settings overlay (localStorage only · server-side `?days=` parsing) · Basecoat tokens + Chart.js v4 vendored via go:embed · web label i18n (ko/en) · engine DB pages deferred · [full changelog](docs/HISTORY.md)
 > v1.43.0 · hotpath-optimization — read fallback rerank normalization cut to one pass (bench −28.5%, synthetic 500-row) · hot/status meta reads batched (round-trips 2→1·9→2, byte-identical golden output) · hot-path benchmark foundation (rerank·EchoScan) · session-hook update-notice timeout 500ms · local build stripped 25.3→17.7MB · CI staticcheck cache · dev compose engine pin · [full changelog](docs/HISTORY.md)

@@ -5,6 +5,13 @@ cd "$(dirname "$0")/.."
 ver="$(cat VERSION)"
 fail() { echo "release-gate FAIL: $1 (version=${ver})" >&2; exit 1; }
 
+latest_tag="$(git tag --list 'v*' | sort -V | tail -1)"
+if [ -n "$latest_tag" ]; then
+  tag_nu="${latest_tag#v}"
+  top="$(printf '%s\n%s\n' "$tag_nu" "$ver" | sort -V | tail -1)"
+  [ "$top" = "$ver" ] || fail "VERSION(${ver}) 최신 태그(${tag_nu}) 뒤처짐 — 버전 동기 누락"
+fi
+
 fmt_out="$(gofmt -l lib internal tests cmd)"
 [ -z "$fmt_out" ] || { echo "release-gate FAIL: gofmt 미적용 파일 (version=${ver})" >&2; echo "$fmt_out"; exit 1; }
 echo "release-gate: gofmt 스윕 OK (lib internal tests cmd)"
