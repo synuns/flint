@@ -62,3 +62,12 @@ FROM knowledge k
 WHERE k.invalid_at IS NULL
   AND k.ingested_at >= now() - interval '7 days'
   AND k.tags LIKE '%:adr:%';
+
+CREATE OR REPLACE VIEW recall_knowledge AS
+ SELECT id, topic, summary, tags, entity, domain, claim, confidence, conditions, status
+ FROM knowledge
+ WHERE invalid_at IS NULL AND claim <> 'event';
+
+CREATE OR REPLACE VIEW open_work_state AS
+ SELECT id, project_id, task, detail, next_action, updated_at
+ FROM work_state WHERE status = 'open';
