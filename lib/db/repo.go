@@ -130,13 +130,28 @@ func (r *Repo) viewsSig(ctx context.Context, viewsSQL string) (string, error) {
 	}
 	var b strings.Builder
 	for _, name := range names {
-		rows, err := r.pool.Query(ctx, "SELECT * FROM "+name+" LIMIT 0")
+		rows, err := r.pool.Query(ctx, `
+			SELECT a.attname FROM pg_attribute a
+			JOIN pg_class c ON a.attrelid = c.oid
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = 'public' AND c.relname = $1
+			  AND a.attnum > 0 AND NOT a.attisdropped
+			ORDER BY a.attnum`, name)
 		if err != nil {
 			return "", fmt.Errorf("views: query %s: %w", name, err)
 		}
 		var cols []string
-		for _, fd := range rows.FieldDescriptions() {
-			cols = append(cols, string(fd.Name))
+		for rows.Next() {
+			var c string
+			if err := rows.Scan(&c); err != nil {
+				rows.Close()
+				return "", fmt.Errorf("views: scan %s: %w", name, err)
+			}
+			cols = append(cols, c)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return "", fmt.Errorf("views: iter %s: %w", name, err)
 		}
 		rows.Close()
 		fmt.Fprintf(&b, "%s:%s\n", name, strings.Join(cols, ","))
@@ -170,8 +185,13 @@ func (r *Repo) reapplyViews(ctx context.Context) error {
 		return fmt.Errorf("views: simple connect: %w", err)
 	}
 	defer conn.Close(ctx)
+	for _, stmt := range schemaV20TableStmts {
+		if _, err := conn.Exec(ctx, stmt); err != nil {
+			return fmt.Errorf("views: prereq: %w", err)
+		}
+	}
 	if _, err := conn.Exec(ctx,
-		`DROP VIEW IF EXISTS active_knowledge, hot_view, supersede_chains`); err != nil {
+		`DROP VIEW IF EXISTS active_knowledge, hot_view, supersede_chains, recall_knowledge, open_work_state`); err != nil {
 		return fmt.Errorf("views: drop: %w", err)
 	}
 	for _, stmt := range splitStatements(viewsSQLFn()) {
