@@ -54,6 +54,8 @@ flowchart LR
   T8[T8 회상 완화]
   T9[T9 롤업 확장]
   T10[T10 잔재 DROP]
+  T11[T11 등록 계약 반영]
+  T12[T12 하류 테스트 정합]
   %% taskgraph
   T3
   T4
@@ -177,10 +179,19 @@ e.g. 토큰 ["a","b"] where a만 있는 행도 반환, a+b 행이 a행보다 상
 **Owns:** lib/db/rollup.go, lib/db/rollup_test.go
 **Components:** 1 **LOC owned:** 80 **Tests:** fast **Model:** sonnet **Est. time:** 3.5 min
 **Produces:** weekly_rollups 신규 metric 4종 산식
-지표: pending_in(주간 pending 유입), approved(주간 승격), coverage_pct(창 내 회상된 active/active), used_pct(사용 마킹 대비 hot 회상), hot_fresh_days(주입 id 평균 나이). metric명은 이 표기 그대로 weekly_rollups에 적재, num/den 구조는 기존 호환. 산출은 기존 롤업 주기에 편입.
+지표: pending_in(주간 pending 유입), approved(주간 승격), coverage_pct(창 내 회상된 active/active), used_pct(회상 중 사용 마킹 비율 — num=used·den=hot, coverage_pct와 동일 부분/전체 문형), hot_fresh_days(주입 id 평균 나이, 일수 저장 — SQL 내 단일 변환). metric명은 이 표기 그대로 weekly_rollups에 적재, num/den 구조는 기존 호환. 산출은 기존 롤업 주기에 편입.
 e.g. coverage_pct: num=회상된 active 수, den=active 수
 **Review Focus:** `test_coverage_pct`, `test_used_pct_zero_divide_safe`, `test_pending_flow_counters`, `test_metric_names_match_contract`
 **Notes:** den 0이면 행 생략(기존 관례 따름).
+
+### T11 등록 계약 반영 · Complexity 1 (state) · Est. context 12k
+**Owns:** lib/db/schema_gates.go, lib/i18n/i18n.go, lib/ops/maintain_modes_test.go
+**Components:** 1 **LOC owned:** 6 **Tests:** fast **Kind:** mechanical **Model:** haiku **Est. time:** 1.5 min
+**Produces:** T7·T10의 등록 산출물 확정 커밋(스키마 게이트 v22 항목·maintain 모드 목록 카운트·usage 문구)
+작업: t7·t10이 작성한 3파일의 현행 내용이 등록 계약(schema_gates gates 항목·maintain_modes 카운트·i18n 문구)과 일치하는지 대조하고 계약 테스트를 실행해 보고한다. 신규 코드 작성 없음(검증·커밋만).
+e.g. TestSchemaGatesCoverAdmin -> pass · TestMaintainModeRegistryContract -> pass
+**Review Focus:** `test_registration_contract_files_consistent`
+**Notes:** t7·t10 완료 보고 후에만 파견(동시 편집 충돌 방지).
 
 ### T10 잔재 DROP · Complexity 3 (state) · Est. context 22k
 **Owns:** lib/db/admin.go, lib/db/admin_test.go
@@ -191,12 +202,39 @@ e.g. v21 DB 마이그레이션 후 -> 열 부재·meta schema_version=22
 **Review Focus:** `test_v22_drops_legacy_columns`, `test_v22_idempotent`, `test_fresh_schema_untouched`
 **Notes:** 실DB 슬로우 테스트는 격리 커밋 후 파견(기존 관례).
 
+### T12 하류 테스트 정합 · Complexity 3 (state) · Est. context 26k
+**Owns:** lib/knowledge/brief_test.go, lib/knowledge/read_test.go, lib/knowledge/read_versions_test.go, lib/cli/read_versions_test.go
+**Components:** 1 **LOC owned:** 40 **Tests:** fast **Model:** sonnet **Est. time:** 3 min
+**Produces:** T8 1차 OR 매칭 파급 11테스트 녹색화(가짜 폴백 판별식 교체·인자 수 단정 갱신)
+작업: (1) fake whyQueryFn·cli fake의 1차/폴백 분기를 " OR " 유무에서 폴백 판별식(tags 접합면 포함 여부 또는 폴백 전용 SQL 마커)으로 교체 (2) TestBriefRankedSQLShape 인자 수 단정 4→5(matchsum). 대상: lib/knowledge 6건(BriefRankedSQLShape·RRFKInjection·WhyTokenEvidence·WhyDefaultSeal·WhyFallbackRRF·RecallSignalWiring) + lib/cli 5건(ReadDashDashTreatsRestAsQuery·ReadEventRecordsFallback·ReadAsOfAddsField·ReadFallbackOnZeroPhrase·ReadPhraseHitUnchanged). 통과 중인 동일 패턴(lib/knowledge/read_test.go:871)은 미수정, lib/knowledge/read_versions_test.go:534(recallWiringQueryFn)는 파급 6건 중 1건의 원인으로 수리 포함(분류 정정).
+e.g. go test ./lib/knowledge ./lib/cli → 파급 11종 전부 PASS
+**Review Focus:** `test_fake_fallback_discriminator_updated`, `test_brief_arg_count_matchsum`
+**Notes:** T8 파급 직계 — t8-read에게 배정.
+
+### T13 Repo 경유 수리 반영 · Complexity 1 (state) · Est. context 10k
+**Owns:** lib/db/reads.go
+**Components:** 1 **LOC owned:** 6 **Tests:** fast **Kind:** mechanical **Model:** haiku **Est. time:** 1 min
+**Produces:** RecordKnowledgeReads의 kind 'used' 허용(리뷰 수리분 확정 커밋)
+작업: rev-knowledge가 수리한 내용(used kind 허용 — T9 used_pct·T2 recordUsedKnowledge와 정합)이 현행 트리에 존재하는지 대조하고 go test ./lib/db -run 'TestRecordKnowledgeReads|Rollup' -count=1 실행해 보고. 신규 코드 없음.
+e.g. kind='used' INSERT 경로 -> 계약 테스트 PASS
+**Review Focus:** `test_used_kind_allowed_in_recorder`
+**Notes:** 검증·커밋만(리뷰 수리 직계).
+
+### T14 임계치 동결 목록 반영 · Complexity 1 (state) · Est. context 10k
+**Owns:** lib/wire/threshold_meta_test.go
+**Components:** 1 **LOC owned:** 2 **Tests:** fast **Kind:** mechanical **Model:** haiku **Est. time:** 1 min
+**Produces:** frozenThresholdKeys에 starved_days 항목 반영(리뷰 수리분 확정 커밋)
+작업: rev-ops가 수리한 동결 목록 1항목 삽입이 현행 트리에 존재하는지 대조하고 go test ./lib/wire -run TestThresholdRegistrySingleSource -count=1 녹색을 보고. 신규 코드 없음.
+e.g. TestThresholdRegistrySingleSource -> pass
+**Review Focus:** `test_frozen_keys_includes_starved_days`
+**Notes:** 검증·커밋만(리뷰 수리 직계).
+
 ## Review Focus
 
 - lib/store·lib/knowledge·lib/query: library — deep, encoding, state. 위험: 태그 경계 오판·한글 키워드 정규화·claim 오판.
 - approve·pending·maintain 표면: CLI — protocol, state. 위험: 플래그 조합·부분 실패 보고.
 - rollup·admin: data pipeline — numeric, state. 위험: 0 나눗기·마이그레이션 재진입.
-**Probe entry:** call=store.SanitizeText · call=knowledge.SuggestClaim · run=make build
+**Probe entry:** run=make build
 
 ## Self-review
 
