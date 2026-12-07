@@ -78,6 +78,7 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		Origin       string `json:"origin"`
 		Topic        string `json:"topic"`
 		Why          string `json:"why,omitempty"`
+		Next         string `json:"next,omitempty"`
 	}
 	jsonItems := make([]jsonItem, 0)
 	for _, r := range rows {
@@ -106,11 +107,15 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 			age = ageDays(now, it.ValidAt)
 		}
 		if jsonMode {
-			jsonItems = append(jsonItems, jsonItem{
+			item := jsonItem{
 				ID: it.ID, Verdict: v.Kind, AgeDays: age,
 				SummaryRunes: summaryLen(it.Summary), Origin: originLabel(it.Origin),
 				Topic: OneLine(it.Topic, 80), Why: OneLine(v.Why, 120),
-			})
+			}
+			if v.Kind == "promote" {
+				item.Next = OneLine(suggestCommand(it), 120)
+			}
+			jsonItems = append(jsonItems, item)
 		} else {
 			fmt.Fprintf(stdout, "%d|%s|%dd|%dr|%s|%s\n",
 				it.ID, verdictLabel(v.Kind), age, summaryLen(it.Summary), originLabel(it.Origin), OneLine(it.Topic, 48))
@@ -127,7 +132,7 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 				"pending": len(jsonItems), "promote": counts["promote"],
 				"merge": counts["merge"], "expire": counts["expire"], "hold": counts["hold"],
 			},
-			"next": "approve --id N [--supersede OLD] · maintain --invalidate --id N --reason ...",
+			"next": "approve --id N --claim decision|procedure|lesson [--supersede OLD] · maintain --invalidate --id N --reason ...",
 		})
 		if err != nil {
 			fmt.Fprintln(stdout, wire.ErrLine(err))
@@ -158,9 +163,19 @@ func verdictFor(it pendingItem, th store.Thresholds, now time.Time, idx topicPre
 			len(sims), joinInts(sims), it.ID)}
 	}
 	if age <= db.DaysSpan(th.PendingPromoteDays, now) && len([]rune(it.Summary)) >= th.PendingPromoteMinRunes {
-		return pendingVerdict{"promote", "recent write with sufficient body — approve --id " + fmt.Sprint(it.ID)}
+		return pendingVerdict{"promote", "recent write with sufficient body — " + suggestCommand(it)}
 	}
 	return pendingVerdict{"hold", "short body or under observation — hold until next review"}
+}
+
+var suggestClaim = SuggestClaim
+
+func suggestCommand(it pendingItem) string {
+	claim := suggestClaim(it.Topic, it.Summary)
+	if claim == "" {
+		claim = "decision|procedure|lesson"
+	}
+	return "approve --id " + fmt.Sprint(it.ID) + " --claim " + claim
 }
 
 func fetchActiveTopicRows(ctx context.Context, st wire.Store) [][]any {

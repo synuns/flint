@@ -183,14 +183,17 @@ func TestWeeklyRollupAggregation(t *testing.T) {
 	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM weekly_rollups`).Scan(&rows); err != nil {
 		t.Fatalf("행 수 조회: %v", err)
 	}
-	if rows != 3 {
-		t.Fatalf("재집계 후 %d행, want 3(UPSERT 멱등)", rows)
+	if rows != 4 {
+		t.Fatalf("재집계 후 %d행, want 4(UPSERT 멱등 — 픽스처 active 2행의 coverage_pct 포함)", rows)
 	}
 	for _, metric := range []string{"zero_pct", "fallback_pct", "pair_pct"} {
 		num, den := rollupRow(t, r, ws, metric)
 		if num != 1 || den != 3 {
 			t.Fatalf("재집계 %s = (%d,%d), want (1,3)", metric, num, den)
 		}
+	}
+	if num, den := rollupRow(t, r, ws, "coverage_pct"); num != 0 || den != 2 {
+		t.Fatalf("재집계 coverage_pct = (%d,%d), want (0,2)(회상 없는 active 픽스처 2행)", num, den)
 	}
 
 	if _, err := r.pool.Exec(ctx,
@@ -267,6 +270,205 @@ func TestWeeklyRollupRetention(t *testing.T) {
 	}
 	if fresh != 1 {
 		t.Fatalf("최근 주 행 = %d건, want 1(retention은 만료 행만 삭제 — 최근 보존)", fresh)
+	}
+}
+
+func insertRollupKnowledge(t *testing.T, r *Repo, hash, status string, ingested time.Time, invalidAt *time.Time) int {
+	t.Helper()
+	var id int
+	err := r.pool.QueryRow(context.Background(),
+		`INSERT INTO knowledge (topic, summary, tags, confidence, content_hash, status, ingested_at, invalid_at)
+		 VALUES ($1, '합성 데모', ':a:', 0.9, $2, $3, $4, $5) RETURNING id`,
+		"토픽-"+hash, hash, status, ingested, invalidAt).Scan(&id)
+	if err != nil {
+		t.Fatalf("합성 지식 적립(%s): %v", hash, err)
+	}
+	return id
+}
+
+func insertRollupRead(t *testing.T, r *Repo, id int, kind string, at time.Time) {
+	t.Helper()
+	if _, err := r.pool.Exec(context.Background(),
+		`INSERT INTO knowledge_reads (knowledge_id, session, kind, ts)
+		 VALUES ($1, 'rollup-test', $2, $3)`, id, kind, at); err != nil {
+		t.Fatalf("합성 읽기 적립(%s): %v", kind, err)
+	}
+}
+
+func rollupMetricNames(t *testing.T, r *Repo, ws time.Time) []string {
+	t.Helper()
+	rows, err := r.pool.Query(context.Background(),
+		`SELECT metric FROM weekly_rollups WHERE week_start = $1 ORDER BY metric`, ws)
+	if err != nil {
+		t.Fatalf("metric 목록 조회: %v", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var m string
+		if err := rows.Scan(&m); err != nil {
+			t.Fatalf("metric scan: %v", err)
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("metric 목록 순회: %v", err)
+	}
+	return out
+}
+
+func TestCoveragePct(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+
+	k1 := insertRollupKnowledge(t, r, "cov-active-1", "active", ws.Add(-10*24*time.Hour), nil)
+	k2 := insertRollupKnowledge(t, r, "cov-active-2", "active", ws.Add(-10*24*time.Hour), nil)
+	k3 := insertRollupKnowledge(t, r, "cov-active-3", "active", ws.Add(-10*24*time.Hour), nil)
+	kp := insertRollupKnowledge(t, r, "cov-pending", "pending", ws.Add(2*time.Hour), nil)
+
+	for _, rc := range []struct {
+		id int
+		at time.Time
+	}{
+		{k1, ws.Add(1 * time.Hour)},
+		{k2, ws.Add(2 * time.Hour)},
+		{k3, ws.Add(-30 * time.Hour)},
+		{kp, ws.Add(3 * time.Hour)},
+	} {
+		if _, err := r.pool.Exec(ctx,
+			`INSERT INTO recall_events (knowledge_id, recalled_at) VALUES ($1, $2)`, rc.id, rc.at); err != nil {
+			t.Fatalf("회상 이벤트 적립: %v", err)
+		}
+	}
+
+	r.maybeRollupWeekly(ctx)
+	num, den := rollupRow(t, r, ws, "coverage_pct")
+	if num != 2 || den != 3 {
+		t.Fatalf("coverage_pct = (%d,%d), want (2,3)(num=창 내 회상된 active·den=active 전체 — pending·창 외 회상 제외)", num, den)
+	}
+}
+
+func TestUsedPctZeroDivideSafe(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+	k := insertRollupKnowledge(t, r, "used-hot", "active", ws.Add(-5*24*time.Hour), nil)
+
+	insertRollupRead(t, r, k, "used", ws.Add(1*time.Hour))
+	r.maybeRollupWeekly(ctx)
+	if num, den := rollupRow(t, r, ws, "used_pct"); num != -1 || den != -1 {
+		t.Fatalf("hot 부재 시 used_pct 행 = (%d,%d), want 미생성(den=0 — 0 나누기 회피)", num, den)
+	}
+
+	for i := 0; i < 4; i++ {
+		insertRollupRead(t, r, k, "hot", ws.Add(2*time.Hour))
+	}
+	setRollupGate(t, r, time.Now().UTC().Add(-25*time.Hour))
+	resetRollupGateCache(t)
+	r.maybeRollupWeekly(ctx)
+	num, den := rollupRow(t, r, ws, "used_pct")
+	if num != 1 || den != 4 {
+		t.Fatalf("used_pct = (%d,%d), want (1,4)(num=사용 마킹·den=hot 회상 — 부분/전체)", num, den)
+	}
+}
+
+func TestPendingFlowCounters(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+	we := ws.Add(7 * 24 * time.Hour)
+
+	insertRollupKnowledge(t, r, "pending-in-1", "pending", ws.Add(1*time.Hour), nil)
+	insertRollupKnowledge(t, r, "pending-in-2", "pending", ws.Add(2*time.Hour), nil)
+	insertRollupKnowledge(t, r, "pending-out", "pending", ws.Add(-1*time.Hour), nil)
+	inv := ws.Add(4 * time.Hour)
+	insertRollupKnowledge(t, r, "pending-invalid", "pending", ws.Add(3*time.Hour), &inv)
+
+	weDay := we.Format("2006-01-02")
+	for _, mc := range []struct {
+		day string
+		val string
+	}{
+		{ws.Format("2006-01-02"), "3"},
+		{ws.Add(2 * 24 * time.Hour).Format("2006-01-02"), "2"},
+		{weDay, "7"},
+	} {
+		if _, err := r.pool.Exec(ctx,
+			`INSERT INTO meta (key, value) VALUES ($1, $2)`,
+			"daily:approve_done:"+mc.day, mc.val); err != nil {
+			t.Fatalf("일일 카운터 적립(%s): %v", mc.day, err)
+		}
+	}
+
+	r.maybeRollupWeekly(ctx)
+	if num, den := rollupRow(t, r, ws, "pending_in"); num != 2 || den != 1 {
+		t.Fatalf("pending_in = (%d,%d), want (2,1)(창 내 유효 pending 유입 — 창 외·무효 제외)", num, den)
+	}
+	if num, den := rollupRow(t, r, ws, "approved"); num != 5 || den != 1 {
+		t.Fatalf("approved = (%d,%d), want (5,1)(daily approve_done 창 내 합 — 창 외 일 제외)", num, den)
+	}
+}
+
+func TestHotFreshDays(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+
+	k1 := insertRollupKnowledge(t, r, "fresh-2d", "active", ws.Add(-2*24*time.Hour), nil)
+	k2 := insertRollupKnowledge(t, r, "fresh-5d", "active", ws.Add(-4*24*time.Hour), nil)
+	insertRollupRead(t, r, k1, "hot", ws)
+	insertRollupRead(t, r, k2, "hot", ws.Add(24*time.Hour))
+
+	r.maybeRollupWeekly(ctx)
+	num, den := rollupRow(t, r, ws, "hot_fresh_days")
+	if num != 7 || den != 2 {
+		t.Fatalf("hot_fresh_days = (%d,%d), want (7,2)(num=주입 시점 나이 일수 총합·den=주입 수)", num, den)
+	}
+}
+
+func TestMetricNamesMatchContract(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO read_events (ts, hits, zero, near, fallback) VALUES ($1, 1, false, false, false)`,
+		ws.Add(1*time.Hour)); err != nil {
+		t.Fatalf("합성 이벤트 적립: %v", err)
+	}
+	insertRollupKnowledge(t, r, "names-pending", "pending", ws.Add(1*time.Hour), nil)
+	ka := insertRollupKnowledge(t, r, "names-active", "active", ws.Add(-3*24*time.Hour), nil)
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO meta (key, value) VALUES ($1, '1')`,
+		"daily:approve_done:"+ws.Format("2006-01-02")); err != nil {
+		t.Fatalf("일일 카운터 적립: %v", err)
+	}
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO recall_events (knowledge_id, recalled_at) VALUES ($1, $2)`, ka, ws.Add(2*time.Hour)); err != nil {
+		t.Fatalf("회상 이벤트 적립: %v", err)
+	}
+	insertRollupRead(t, r, ka, "hot", ws.Add(3*time.Hour))
+	insertRollupRead(t, r, ka, "used", ws.Add(4*time.Hour))
+
+	r.maybeRollupWeekly(ctx)
+	got := rollupMetricNames(t, r, ws)
+	want := []string{
+		"approved", "coverage_pct", "fallback_pct", "hot_fresh_days",
+		"pair_pct", "pending_in", "used_pct", "zero_pct",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("metric %d종 %v, want %d종 %v", len(got), got, len(want), want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("metric[%d] = %q, want %q(전체 %v)", i, got[i], want[i], got)
+		}
 	}
 }
 

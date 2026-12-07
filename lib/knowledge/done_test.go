@@ -24,7 +24,16 @@ type doneFake struct {
 
 	gotAgent string
 
-	updatedSessions []int
+	updatedSessions  []int
+	updatedSummaries []string
+
+	usedReads []usedReadCall
+}
+
+type usedReadCall struct {
+	ids     []int
+	session string
+	kind    string
 }
 
 func (d *doneFake) StaleSessionRuns(ctx context.Context, agent string) (int, error) {
@@ -37,7 +46,13 @@ func (d *doneFake) StaleSessionRuns(ctx context.Context, agent string) (int, err
 
 func (d *doneFake) UpdateSessionSummary(ctx context.Context, id int, summary, tasks string) (int64, error) {
 	d.updatedSessions = append(d.updatedSessions, id)
+	d.updatedSummaries = append(d.updatedSummaries, summary)
 	return 1, nil
+}
+
+func (d *doneFake) RecordKnowledgeReads(ctx context.Context, ids []int, session, kind string) error {
+	d.usedReads = append(d.usedReads, usedReadCall{ids: ids, session: session, kind: kind})
+	return nil
 }
 
 func mustDone(t *testing.T, st wire.Store, args []string) (string, int) {
@@ -418,4 +433,96 @@ func TestDoneAutoBackupNoExtraPool(t *testing.T) {
 	if !metaSeen {
 		t.Fatalf("meta 조회가 주입 st를 경유하지 않음(queries=%d) — 자체 풀 경로 잔존 의심", len(f.queries))
 	}
+}
+
+func TestDoneSessionEndSeams(t *testing.T) {
+	t.Run("test_summary_sanitized_on_write", func(t *testing.T) {
+		dirty := "<analysis>h</analysis>ok " + "/Use" + "rs/demo/a.yml a@example.com"
+
+		f := &fakeStore{}
+		writeSessionRecord(context.Background(), f, map[string]any{
+			"kind": "session", "agent": "claude", "summary": dirty, "tasks": "[]",
+		})
+		if len(f.inserted) != 1 {
+			t.Fatalf("세션 INSERT %d건, want 1", len(f.inserted))
+		}
+		if got := f.inserted[0]["summary"]; got != "ok [home]/a.yml [email]" {
+			t.Fatalf("INSERT summary=%q, want 정화본", got)
+		}
+
+		fu := &fakeStore{}
+		fu.queryFn = func(sql string, args []any) ([][]any, error) {
+			if strings.Contains(sql, "FROM sessions") && strings.Contains(sql, "LIMIT 1") {
+				return [][]any{{int64(7)}}, nil
+			}
+			return nil, nil
+		}
+		du := &doneFake{fakeStore: fu}
+		writeSessionRecord(context.Background(), du, map[string]any{
+			"kind": "session", "agent": "claude", "summary": dirty, "tasks": "[]",
+		})
+		if len(du.updatedSummaries) != 1 {
+			t.Fatalf("UPDATE 요약 캡처 %d건, want 1", len(du.updatedSummaries))
+		}
+		if got := du.updatedSummaries[0]; got != "ok [home]/a.yml [email]" {
+			t.Fatalf("UPDATE summary=%q, want 정화본", got)
+		}
+	})
+
+	t.Run("test_used_ids_recorded", func(t *testing.T) {
+		if got := parseUsedIDs(map[string]any{"used_knowledge": []any{float64(12), float64(34)}}); len(got) != 2 || got[0] != 12 || got[1] != 34 {
+			t.Fatalf("parseUsedIDs=%v, want [12 34]", got)
+		}
+		if got := parseUsedIDs(map[string]any{"used_knowledge": []any{float64(12), "x", float64(34)}}); len(got) != 2 || got[0] != 12 || got[1] != 34 {
+			t.Fatalf("parseUsedIDs 혼입=%v, want [12 34](문자열 스킵)", got)
+		}
+		if got := parseUsedIDs(map[string]any{"used_knowledge": []any{float64(12), float64(-3), float64(0), float64(2.5), float64(34)}}); len(got) != 2 || got[0] != 12 || got[1] != 34 {
+			t.Fatalf("parseUsedIDs 비정수·비양수=%v, want [12 34]", got)
+		}
+
+		f := &fakeStore{}
+		d := &doneFake{fakeStore: f, stubbed: true}
+		stubAutoBackup(t)
+		var out bytes.Buffer
+		code := RunDone(context.Background(), d, []string{"--session", "claude"},
+			strings.NewReader(`{"compact_summary":"s","used_knowledge":[12,34]}`), &out)
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out.String())
+		}
+		if len(d.usedReads) != 1 {
+			t.Fatalf("knowledge_reads 기록 %d건, want 1", len(d.usedReads))
+		}
+		hit := d.usedReads[0]
+		if len(hit.ids) != 2 || hit.ids[0] != 12 || hit.ids[1] != 34 {
+			t.Fatalf("기록 ids=%v, want [12 34]", hit.ids)
+		}
+		if hit.session != "claude" {
+			t.Fatalf("기록 session=%q, want claude", hit.session)
+		}
+		if hit.kind != "used" {
+			t.Fatalf("기록 kind=%q, want used", hit.kind)
+		}
+	})
+
+	t.Run("test_missing_field_no_rows", func(t *testing.T) {
+		if got := parseUsedIDs(map[string]any{}); len(got) != 0 {
+			t.Fatalf("parseUsedIDs(빈 payload)=%v, want 빈", got)
+		}
+		if got := parseUsedIDs(map[string]any{"used_knowledge": []any{}}); len(got) != 0 {
+			t.Fatalf("parseUsedIDs(빈 배열)=%v, want 빈", got)
+		}
+
+		f := &fakeStore{}
+		d := &doneFake{fakeStore: f, stubbed: true}
+		stubAutoBackup(t)
+		var out bytes.Buffer
+		code := RunDone(context.Background(), d, []string{"--session", "claude"},
+			strings.NewReader(`{"compact_summary":"s"}`), &out)
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out.String())
+		}
+		if len(d.usedReads) != 0 {
+			t.Fatalf("필드 없는데 knowledge_reads 기록 발생: %+v", d.usedReads)
+		}
+	})
 }

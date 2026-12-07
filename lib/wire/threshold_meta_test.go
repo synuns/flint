@@ -12,7 +12,7 @@ import (
 
 var frozenThresholdKeys = []string{
 	"pending_max", "dup_susp_max", "conf_floor", "stale_sessions",
-	"stale_days", "stall_hot_h", "stall_write_h",
+	"stale_days", "starved_days", "stall_hot_h", "stall_write_h",
 	"suggest_min_score", "suggest_scan_cap", "conflict_dup_threshold",
 	"backup_age_warn_h", "zero_near_min_read", "zero_near_warn_pct",
 	"pending_age_days", "pending_promote_days", "pending_promote_min_runes", "invalidated_prune_days", "recall_warn_writes",

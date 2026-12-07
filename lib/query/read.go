@@ -71,10 +71,17 @@ func TokenizeQuery(q string) []string { return tokenizeQuery(q) }
 
 func trimPunct(s string) string {
 	r := []rune(s)
-	for len(r) > 0 && unicode.IsPunct(r[0]) {
+	var first, last rune
+	if len(r) > 0 {
+		first, last = r[0], r[len(r)-1]
+	}
+	keep := func(c, edge rune) bool {
+		return (c == '%' || c == '_' || c == '\\') && c == edge
+	}
+	for len(r) > 0 && unicode.IsPunct(r[0]) && !keep(r[0], first) {
 		r = r[1:]
 	}
-	for len(r) > 0 && unicode.IsPunct(r[len(r)-1]) {
+	for len(r) > 0 && unicode.IsPunct(r[len(r)-1]) && !keep(r[len(r)-1], last) {
 		r = r[:len(r)-1]
 	}
 	return string(r)
@@ -108,14 +115,51 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 func EscapeLike(s string) string { return likeEscaper.Replace(s) }
 
 func RankOrder(placeholder int) string {
-	return fmt.Sprintf("ORDER BY (lower(topic)=lower($%d)) DESC, confidence DESC, ingested_at DESC, last_read_at DESC NULLS LAST, read_count DESC",
+	return "ORDER BY " + rankOrderTerms(placeholder)
+}
+
+func rankOrderTerms(placeholder int) string {
+	return fmt.Sprintf("(lower(topic)=lower($%d)) DESC, confidence DESC, ingested_at DESC, last_read_at DESC NULLS LAST, read_count DESC",
 		placeholder)
+}
+
+const readHaystack = "topic || ' ' || summary"
+const fallbackHaystack = "topic || ' ' || summary || ' ' || tags"
+
+func tokenLikeArg(tok string) string {
+	return "%" + likeEscaper.Replace(tok) + "%"
+}
+
+func tokenOrCond(tokens []string, base int, haystack string) (string, []any) {
+	var conds []string
+	var args []any
+	for _, tok := range tokens {
+		args = append(args, tokenLikeArg(tok))
+		conds = append(conds, fmt.Sprintf("lower(%s) LIKE lower($%d)", haystack, base+len(args)))
+	}
+	return "(" + strings.Join(conds, " OR ") + ")", args
+}
+
+func tokenMatchSumExpr(tokens []string, base int, haystack string) (string, []any) {
+	parts := make([]string, len(tokens))
+	args := make([]any, len(tokens))
+	for i, tok := range tokens {
+		args[i] = tokenLikeArg(tok)
+		parts[i] = fmt.Sprintf("(CASE WHEN lower(%s) LIKE lower($%d) THEN 1 ELSE 0 END)", haystack, base+i+1)
+	}
+	return strings.Join(parts, " + "), args
 }
 
 func appendReadFilters(where []string, args []any, q string, f Filters) ([]string, []any) {
 	if q != "" {
-		args = append(args, "%"+likeEscaper.Replace(q)+"%")
-		where = append(where, fmt.Sprintf("lower(topic || ' ' || summary) LIKE lower($%d)", len(args)))
+		if tokens := tokenizeQuery(q); len(tokens) > 0 {
+			cond, targs := tokenOrCond(tokens, len(args), readHaystack)
+			args = append(args, targs...)
+			where = append(where, cond)
+		} else {
+			args = append(args, "%"+likeEscaper.Replace(q)+"%")
+			where = append(where, fmt.Sprintf("lower(%s) LIKE lower($%d)", readHaystack, len(args)))
+		}
 	}
 	if f.Tag != "" {
 		args = append(args, f.Tag)
@@ -146,15 +190,31 @@ func appendReadFilters(where []string, args []any, q string, f Filters) ([]strin
 }
 
 func RecallRankOrder(placeholder int) string {
-	return fmt.Sprintf("ORDER BY (lower(topic)=lower($%d)) DESC, confidence DESC",
+	return "ORDER BY " + recallRankOrderTerms(placeholder)
+}
+
+func recallRankOrderTerms(placeholder int) string {
+	return fmt.Sprintf("(lower(topic)=lower($%d)) DESC, confidence DESC",
 		placeholder)
 }
 
-func readSource(f Filters) (cols []string, from string, order func(int) string, liveOnly bool) {
+func readSource(f Filters) (cols []string, from string, orderTerms func(int) string, liveOnly bool) {
 	if f.Claim == "" {
-		return recallColumns, "recall_knowledge", RecallRankOrder, false
+		return recallColumns, "recall_knowledge", recallRankOrderTerms, false
 	}
-	return readColumns, "knowledge", RankOrder, true
+	return readColumns, "knowledge", rankOrderTerms, true
+}
+
+func appendTokenRank(sql string, args []any, q string, terms func(int) string) (string, []any) {
+	tokens := tokenizeQuery(q)
+	if len(tokens) == 0 {
+		args = append(args, q)
+		return sql + " ORDER BY " + terms(len(args)), args
+	}
+	expr, targs := tokenMatchSumExpr(tokens, len(args), readHaystack)
+	args = append(args, targs...)
+	args = append(args, q)
+	return sql + " ORDER BY " + expr + " DESC, " + terms(len(args)), args
 }
 
 func BuildRead(q string, f Filters) (string, []any) {
@@ -163,7 +223,7 @@ func BuildRead(q string, f Filters) (string, []any) {
 
 	where, args = appendReadFilters(where, args, q, f)
 
-	cols, from, order, liveOnly := readSource(f)
+	cols, from, terms, liveOnly := readSource(f)
 	if liveOnly {
 		where = append(where, "invalid_at IS NULL")
 	}
@@ -171,8 +231,7 @@ func BuildRead(q string, f Filters) (string, []any) {
 	if len(where) > 0 {
 		sql += " WHERE " + strings.Join(where, " AND ")
 	}
-	args = append(args, q)
-	sql += " " + order(len(args))
+	sql, args = appendTokenRank(sql, args, q, terms)
 	args = append(args, ClampLimit(f.Limit))
 	sql += fmt.Sprintf(" LIMIT $%d", len(args))
 	return sql, args
@@ -189,9 +248,9 @@ func BuildReadStatus(q string, f Filters) (string, []any) {
 	}
 	where, args = appendReadFilters(where, args, q, f)
 
-	args = append(args, q)
 	sql := "SELECT " + strings.Join(readColumns, ", ") + " FROM knowledge WHERE " +
-		strings.Join(where, " AND ") + " " + RankOrder(len(args))
+		strings.Join(where, " AND ")
+	sql, args = appendTokenRank(sql, args, q, rankOrderTerms)
 	args = append(args, ClampLimit(f.Limit))
 	sql += fmt.Sprintf(" LIMIT $%d", len(args))
 	return sql, args
@@ -202,14 +261,10 @@ func BuildReadFallback(q string, f Filters) (string, []any, bool) {
 	if len(tokens) < 2 {
 		return "", nil, false
 	}
-	var conds []string
+	cond, targs := tokenOrCond(tokens, 0, fallbackHaystack)
 	var args []any
-	for _, tok := range tokens {
-		args = append(args, "%"+likeEscaper.Replace(tok)+"%")
-
-		conds = append(conds, fmt.Sprintf("lower(topic || ' ' || summary || ' ' || tags) LIKE lower($%d)", len(args)))
-	}
-	where := []string{"(" + strings.Join(conds, " OR ") + ")"}
+	args = append(args, targs...)
+	where := []string{cond}
 	if f.Tag != "" {
 		args = append(args, f.Tag)
 		where = append(where, fmt.Sprintf("strpos(tags, ':' || $%d || ':') > 0", len(args)))
@@ -232,12 +287,12 @@ func BuildReadFallback(q string, f Filters) (string, []any, bool) {
 		where = append(where, fmt.Sprintf("origin = $%d", len(args)))
 	}
 	args = append(args, q)
-	cols, from, order, liveOnly := readSource(f)
+	cols, from, terms, liveOnly := readSource(f)
 	if liveOnly {
 		where = append(where, "invalid_at IS NULL")
 	}
 	sql := "SELECT " + strings.Join(cols, ", ") + " FROM " + from + " WHERE " +
-		strings.Join(where, " AND ") + " " + order(len(args))
+		strings.Join(where, " AND ") + " ORDER BY " + terms(len(args))
 	args = append(args, ClampLimit(f.Limit))
 	sql += fmt.Sprintf(" LIMIT $%d", len(args))
 	return sql, args, true

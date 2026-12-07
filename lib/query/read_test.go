@@ -3,6 +3,7 @@ package query
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -45,19 +46,24 @@ func TestBuildReadEscapesLike(t *testing.T) {
 	if !strings.Contains(sql, "LIKE lower($1)") {
 		t.Errorf("LIKE lower($1) 패턴 누락: %s", sql)
 	}
-	if !strings.Contains(sql, "ORDER BY (lower(topic)=lower($2)) DESC") {
+	if !strings.Contains(sql, "ORDER BY (CASE WHEN lower(topic || ' ' || summary) LIKE lower($2) THEN 1 ELSE 0 END) DESC") {
+		t.Errorf("토큰 일치수 정렬 절 누락: %s", sql)
+	}
+	if !strings.Contains(sql, "(lower(topic)=lower($3)) DESC") {
 		t.Errorf("랭킹 절 파라미터 누락: %s", sql)
 	}
-	if len(args) < 2 || args[1] != "100%_drop'" {
+	if len(args) < 4 || args[2] != "100%_drop'" {
 		t.Fatalf("랭킹 파라미터 미전달: %v", args)
 	}
-	pat, ok := args[0].(string)
-	if !ok {
-		t.Fatalf("args[0]가 문자열이 아님: %T", args[0])
-	}
-	want := `%100\%\_drop'%`
-	if pat != want {
-		t.Errorf("이스케이프 패턴 = %q, want %q", pat, want)
+	want := `%100\%\_drop%`
+	for i := 0; i < 2; i++ {
+		pat, ok := args[i].(string)
+		if !ok {
+			t.Fatalf("args[%d]가 문자열이 아님: %T", i, args[i])
+		}
+		if pat != want {
+			t.Errorf("이스케이프 패턴 args[%d] = %q, want %q", i, pat, want)
+		}
 	}
 }
 
@@ -202,11 +208,11 @@ func TestRankOrderPlain(t *testing.T) {
 func TestBuildReadUsesRankOrder(t *testing.T) {
 	sql, args := BuildRead("Flint", Filters{})
 
-	if !strings.Contains(sql, RecallRankOrder(len(args)-1)) {
+	if !strings.Contains(sql, strings.TrimPrefix(RecallRankOrder(len(args)-1), "ORDER BY ")) {
 		t.Errorf("RecallRankOrder 절 미삽입: %s", sql)
 	}
 	sqlClaim, argsClaim := BuildRead("Flint", Filters{Claim: "event"})
-	if !strings.Contains(sqlClaim, RankOrder(len(argsClaim)-1)) {
+	if !strings.Contains(sqlClaim, strings.TrimPrefix(RankOrder(len(argsClaim)-1), "ORDER BY ")) {
 		t.Errorf("claim 경로 RankOrder 절 미삽입: %s", sqlClaim)
 	}
 }
@@ -722,5 +728,94 @@ func TestFormatWhyZeroLine(t *testing.T) {
 	want := `{"why":{"zero_reason":"unowned","near_score":0}}` + "\n"
 	if got := FormatWhyZero("unowned", 0, true); got != want {
 		t.Errorf("zero json 인코딩 = %q, want %q", got, want)
+	}
+}
+
+func orderClauseOf(sql string) string {
+	i := strings.Index(sql, " ORDER BY ")
+	if i < 0 {
+		return ""
+	}
+	return sql[i+len(" ORDER BY "):]
+}
+
+func TestPartialTokenMatchReturned(t *testing.T) {
+	sql, args := BuildRead("alpha beta", Filters{})
+	where := fixWhereClause(sql)
+	want := "(lower(topic || ' ' || summary) LIKE lower($1) OR lower(topic || ' ' || summary) LIKE lower($2))"
+	if !strings.Contains(where, want) {
+		t.Fatalf("토큰별 OR 조건 누락: where=%s", where)
+	}
+	if strings.Contains(where, " AND ") {
+		t.Fatalf("토큰 조건이 AND로 결합됨: where=%s", where)
+	}
+	if pat, ok := args[0].(string); !ok || pat != "%alpha%" {
+		t.Errorf("첫 토큰 패턴 = %v, want %%alpha%%", args[0])
+	}
+	if pat, ok := args[1].(string); !ok || pat != "%beta%" {
+		t.Errorf("둘째 토큰 패턴 = %v, want %%beta%%", args[1])
+	}
+}
+
+func TestMoreMatchesRanksHigher(t *testing.T) {
+	sql, args := BuildRead("alpha beta", Filters{})
+	order := orderClauseOf(sql)
+	prefix := "(CASE WHEN lower(topic || ' ' || summary) LIKE lower($3) THEN 1 ELSE 0 END)" +
+		" + (CASE WHEN lower(topic || ' ' || summary) LIKE lower($4) THEN 1 ELSE 0 END) DESC"
+	if !strings.HasPrefix(order, prefix) {
+		t.Fatalf("일치 토큰수 내림 정렬이 선행하지 않음: %s", order)
+	}
+	if !strings.Contains(order, "(lower(topic)=lower($5)) DESC") {
+		t.Errorf("회상 점수 절 파라미터 밀림: %s", order)
+	}
+	if args[4] != "alpha beta" {
+		t.Errorf("회상 점수 파라미터 = %v, want 원문 질의", args[4])
+	}
+}
+
+func TestZeroHitStillFallsBack(t *testing.T) {
+	sql, args, ok := BuildReadFallback("alpha beta", Filters{})
+	if !ok {
+		t.Fatal("0힡 폴백 조립 실패(ok=false)")
+	}
+	if !strings.Contains(sql, "topic || ' ' || summary || ' ' || tags") {
+		t.Fatalf("폴백 tags 접합면 유지 안 됨: %s", sql)
+	}
+	if !strings.Contains(sql, " OR ") || !strings.Contains(sql, "FROM recall_knowledge") {
+		t.Fatalf("폴백 OR/recall_knowledge 형태 오류: %s", sql)
+	}
+	if lim, ok := args[len(args)-1].(int); !ok || lim != 10 {
+		t.Errorf("폴백 limit = %v, want 10", args[len(args)-1])
+	}
+}
+
+func TestRankRespectsRecallScore(t *testing.T) {
+	sql, _ := BuildRead("alpha", Filters{})
+	order := orderClauseOf(sql)
+	iCount := strings.Index(order, "THEN 1 ELSE 0 END")
+	iTopic := strings.Index(order, "(lower(topic)=lower($")
+	iConf := strings.Index(order, "confidence DESC")
+	if iCount < 0 || iTopic < 0 || iConf < 0 || !(iCount < iTopic && iTopic < iConf) {
+		t.Fatalf("정렬 우선순위(일치수 > topic 일치 > confidence) 위반: %s", order)
+	}
+}
+
+func TestTokenizeKeepsTrailingPercent(t *testing.T) {
+	if got := tokenizeQuery("100%"); !reflect.DeepEqual(got, []string{"100%"}) {
+		t.Fatalf("후행 %% 절삭됨: %v", got)
+	}
+	_, args := BuildRead("100%", Filters{})
+	if pat, ok := args[0].(string); !ok || pat != `%100\%%` {
+		t.Fatalf("후행 %% 이스케이프 패턴 = %v, want %%100\\%%", args[0])
+	}
+}
+
+func TestTokenizeKeepsLeadingUnderscore(t *testing.T) {
+	if got := tokenizeQuery("_demo"); !reflect.DeepEqual(got, []string{"_demo"}) {
+		t.Fatalf("선행 _ 절삭됨: %v", got)
+	}
+	_, args := BuildRead("_demo", Filters{})
+	if pat, ok := args[0].(string); !ok || pat != `%\_demo%` {
+		t.Fatalf("선행 _ 이스케이프 패턴 = %v, want %%\\_demo%%", args[0])
 	}
 }

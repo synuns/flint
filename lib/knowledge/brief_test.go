@@ -113,8 +113,8 @@ func TestBriefRankedSQLShape(t *testing.T) {
 	if strings.Count(got, "$") != strings.Count(base, "$") {
 		t.Errorf("placeholder 수 변화 = %q (원본 %q)", got, base)
 	}
-	if len(args) != 4 {
-		t.Errorf("args = %v, want 4개(치환은 인자 불변)", args)
+	if len(args) != 5 {
+		t.Errorf("args = %v, want 5개(치환은 인자 불변)", args)
 	}
 	if got := briefRankedSQL("SELECT x FROM other"); got != "SELECT x FROM other" {
 		t.Errorf("치환점 미발견 시 원본 반환 위반: %s", got)

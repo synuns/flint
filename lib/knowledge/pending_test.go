@@ -1,7 +1,9 @@
 package knowledge
 
 import (
+	"context"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +11,82 @@ import (
 	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/store"
 )
+
+var fakeClaimRules = []struct {
+	claim string
+	kws   []string
+}{
+	{"decision", []string{"결정", "계약", "채택", "도입", "확정", "contract", "decide"}},
+	{"procedure", []string{"절차", "단계", "방법", "회로", "runbook", "procedure"}},
+	{"lesson", []string{"교훈", "사고", "실패", "재발", "주의", "깨진", "깨짐", "플레이크", "lesson", "incident", "flake"}},
+}
+
+func fakeSuggestClaim(topic string, summary string) string {
+	s := strings.ToLower(topic + " " + summary)
+	for _, r := range fakeClaimRules {
+		for _, kw := range r.kws {
+			if strings.Contains(s, kw) {
+				return r.claim
+			}
+		}
+	}
+	return ""
+}
+
+func init() {
+	if os.Getenv("SUPERLITE_REAL") != "1" {
+		suggestClaim = fakeSuggestClaim
+	}
+}
+
+func TestPendingSuggestClaim(t *testing.T) {
+	t.Run("suggest_command_includes_claim", test_suggest_command_includes_claim)
+	t.Run("json_next_includes_claim", test_json_next_includes_claim)
+}
+
+func test_suggest_command_includes_claim(t *testing.T) {
+	th := store.Thresholds{PendingAgeDays: 7, PendingPromoteDays: 3, PendingPromoteMinRunes: 40}
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	recent := now.Add(-24 * time.Hour)
+	lesson := pendingItem{ID: 911, Topic: "훅 깨짐(합성 데모)",
+		Summary: "훅이 특정 셸 버전에서 실패로 깨져 재발 방지 교훈을 남기는 충분히 늘린 합성 요약 문장입니다", ValidAt: recent}
+	v := verdictFor(lesson, th, now, nil)
+	if v.Kind != "promote" {
+		t.Fatalf("판정=%s want promote: %+v", v.Kind, v)
+	}
+	if !strings.Contains(v.Why, "approve --id 911 --claim lesson") {
+		t.Errorf("안내 문구에 --claim 부재: %q", v.Why)
+	}
+	blank := pendingItem{ID: 912, Topic: "일지(합성 데모)",
+		Summary: "어떤 유형 신호도 없는 일지성 합성 요약 문장으로 본문 길이 기준을 넘기도록 늘린 문장입니다", ValidAt: recent}
+	v2 := verdictFor(blank, th, now, nil)
+	if !strings.Contains(v2.Why, "--claim decision|procedure|lesson") {
+		t.Errorf("빈 추천 안내 문구 이상: %q", v2.Why)
+	}
+}
+
+func test_json_next_includes_claim(t *testing.T) {
+	t.Setenv("FLINT_CONFIG_DIR", t.TempDir())
+	recent := time.Now().UTC().Add(-24 * time.Hour)
+	st := &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "status = 'pending'") {
+			return [][]any{{int32(911), "훅 깨짐(합성 데모)",
+				"훅이 특정 셸 버전에서 실패로 깨져 재발 방지 교훈을 남기는 충분히 늘린 합성 요약 문장입니다",
+				"agent", recent}}, nil
+		}
+		return nil, nil
+	}}
+	var out strings.Builder
+	if code := RunPending(context.Background(), st, []string{"--json"}, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("exit=%d: %s", code, out.String())
+	}
+	if !strings.Contains(out.String(), `"next":"approve --id 911 --claim lesson"`) {
+		t.Errorf("JSON next에 --claim 부재:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), `"next":"approve --id N --claim decision|procedure|lesson [--supersede OLD]`) {
+		t.Errorf("정적 next에 --claim 안내 부재:\n%s", out.String())
+	}
+}
 
 func naiveMatch(key string, actives [][]any) []int {
 	prefix := render.TruncateRunes(key, 12)
@@ -117,7 +195,11 @@ func naiveVerdictFor(it pendingItem, th store.Thresholds, now time.Time, actives
 			len(sims), joinInts(sims), it.ID)}
 	}
 	if age <= time.Duration(th.PendingPromoteDays)*24*time.Hour && len([]rune(it.Summary)) >= th.PendingPromoteMinRunes {
-		return pendingVerdict{"promote", "recent write with sufficient body — approve --id " + fmt.Sprint(it.ID)}
+		claim := suggestClaim(it.Topic, it.Summary)
+		if claim == "" {
+			claim = "decision|procedure|lesson"
+		}
+		return pendingVerdict{"promote", "recent write with sufficient body — approve --id " + fmt.Sprint(it.ID) + " --claim " + claim}
 	}
 	return pendingVerdict{"hold", "short body or under observation — hold until next review"}
 }

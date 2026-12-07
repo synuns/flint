@@ -80,6 +80,9 @@ func writeSessionRecord(ctx context.Context, st wire.Store, rec map[string]any) 
 	warnSecrets("session agent", agent)
 	agent = store.SanitizeText(agent)
 	rec["agent"] = agent
+	if summary, ok := rec["summary"].(string); ok {
+		rec["summary"] = store.SanitizeText(summary)
+	}
 	rows, err := wire.QueryOnce(ctx, st,
 		`SELECT id FROM sessions WHERE agent = $1
 		 ORDER BY ts DESC, id DESC LIMIT 1`, []any{agent})
@@ -178,7 +181,7 @@ func RunDone(ctx context.Context, st wire.Store, args []string, stdin io.Reader,
 		return 0
 	}
 
-	payload := parseDoneStdin(stdin)
+	payload, usedIDs := parseDonePayload(stdin)
 	res := &DoneResult{Agent: agent, Unrecorded: runs, Summary: payload.CompactSummary, Tasks: payload.Tasks}
 
 	if runs >= th.StaleSessions {
@@ -197,6 +200,7 @@ func RunDone(ctx context.Context, st wire.Store, args []string, stdin io.Reader,
 		fmt.Fprintln(stdout, `{"status":"ok"}`)
 	}
 	writeSessionRecord(ctx, st, res.SessionRecord())
+	recordUsedKnowledge(ctx, st, usedIDs, session)
 	logPlaybookUse(ctx, st, playbook, playbookOK)
 
 	if _, cerr := st.Commit(ctx, fmt.Sprintf(
@@ -507,18 +511,59 @@ type doneStdinPayload struct {
 }
 
 func parseDoneStdin(stdin io.Reader) doneStdinPayload {
+	h, _ := parseDonePayload(stdin)
+	return h
+}
+
+func parseDonePayload(stdin io.Reader) (doneStdinPayload, []int) {
 	if stdin == nil {
-		return doneStdinPayload{}
+		return doneStdinPayload{}, nil
 	}
 	b, err := io.ReadAll(stdin)
 	if err != nil {
-		return doneStdinPayload{}
+		return doneStdinPayload{}, nil
 	}
 	var h doneStdinPayload
-	if json.Unmarshal(b, &h) != nil {
-		return doneStdinPayload{}
-	}
+	_ = json.Unmarshal(b, &h)
 	h.CompactSummary = strings.TrimSpace(h.CompactSummary)
 	h.Tasks = strings.TrimSpace(h.Tasks)
-	return h
+	var m map[string]any
+	if json.Unmarshal(b, &m) != nil {
+		return h, nil
+	}
+	return h, parseUsedIDs(m)
+}
+
+func parseUsedIDs(payload map[string]any) []int {
+	raw, ok := payload["used_knowledge"].([]any)
+	if !ok {
+		return nil
+	}
+	ids := make([]int, 0, len(raw))
+	for _, v := range raw {
+		switch n := v.(type) {
+		case float64:
+			if n >= 1 && n == float64(int(n)) {
+				ids = append(ids, int(n))
+			}
+		case int:
+			if n >= 1 {
+				ids = append(ids, n)
+			}
+		}
+	}
+	return ids
+}
+
+func recordUsedKnowledge(ctx context.Context, st wire.Store, ids []int, session string) {
+	if len(ids) == 0 {
+		return
+	}
+	kr, ok := st.(KnowledgeReadsRecorder)
+	if !ok {
+		return
+	}
+	if err := kr.RecordKnowledgeReads(ctx, ids, session, "used"); err != nil {
+		fmt.Fprintf(os.Stderr, "[flint] used knowledge: %v\n", err)
+	}
 }

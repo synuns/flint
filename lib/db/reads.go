@@ -28,7 +28,7 @@ func (r *Repo) RecordKnowledgeReads(ctx context.Context, ids []int, session, kin
 		return nil
 	}
 	switch kind {
-	case "read", "hot":
+	case "read", "hot", "used":
 	default:
 		return fmt.Errorf("record knowledge reads: invalid kind %q", kind)
 	}

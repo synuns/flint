@@ -31,12 +31,17 @@ func claimString(v any) string {
 	return s
 }
 
+var suggestClaimFn = SuggestClaim
+
 func EnforceClaimPending(rec map[string]any) map[string]any {
 	if kind, _ := rec["kind"].(string); kind != "knowledge" {
 		return rec
 	}
 	if validClaims[normalizeClaim(claimString(rec["claim"]))] {
 		return rec
+	}
+	if c := normalizeClaim(suggestClaimFn(claimString(rec["topic"]), claimString(rec["summary"]))); c != "" {
+		rec["claim"] = c
 	}
 	rec["status"] = store.StatusPending
 	return rec

@@ -32,6 +32,8 @@
 | `2026-12-02-flint-v1470-digest-links.md` | active | v1.47.0 플랜 — 하드코딩 등록표 수리(T1~T9)+기능 A·B(T10~T14) taskgraph | SDD 진행 | 2026-12-02 |
 | `2026-12-03-flint-v1471-view-drift.spec.md` | active | v1.47.1 스펙 — 뷰 자기수리 사각 제거·버전 동기 정체 수리·release 게이트 태그 검사 | SDD 진행 | 2026-12-03 |
 | `2026-12-03-flint-v1471-view-drift.md` | active | v1.47.1 플랜 — 3태스크(T1 뷰 편입·T2 버전 동기·T3 게이트) taskgraph | SDD 진행 | 2026-12-03 |
+| `2026-12-07-flint-memory-quality.review.md` | active | 기억 품질 개선 리뷰 플랜 — 정화·검수 정합·휴면 회로·회상 완화·사용 계측·잔재 정리 | 완료·merge 대기 | 2026-12-07 |
+| `2026-12-07-flint-memory-quality.md` | active | 기억 품질 개선 기계 계획 — T1~T14 taskgraph·리뷰 수리 반영 | 완료·merge 대기 | 2026-12-07 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1410-quality.md` | done | v1.41.0 기획 — 감사 APPROVED | v1.41.x 발행·머지 PR #294(2026-11-27) | 2026-11-27 |

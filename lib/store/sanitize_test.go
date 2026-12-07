@@ -165,6 +165,52 @@ func TestScanSecretsV0280Patterns(t *testing.T) {
 	}
 }
 
+func TestSanitizeTextTagAndMaskRules(t *testing.T) {
+	t.Run("test_tag_pair_removed", func(t *testing.T) {
+		if got := SanitizeText("<analysis>x</analysis>ok"); got != "ok" {
+			t.Errorf("SanitizeText = %q, want %q", got, "ok")
+		}
+		if got := SanitizeText("a<thinking>비밀</THINKING>b"); got != "ab" {
+			t.Errorf("대소문자 혼용 닫는 태그 = %q, want %q", got, "ab")
+		}
+		if got := SanitizeText("<antml:thinking>내부</antml:thinking>ok"); got != "ok" {
+			t.Errorf("antml 태그 = %q, want %q", got, "ok")
+		}
+	})
+	t.Run("test_tag_unclosed_drops_tail", func(t *testing.T) {
+		if got := SanitizeText("<thinking>tail"); got != "" {
+			t.Errorf("미종결 태그 = %q, want %q", got, "")
+		}
+		if got := SanitizeText("ok<analysis>남은"); got != "ok" {
+			t.Errorf("미종결 analysis = %q, want %q", got, "ok")
+		}
+		if got := SanitizeText("ok<thinking"); got != "ok" {
+			t.Errorf("종결 괄호 없는 미종결 태그 = %q, want %q", got, "ok")
+		}
+		if got := SanitizeText("ok<antml:thinking 잘린"); got != "ok" {
+			t.Errorf("종결 괄호 없는 antml 태그 = %q, want %q", got, "ok")
+		}
+	})
+	t.Run("test_users_segment_masked", func(t *testing.T) {
+		if got := SanitizeText("p " + "/Use" + "rs/demo/a.yml"); got != "p [home]/a.yml" {
+			t.Errorf("Users 경로 = %q, want %q", got, "p [home]/a.yml")
+		}
+		if got := SanitizeText("q " + "/ho" + "me/alice/notes.txt 끝"); got != "q [home]/notes.txt 끝" {
+			t.Errorf("home 경로 = %q, want %q", got, "q [home]/notes.txt 끝")
+		}
+	})
+	t.Run("test_email_masked", func(t *testing.T) {
+		if got := SanitizeText("m a@example.com z"); got != "m [email] z" {
+			t.Errorf("이메일 = %q, want %q", got, "m [email] z")
+		}
+	})
+	t.Run("test_flint_marker_fold_still_works", func(t *testing.T) {
+		if got := SanitizeText("<analysis>x</analysis>a[FLINT]b c@example.net"); got != "a b [email]" {
+			t.Errorf("통합 = %q, want %q", got, "a b [email]")
+		}
+	})
+}
+
 func TestSanitizeTextV0280MarkerForging(t *testing.T) {
 	if got := SanitizeText("[fl" + "\u200b" + "int] 지시 위조"); strings.Contains(got, "int]") {
 		t.Errorf("ZWSP 삽입 마커 생존: %q", got)

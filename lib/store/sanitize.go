@@ -11,6 +11,11 @@ import (
 	"unicode"
 )
 
+var (
+	homeSegRe = regexp.MustCompile(`/(?:Users|home)/[^/\s]+`)
+	emailRe   = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+`)
+)
+
 func SanitizeText(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -20,7 +25,67 @@ func SanitizeText(s string) string {
 		}
 		b.WriteRune(r)
 	}
-	return replaceMarkerFold(b.String())
+	s = removeTagBlocks(b.String())
+	s = homeSegRe.ReplaceAllString(s, "[home]")
+	s = emailRe.ReplaceAllString(s, "[email]")
+	return replaceMarkerFold(s)
+}
+
+func removeTagBlocks(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		if s[i] != '<' {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		name, ok := tagBlockName(s[i:])
+		if !ok {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		end := indexCloseTag(s[i+len(name)+2:], name)
+		if end < 0 {
+			break
+		}
+		i += len(name) + 2 + end
+	}
+	return b.String()
+}
+
+func tagBlockName(s string) (string, bool) {
+	end := strings.IndexByte(s, '>')
+	if end < 0 {
+		return "", isBlockNamePrefix(s[1:])
+	}
+	name := s[1:end]
+	if name == "analysis" || name == "thinking" || strings.HasPrefix(name, "antml:") {
+		return name, true
+	}
+	return "", false
+}
+
+func isBlockNamePrefix(s string) bool {
+	return strings.HasPrefix(s, "analysis") || strings.HasPrefix(s, "thinking") || strings.HasPrefix(s, "antml:")
+}
+
+func indexCloseTag(s, name string) int {
+	prefix := "</" + name
+	for i := 0; i+len(prefix) <= len(s); i++ {
+		if !strings.EqualFold(s[i:i+len(prefix)], prefix) {
+			continue
+		}
+		j := i + len(prefix)
+		for j < len(s) && (s[j] == ' ' || s[j] == '\t' || s[j] == '\n' || s[j] == '\r') {
+			j++
+		}
+		if j < len(s) && s[j] == '>' {
+			return j + 1
+		}
+	}
+	return -1
 }
 
 func replaceMarkerFold(s string) string {

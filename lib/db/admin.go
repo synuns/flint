@@ -1000,6 +1000,54 @@ func (r *Repo) ensureSchemaV21(ctx context.Context) error {
 	return nil
 }
 
+func (r *Repo) EnsureSchemaV22(ctx context.Context) error {
+	return Retry(ctx, func() error { return r.ensureSchemaV22(ctx) }, gateRetryBackoff)
+}
+
+func (r *Repo) ensureSchemaV22(ctx context.Context) error {
+	var version string
+	err := r.pool.QueryRow(ctx,
+		`SELECT value FROM meta WHERE key = 'schema_version'`).Scan(&version)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !isPgCode(err, "42P01") {
+		return fmt.Errorf("schema v22: check version: %w", err)
+	}
+	if isPgCode(err, "42P01") {
+		return nil
+	}
+	if n, perr := strconv.Atoi(version); perr == nil && n >= 22 {
+		return nil
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("schema v22: begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	for _, col := range []string{"recall_score", "last_recalled_at"} {
+		var n int
+		if err := tx.QueryRow(ctx,
+			`SELECT count(*) FROM information_schema.columns
+			 WHERE table_name = 'knowledge' AND column_name = $1`, col).Scan(&n); err != nil {
+			return fmt.Errorf("schema v22: check column %s: %w", col, err)
+		}
+		if n == 0 {
+			continue
+		}
+		if _, err := tx.Exec(ctx,
+			`ALTER TABLE knowledge DROP COLUMN `+col); err != nil {
+			return fmt.Errorf("schema v22: drop %s: %w", col, err)
+		}
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO meta (key, value) VALUES ('schema_version', '22')
+		 ON CONFLICT (key) DO UPDATE SET value = excluded.value`); err != nil {
+		return fmt.Errorf("schema v22: meta: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("schema v22: commit: %w", err)
+	}
+	return nil
+}
+
 func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 	ct, err := r.pool.Exec(ctx,
 		`UPDATE knowledge SET status = 'active', invalid_at = NULL,
