@@ -3,6 +3,7 @@ package query
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -796,5 +797,25 @@ func TestRankRespectsRecallScore(t *testing.T) {
 	iConf := strings.Index(order, "confidence DESC")
 	if iCount < 0 || iTopic < 0 || iConf < 0 || !(iCount < iTopic && iTopic < iConf) {
 		t.Fatalf("정렬 우선순위(일치수 > topic 일치 > confidence) 위반: %s", order)
+	}
+}
+
+func TestTokenizeKeepsTrailingPercent(t *testing.T) {
+	if got := tokenizeQuery("100%"); !reflect.DeepEqual(got, []string{"100%"}) {
+		t.Fatalf("후행 %% 절삭됨: %v", got)
+	}
+	_, args := BuildRead("100%", Filters{})
+	if pat, ok := args[0].(string); !ok || pat != `%100\%%` {
+		t.Fatalf("후행 %% 이스케이프 패턴 = %v, want %%100\\%%", args[0])
+	}
+}
+
+func TestTokenizeKeepsLeadingUnderscore(t *testing.T) {
+	if got := tokenizeQuery("_demo"); !reflect.DeepEqual(got, []string{"_demo"}) {
+		t.Fatalf("선행 _ 절삭됨: %v", got)
+	}
+	_, args := BuildRead("_demo", Filters{})
+	if pat, ok := args[0].(string); !ok || pat != `%\_demo%` {
+		t.Fatalf("선행 _ 이스케이프 패턴 = %v, want %%\\_demo%%", args[0])
 	}
 }

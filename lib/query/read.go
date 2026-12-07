@@ -71,10 +71,17 @@ func TokenizeQuery(q string) []string { return tokenizeQuery(q) }
 
 func trimPunct(s string) string {
 	r := []rune(s)
-	for len(r) > 0 && unicode.IsPunct(r[0]) {
+	var first, last rune
+	if len(r) > 0 {
+		first, last = r[0], r[len(r)-1]
+	}
+	keep := func(c, edge rune) bool {
+		return (c == '%' || c == '_' || c == '\\') && c == edge
+	}
+	for len(r) > 0 && unicode.IsPunct(r[0]) && !keep(r[0], first) {
 		r = r[1:]
 	}
-	for len(r) > 0 && unicode.IsPunct(r[len(r)-1]) {
+	for len(r) > 0 && unicode.IsPunct(r[len(r)-1]) && !keep(r[len(r)-1], last) {
 		r = r[:len(r)-1]
 	}
 	return string(r)
