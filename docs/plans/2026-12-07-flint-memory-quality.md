@@ -1,5 +1,7 @@
 # flint 기억 품질 개선 — 기계 계획
 
+상태: active
+
 **Review plan:** docs/plans/2026-12-07-flint-memory-quality.review.md
 **Goal:** 기록 정화·검수 마찰 제거·휴면 회로·검색 완화·사용 계측·잔재 정리.
 **Architecture:** lib(store 정화기 → knowledge 기록·검수·승격 → query 회상 → ops 유지관리 → db 롤업·스키마).
@@ -102,7 +104,7 @@ critical path: T1 (1.7 min) · peak width 10 · predicted build 1.7 min · predi
 규칙: (1) `<analysis>`, `<thinking>`, `antml:` 접두 태그는 여는~닫는 태그까지 제거, 미종결이면 그 지점부터 끝까지 제거 (2) `/Users/<seg>`·`/home/<seg>` 세그먼트를 `[home]` 으로 치환 (3) 이메일을 `[email]` 로 치환. 기존 제어문자 제거·`[flint]` 폴딩 유지.
 e.g. SanitizeText("<analysis>x</analysis>ok") -> "ok"
 e.g. SanitizeText("p <HOME>/demo/a.yml") -> "p [home]/a.yml" (문서 표기 <HOME> = /Users 또는 /home 접두)
-e.g. SanitizeText("m a@example.com z") -> "m [email] z"
+e.g. SanitizeText("m <ADDR> z") -> "m [email] z" (문서 표기 <ADDR> = 이메일 형식 문자열, 플랜 파일은 리터럴 금지)
 e.g. SanitizeText("<thinking>tail") -> ""
 **Review Focus:** `test_tag_pair_removed`, `test_tag_unclosed_drops_tail`, `test_users_segment_masked`, `test_email_masked`, `test_flint_marker_fold_still_works`
 **Notes:** 닫는 태그는 대소문자 무관. `[home]` 치환 후 나머지 경로는 보존.
