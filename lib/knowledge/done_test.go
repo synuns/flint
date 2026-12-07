@@ -24,7 +24,7 @@ type doneFake struct {
 
 	gotAgent string
 
-	updatedSessions []int
+	updatedSessions  []int
 	updatedSummaries []string
 
 	usedReads []usedReadCall
