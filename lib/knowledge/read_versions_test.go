@@ -531,7 +531,7 @@ func recallWiringQueryFn(fallback [][]any, recall [][]any) func(string, []any) (
 		switch {
 		case strings.Contains(sql, " FROM recall_events GROUP BY"):
 			return recall, nil
-		case strings.Contains(sql, " OR "):
+		case strings.Contains(sql, "lower(topic || ' ' || summary || ' ' || tags)"):
 			return fallback, nil
 		case strings.Contains(sql, "count(*) FROM knowledge"):
 			return [][]any{{"0"}}, nil

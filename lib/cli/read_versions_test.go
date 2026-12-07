@@ -64,8 +64,8 @@ func TestReadDashDashTreatsRestAsQuery(t *testing.T) {
 	}
 
 	if len(gotArgs) == 0 || len(gotArgs[0]) < 2 ||
-		!strings.Contains(fmt.Sprint(gotArgs[0][0]), "--json") {
-		t.Fatalf("검색어 인자 = %v, want LIKE 인자에 \"--json\" — 플래그로 파싱됨", gotArgs)
+		!strings.Contains(fmt.Sprint(gotArgs[0][0]), "json") {
+		t.Fatalf("검색어 인자 = %v, want LIKE 인자에 \"json\" — 플래그로 파싱됨", gotArgs)
 	}
 	if strings.HasPrefix(strings.TrimSpace(out.String()), "{") {
 		t.Errorf("출력이 JSON 모드로 바뀜: %q — 모드 불변이어야 한다", out.String())
@@ -493,7 +493,7 @@ func TestReadEventRecordsFallback(t *testing.T) {
 	t.Setenv("FLINT_CONFIG_DIR", t.TempDir())
 	st := &readEventRecorder{fakeStore: &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
 		switch {
-		case strings.Contains(sql, " OR "):
+		case strings.Contains(sql, "lower(topic || ' ' || summary || ' ' || tags)"):
 
 			return [][]any{{"3", "백업 상태", "매일 점검", ":b:", "", "", "0.9", "active", "0"}}, nil
 		case strings.Contains(sql, "SELECT value FROM meta"):
@@ -624,7 +624,7 @@ func TestReadAsOfAddsField(t *testing.T) {
 		t.Errorf("해시 접합 실패(v1.38.0 recall 뷰): %+v", aq)
 	}
 
-	if !strings.Contains(aq.Where, "ORDER BY (lower(topic)=lower($2)) DESC") {
+	if !strings.Contains(aq.Where, "ORDER BY (CASE WHEN") || !strings.Contains(aq.Where, "(lower(topic)=lower($3)) DESC") {
 		t.Errorf("RankOrder 절 변형: %q", aq.Where)
 	}
 	if aq.Limit <= 0 {
@@ -727,7 +727,7 @@ func fallbackQueryFn(metaKeys *[]string) func(string, []any) ([][]any, error) {
 	return func(sql string, args []any) ([][]any, error) {
 		switch {
 		case readQueryMatch(sql):
-			if strings.Contains(sql, " OR ") {
+			if strings.Contains(sql, "lower(topic || ' ' || summary || ' ' || tags)") {
 				return [][]any{
 					fallbackRow(1, "백업 절차", "정기 절차"),
 					fallbackRow(2, "flint 백업", "복구는 저장소 정지 조건"),
@@ -767,7 +767,7 @@ func TestReadFallbackOnZeroPhrase(t *testing.T) {
 
 	var orIssued bool
 	for _, q := range f.queries {
-		if readQueryMatch(q) && strings.Contains(q, " OR ") {
+		if readQueryMatch(q) && strings.Contains(q, "lower(topic || ' ' || summary || ' ' || tags)") {
 			orIssued = true
 		}
 	}
@@ -809,7 +809,7 @@ func TestReadPhraseHitUnchanged(t *testing.T) {
 		t.Errorf("구문 히트 출력 변형: %q", got)
 	}
 	for _, q := range f.queries {
-		if readQueryMatch(q) && strings.Contains(q, " OR ") {
+		if readQueryMatch(q) && strings.Contains(q, "lower(topic || ' ' || summary || ' ' || tags)") {
 			t.Errorf("구문 히트인데 폴백 OR 질의 발행: %q", q)
 		}
 	}
@@ -823,7 +823,7 @@ func TestReadFallbackSkippedOnAsOf(t *testing.T) {
 		t.Fatalf("runRead exit = %d, want 0 (출력 %q)", code, out.String())
 	}
 	for _, q := range f.queries {
-		if readQueryMatch(q) && strings.Contains(q, " OR ") {
+		if readQueryMatch(q) && strings.Contains(q, "lower(topic || ' ' || summary || ' ' || tags)") {
 			t.Errorf("as-of 질의에 폴백 OR 발행: %q", q)
 		}
 	}
@@ -844,7 +844,7 @@ func TestReadFallbackSkippedOnSingleToken(t *testing.T) {
 		t.Errorf("1-토큰 제로히트 출력 있음: %q", got)
 	}
 	for _, q := range f.queries {
-		if readQueryMatch(q) && strings.Contains(q, " OR ") {
+		if readQueryMatch(q) && strings.Contains(q, "lower(topic || ' ' || summary || ' ' || tags)") {
 			t.Errorf("1-토큰 질의에 폴백 OR 발행: %q", q)
 		}
 	}

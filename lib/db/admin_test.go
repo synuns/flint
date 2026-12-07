@@ -1322,3 +1322,91 @@ func TestV16GateUpgradeFromV15(t *testing.T) {
 		t.Fatalf("재호출 후 schema_version = %q, want 16", v)
 	}
 }
+
+func ensureLegacyRecallColumns(t *testing.T, r *Repo, ctx context.Context) {
+	t.Helper()
+	for _, stmt := range []string{
+		`ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS recall_score integer NOT NULL DEFAULT 0`,
+		`ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS last_recalled_at timestamptz`,
+	} {
+		if _, err := r.pool.Exec(ctx, stmt); err != nil {
+			t.Fatalf("잔재 열 재현: %v", err)
+		}
+	}
+}
+
+func assertLegacyColumnsGone(t *testing.T, r *Repo) {
+	t.Helper()
+	for _, col := range []string{"recall_score", "last_recalled_at"} {
+		if columnExists(t, r, "knowledge", col) {
+			t.Fatalf("knowledge.%s 잔존 — v22 DROP 계약 위반", col)
+		}
+	}
+}
+
+func TestV22DropsLegacyColumns(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+
+	ensureLegacyRecallColumns(t, r, ctx)
+	setVersion(t, r, "21")
+
+	if err := r.EnsureSchemaV22(ctx); err != nil {
+		t.Fatalf("first EnsureSchemaV22: %v", err)
+	}
+	if v := readVersion(t, r); v != "22" {
+		t.Fatalf("schema_version = %q, want 22", v)
+	}
+	assertLegacyColumnsGone(t, r)
+}
+
+func TestV22Idempotent(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+
+	ensureLegacyRecallColumns(t, r, ctx)
+	setVersion(t, r, "21")
+
+	if err := r.EnsureSchemaV22(ctx); err != nil {
+		t.Fatalf("first EnsureSchemaV22: %v", err)
+	}
+	if err := r.EnsureSchemaV22(ctx); err != nil {
+		t.Fatalf("second EnsureSchemaV22 (want idempotent): %v", err)
+	}
+	if v := readVersion(t, r); v != "22" {
+		t.Fatalf("재호출 후 schema_version = %q, want 22", v)
+	}
+	assertLegacyColumnsGone(t, r)
+}
+
+func TestFreshSchemaUntouched(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+
+	for _, col := range []string{"recall_score", "last_recalled_at"} {
+		if columnExists(t, r, "knowledge", col) {
+			t.Fatalf("신규 스키마에 knowledge.%s 존재 — 전제 위반", col)
+		}
+	}
+	ids, err := r.InsertBatch(ctx, []map[string]any{knowledgeRec("fresh-v22-demo")})
+	if err != nil {
+		t.Fatalf("신규 스키마 적립: %v", err)
+	}
+
+	if err := r.EnsureSchemaV22(ctx); err != nil {
+		t.Fatalf("EnsureSchemaV22 on fresh schema: %v", err)
+	}
+	if v := readVersion(t, r); v != "22" {
+		t.Fatalf("schema_version = %q, want 22", v)
+	}
+	assertLegacyColumnsGone(t, r)
+
+	var topic string
+	if err := r.pool.QueryRow(ctx,
+		`SELECT topic FROM knowledge WHERE id = $1`, ids[0]).Scan(&topic); err != nil {
+		t.Fatalf("기존 행 조회: %v", err)
+	}
+	if topic == "" {
+		t.Fatalf("기존 행 topic 유실")
+	}
+}

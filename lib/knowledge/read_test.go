@@ -337,7 +337,7 @@ func TestReadRRFKInjectionBeforeReorder(t *testing.T) {
 	f := &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
 		switch {
 		case readQueryMatch(sql):
-			if strings.Contains(sql, " OR ") {
+			if strings.Contains(sql, "lower(topic || ' ' || summary || ' ' || tags)") {
 				return [][]any{{"1", "백업 정책", "매일", ":b:", "", "", "0.9", "active", "0"}}, nil
 			}
 			return nil, nil
@@ -1611,7 +1611,7 @@ func TestRunReadRelatedInvalidValue(t *testing.T) {
 func whyQueryFn(knowledge, fallback [][]any, count string) func(string, []any) ([][]any, error) {
 	return func(sql string, args []any) ([][]any, error) {
 		switch {
-		case strings.Contains(sql, " OR "):
+		case strings.Contains(sql, "lower(topic || ' ' || summary || ' ' || tags)"):
 			return fallback, nil
 		case strings.Contains(sql, "count(*) FROM knowledge"):
 			if count == "" {

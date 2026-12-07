@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -291,6 +292,68 @@ func TestWriteRejectsInvalidClaimVocabulary(t *testing.T) {
 	if len(f.inserted) != 0 {
 		t.Errorf("inserted = %d, want 0(거부 경로)", len(f.inserted))
 	}
+}
+
+func useFakeSuggestClaim(t *testing.T) {
+	t.Helper()
+	if os.Getenv("SUPERLITE_REAL") == "1" {
+		return
+	}
+	orig := suggestClaimFn
+	suggestClaimFn = func(topic, summary string) string {
+		if topic == "커밋 규칙 계약" {
+			return "decision"
+		}
+		return ""
+	}
+	t.Cleanup(func() { suggestClaimFn = orig })
+}
+
+func TestEnforceClaimPendingPrefill(t *testing.T) {
+	t.Run("test_claim_prefilled", func(t *testing.T) {
+		useFakeSuggestClaim(t)
+		rec := map[string]any{
+			"kind": "knowledge", "topic": "커밋 규칙 계약",
+			"summary": "합성 데모 선기록 요약", "confidence": 0.9,
+		}
+		EnforceClaimPending(rec)
+		if got := rec["claim"]; got != "decision" {
+			t.Errorf("claim = %v, want decision(선기록)", got)
+		}
+		if got := rec["status"]; got != "pending" {
+			t.Errorf("status = %v, want pending(기존 판정 진행)", got)
+		}
+	})
+
+	t.Run("test_empty_suggestion_keeps_pending", func(t *testing.T) {
+		useFakeSuggestClaim(t)
+		rec := map[string]any{
+			"kind": "knowledge", "topic": "일지",
+			"summary": "", "confidence": 0.9,
+		}
+		EnforceClaimPending(rec)
+		if _, ok := rec["claim"]; ok {
+			t.Errorf("claim = %v, want 미설정(빈 추론은 현행 유지)", rec["claim"])
+		}
+		if got := rec["status"]; got != "pending" {
+			t.Errorf("status = %v, want pending", got)
+		}
+	})
+
+	t.Run("test_existing_claim_not_overwritten", func(t *testing.T) {
+		useFakeSuggestClaim(t)
+		rec := map[string]any{
+			"kind": "knowledge", "topic": "커밋 규칙 계약",
+			"summary": "합성 데모 기존 claim 보존", "claim": "lesson",
+		}
+		EnforceClaimPending(rec)
+		if got := rec["claim"]; got != "lesson" {
+			t.Errorf("claim = %v, want lesson(기존값 보존)", got)
+		}
+		if _, ok := rec["status"]; ok {
+			t.Errorf("status = %v, want 미설정(유효 claim은 무변경)", rec["status"])
+		}
+	})
 }
 
 func TestApproveWithClaimPersistsClaimRealSlow(t *testing.T) {

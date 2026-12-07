@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/synuns/flint/lib/db"
@@ -47,6 +48,7 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 	id := -1
 	supersede := -1
 	claimFlag := ""
+	var bulkIDs []int
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--claim":
@@ -57,6 +59,21 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 				return 3
 			}
 			claimFlag = args[i]
+		case "--ids":
+			flag := args[i]
+			i++
+			if i >= len(args) {
+				fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("%s requires a value", flag)))
+				return 3
+			}
+			for _, part := range strings.Split(args[i], ",") {
+				n, err := strconv.Atoi(part)
+				if err != nil || n < 1 {
+					fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("%s: invalid id %q", flag, part)))
+					return 3
+				}
+				bulkIDs = append(bulkIDs, n)
+			}
 		case "--id", "--supersede":
 			flag := args[i]
 			i++
@@ -78,6 +95,13 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("unknown flag: %s", wire.MaskToken(args[i]))))
 			return 3
 		}
+	}
+	if len(bulkIDs) > 0 {
+		if id >= 1 || supersede >= 1 {
+			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("--ids cannot combine with --id/--supersede")))
+			return 3
+		}
+		return runApproveBulk(ctx, st, bulkIDs, claimFlag, stdout)
 	}
 	if id < 1 {
 		fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("approve requires --id")))
@@ -144,6 +168,54 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 }
 
 func init() { wire.Register("approve", RunApprove) }
+
+func resolveBulkClaim(ctx context.Context, st wire.Store, id int, claimFlag string) string {
+	if claimFlag == "" {
+		return ""
+	}
+	if rc, ok := knowledgeRowClaim(ctx, st, id); ok {
+		if c := normalizeClaim(rc); c != "" && c != "event" && validClaims[c] {
+			return ""
+		}
+	}
+	return claimFlag
+}
+
+func joinIDs(ids []int) string {
+	parts := make([]string, len(ids))
+	for i, n := range ids {
+		parts[i] = strconv.Itoa(n)
+	}
+	return strings.Join(parts, ",")
+}
+
+func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag string, stdout io.Writer) int {
+	var okIDs, failedIDs []int
+	for _, id := range ids {
+		claim := resolveBulkClaim(ctx, st, id, claimFlag)
+		if _, err := ApproveWithClaim(ctx, st, id, claim); err != nil {
+			if errors.Is(err, db.ErrNotFound) {
+				BumpCurationCounter(ctx, st, "approve_not_found", 1)
+			}
+			failedIDs = append(failedIDs, id)
+			continue
+		}
+		BumpCurationCounter(ctx, st, "approve_done", 1)
+		bumpApproveOriginCounter(ctx, st, id)
+		okIDs = append(okIDs, id)
+	}
+	if len(failedIDs) == 0 {
+		fmt.Fprintln(stdout, `{"status":"approved","ids":[`+joinIDs(okIDs)+`]}`)
+		return 0
+	}
+	if len(okIDs) == 0 {
+		fmt.Fprintln(stdout, `{"status":"failed","failed":[`+joinIDs(failedIDs)+`]}`)
+		return 1
+	}
+	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(okIDs)+
+		`],"failed":[`+joinIDs(failedIDs)+`]}`)
+	return 1
+}
 
 func approveOriginCounterKind(origin string) (string, bool) {
 	switch origin {

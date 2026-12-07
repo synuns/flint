@@ -77,17 +77,104 @@ func (r *Repo) rollupLastWeek(ctx context.Context) error {
 			{"fallback_pct", fallbackN},
 			{"pair_pct", pairN},
 		} {
-			if _, err := r.pool.Exec(ctx,
-				`INSERT INTO weekly_rollups (week_start, metric, num, den)
-				 VALUES ($1, $2, $3, $4)
-				 ON CONFLICT (week_start, metric)
-				 DO UPDATE SET num = EXCLUDED.num, den = EXCLUDED.den`,
-				ws, m.name, m.num, den); err != nil {
+			if err := r.upsertWeeklyRollup(ctx, ws, m.name, m.num, den); err != nil {
 				return err
 			}
 		}
 	}
+	if err := r.rollupMemoryMetrics(ctx, ws, we); err != nil {
+		return err
+	}
 	return r.pruneWeeklyRollups(ctx)
+}
+
+func (r *Repo) upsertWeeklyRollup(ctx context.Context, ws time.Time, metric string, num, den int64) error {
+	_, err := r.pool.Exec(ctx,
+		`INSERT INTO weekly_rollups (week_start, metric, num, den)
+		 VALUES ($1, $2, $3, $4)
+		 ON CONFLICT (week_start, metric)
+		 DO UPDATE SET num = EXCLUDED.num, den = EXCLUDED.den`,
+		ws, metric, num, den)
+	return err
+}
+
+func (r *Repo) rollupMemoryMetrics(ctx context.Context, ws, we time.Time) error {
+	var pendingIn int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT count(*) FROM knowledge
+		 WHERE status = 'pending' AND invalid_at IS NULL
+		   AND ingested_at >= $1 AND ingested_at < $2`, ws, we).Scan(&pendingIn); err != nil {
+		return err
+	}
+	if pendingIn > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "pending_in", pendingIn, 1); err != nil {
+			return err
+		}
+	}
+
+	var approved int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(sum(value::bigint), 0) FROM meta
+		 WHERE key >= $1 AND key < $2 AND value ~ '^[0-9]+$'`,
+		"daily:approve_done:"+ws.Format("2006-01-02"),
+		"daily:approve_done:"+we.Format("2006-01-02")).Scan(&approved); err != nil {
+		return err
+	}
+	if approved > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "approved", approved, 1); err != nil {
+			return err
+		}
+	}
+
+	var activeN int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT count(*) FROM knowledge
+		 WHERE status = 'active' AND invalid_at IS NULL`).Scan(&activeN); err != nil {
+		return err
+	}
+	if activeN > 0 {
+		var recalledActive int64
+		if err := r.pool.QueryRow(ctx,
+			`SELECT count(DISTINCT re.knowledge_id)
+			 FROM recall_events re
+			 JOIN knowledge k ON k.id = re.knowledge_id
+			 WHERE re.recalled_at >= $1 AND re.recalled_at < $2
+			   AND k.status = 'active' AND k.invalid_at IS NULL`, ws, we).Scan(&recalledActive); err != nil {
+			return err
+		}
+		if err := r.upsertWeeklyRollup(ctx, ws, "coverage_pct", recalledActive, activeN); err != nil {
+			return err
+		}
+	}
+
+	var usedN, hotN int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT count(CASE WHEN kind = 'used' THEN 1 END),
+		       count(CASE WHEN kind = 'hot' THEN 1 END)
+		 FROM knowledge_reads
+		 WHERE ts >= $1 AND ts < $2`, ws, we).Scan(&usedN, &hotN); err != nil {
+		return err
+	}
+	if hotN > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "used_pct", usedN, hotN); err != nil {
+			return err
+		}
+	}
+
+	var ageDays, hotReads int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(sum(round(extract(epoch from (kr.ts - k.ingested_at)) / 86400.0))::bigint, 0), count(*)
+		 FROM knowledge_reads kr
+		 JOIN knowledge k ON k.id = kr.knowledge_id
+		 WHERE kr.kind = 'hot' AND kr.ts >= $1 AND kr.ts < $2`, ws, we).Scan(&ageDays, &hotReads); err != nil {
+		return err
+	}
+	if hotReads > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "hot_fresh_days", ageDays, hotReads); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *Repo) pruneWeeklyRollups(ctx context.Context) error {

@@ -328,14 +328,24 @@ func TestApproveOtherError(t *testing.T) {
 type approveStoreFake struct {
 	*fakeStore
 
-	approveN   int
-	gotID      int
-	approveErr error
+	approveN       int
+	gotID          int
+	approveErr     error
+	approveErrByID map[int]error
+	approveIDs     []int
+	approveClaims  []string
 }
 
 func (a *approveStoreFake) Approve(ctx context.Context, id int, claim string) error {
 	a.approveN++
 	a.gotID = id
+	a.approveIDs = append(a.approveIDs, id)
+	a.approveClaims = append(a.approveClaims, claim)
+	if a.approveErrByID != nil {
+		if err := a.approveErrByID[id]; err != nil {
+			return err
+		}
+	}
 	return a.approveErr
 }
 
@@ -441,6 +451,117 @@ func TestApproveOriginCounterQuietOnLookupFailure(t *testing.T) {
 				t.Fatalf("out=%q, want approved JSON", out.String())
 			}
 		})
+	}
+}
+
+func TestIdsBulkApprove(t *testing.T) {
+	f := &approveStoreFake{fakeStore: &fakeStore{}}
+	var out bytes.Buffer
+	code := RunApprove(context.Background(), f,
+		[]string{"--ids", "5,6", "--claim", "decision"},
+		strings.NewReader(""), &out)
+	if code != 0 {
+		t.Fatalf("exit=%d, want 0; out=%s", code, out.String())
+	}
+	if want := `{"status":"approved","ids":[5,6]}`; strings.TrimSpace(out.String()) != want {
+		t.Errorf("out=%q, want %s", out.String(), want)
+	}
+	if len(f.approveIDs) != 2 || f.approveIDs[0] != 5 || f.approveIDs[1] != 6 {
+		t.Errorf("Approve ids=%v, want [5 6]", f.approveIDs)
+	}
+	for _, c := range f.approveClaims {
+		if c != "decision" {
+			t.Errorf("Approve claim=%q, want decision", c)
+		}
+	}
+}
+
+func TestIdsInvalidNumberUsageError(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{"non int", []string{"--ids", "5,x"}},
+		{"missing value", []string{"--ids"}},
+		{"zero id", []string{"--ids", "0,3"}},
+		{"empty part", []string{"--ids", "5,,6"}},
+		{"id 와 병용", []string{"--id", "5", "--ids", "6"}},
+		{"supersede 와 병용", []string{"--ids", "6", "--supersede", "5"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &approveStoreFake{fakeStore: &fakeStore{}}
+			var out bytes.Buffer
+			code := RunApprove(context.Background(), f, tc.args,
+				strings.NewReader(""), &out)
+			if code != 3 {
+				t.Fatalf("exit=%d, want 3; out=%s", code, out.String())
+			}
+			if !strings.Contains(out.String(), `"error":"usage"`) {
+				t.Errorf("out=%q, want error:usage", out.String())
+			}
+			if len(f.approveIDs) != 0 {
+				t.Errorf("usage 오류 시 Approve 호출되면 안 됨: %v", f.approveIDs)
+			}
+		})
+	}
+}
+
+type bulkClaimRowFake struct {
+	claim string
+	seen  int
+}
+
+func (o *bulkClaimRowFake) fn(sql string, args []any) ([][]any, error) {
+	if strings.Contains(sql, "SELECT claim FROM knowledge") {
+		o.seen++
+		return [][]any{{o.claim}}, nil
+	}
+	return nil, nil
+}
+
+func TestExistingClaimRespected(t *testing.T) {
+	for name, rowClaim := range map[string]string{
+		"행 claim 유효":    "lesson",
+		"행 claim event": "event",
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantClaim := "decision"
+			if rowClaim != "event" {
+				wantClaim = ""
+			}
+			o := &bulkClaimRowFake{claim: rowClaim}
+			f := &approveStoreFake{fakeStore: &fakeStore{queryFn: o.fn}}
+			var out bytes.Buffer
+			code := RunApprove(context.Background(), f,
+				[]string{"--ids", "7", "--claim", "decision"},
+				strings.NewReader(""), &out)
+			if code != 0 {
+				t.Fatalf("exit=%d, want 0; out=%s", code, out.String())
+			}
+			if len(f.approveClaims) != 1 || f.approveClaims[0] != wantClaim {
+				t.Errorf("Approve claim=%v, want [%s]", f.approveClaims, wantClaim)
+			}
+		})
+	}
+}
+
+func TestIdsPartialFailureReported(t *testing.T) {
+	f := &approveStoreFake{
+		fakeStore:      &fakeStore{},
+		approveErrByID: map[int]error{6: db.ErrNotFound},
+	}
+	var out bytes.Buffer
+	code := RunApprove(context.Background(), f,
+		[]string{"--ids", "5,6"}, strings.NewReader(""), &out)
+	if code != 1 {
+		t.Fatalf("exit=%d, want 1; out=%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), `"ids":[5]`) {
+		t.Errorf("out=%q, want 성공 목록 [5] 포함", out.String())
+	}
+	if !strings.Contains(out.String(), `"failed":[6]`) {
+		t.Errorf("out=%q, want 실패 id [6] 포함", out.String())
 	}
 }
 

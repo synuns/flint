@@ -19,6 +19,8 @@ type Thresholds struct {
 	StallHotH   int
 	StallWriteH int
 
+	StarvedDays int
+
 	SuggestMinScore        float64
 	SuggestScanCap         int
 	ConflictDupThreshold   float64
@@ -126,6 +128,7 @@ var thresholdMetas = []ThresholdMeta{
 	{"ConfFloor", "conf_floor", 0.8, "ratio", false, true, "write verdict", ""},
 	{"StaleSessions", "stale_sessions", 3, "int", false, true, "done", ""},
 	{"StaleDays", "stale_days", 90, "int", true, false, "maintain --stale·report", ""},
+	{"StarvedDays", "starved_days", 30, "int", true, false, "maintain --recall-starved", ""},
 	{"StallHotH", "stall_hot_h", 48, "int", true, false, "doctor·maintain", ""},
 	{"StallWriteH", "stall_write_h", 72, "int", true, false, "doctor·maintain", ""},
 	{"SuggestMinScore", "suggest_min_score", 0.15, "ratio", true, false, "read suggestions", "shadow"},
