@@ -11,7 +11,7 @@ require (
 	filippo.io/age v1.3.2
 	github.com/charmbracelet/bubbles v1.0.1
 	github.com/charmbracelet/bubbletea v1.3.10
-	github.com/charmbracelet/huh v1.0.0
+	github.com/charmbracelet/huh v1.0.1
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2
