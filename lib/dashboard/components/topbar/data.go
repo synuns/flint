@@ -1,6 +1,10 @@
 package topbar
 
-import "github.com/synuns/flint/lib/db"
+import (
+	"time"
+
+	"github.com/synuns/flint/lib/db"
+)
 
 type TopbarDB struct {
 	Name    string
@@ -27,6 +31,6 @@ func newTopbarData(engine db.EngineInfo, engineOK bool, dbs []TopbarDB, days, po
 		Poll:          poll,
 		PollOn:        poll > 0,
 		DBs:           dbs,
-		GeneratedAt:   generatedAt,
+		GeneratedAt:   time.Now().Format("06.01.02"),
 	}
 }
