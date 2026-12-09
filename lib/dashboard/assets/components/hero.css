@@ -1,6 +1,7 @@
 .hero {
   background: var(--hero-bg);
   color: #ECEBE6;
+  border: 1px solid #2E3833;
   border-radius: 12px;
   padding: 22px;
   margin-bottom: 28px;
@@ -176,6 +177,95 @@
 
 .hero .hero-stat.is-alert .value {
   color: #E8A090;
+}
+
+.hero .stat-lr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero .stat-vr {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.hero .stat-sr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero .stat-v {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.hero .stat-unit {
+  font-size: 12px;
+  color: #9AA9A3;
+}
+
+.hero .help-btn {
+  width: 14px;
+  height: 14px;
+  background: #31423A;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 9px;
+  font-weight: 600;
+  color: #B9C4BF;
+  cursor: help;
+}
+
+.hero .spark {
+  width: 84px;
+  height: 30px;
+  position: relative;
+  display: inline-block;
+  overflow: visible;
+  flex: none;
+}
+
+.hero .delta-chip {
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #7CC49B;
+  background: #1E3A2F;
+  white-space: nowrap;
+}
+
+.hero .delta-chip--warn {
+  color: #E0A458;
+  background: #3E2F17;
+}
+
+.hero .stat-note {
+  font-size: 10px;
+  color: #9AA9A3;
+}
+
+.hero .tag-chip {
+  background: #22302A;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #7CC49B;
+  white-space: nowrap;
+  width: fit-content;
 }
 
 @media (max-width: 768px) {
