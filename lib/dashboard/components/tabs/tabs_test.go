@@ -3,8 +3,10 @@ package tabs
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"html/template"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -179,7 +181,7 @@ func TestTabsPencilValues(t *testing.T) {
 		"min-height:44px;background:var(--dark-bg)",
 		"border-color:transparent;color:var(--ink);font-weight:600",
 		"font-family:var(--font-mono),monospace;font-size:10px;font-weight:600",
-		"padding:16px;display:flex;flex-direction:column;gap:14px",
+		"padding:16px;flex-direction:column;gap:14px",
 		"width:10px;height:10px;border-radius:5px",
 		"repeat(3,minmax(0,1fr));gap:10px",
 		"min-height:55px;padding:10px 12px;border-radius:8px;background:var(--dark-bg)",
@@ -193,6 +195,28 @@ func TestTabsPencilValues(t *testing.T) {
 	}
 	if strings.Contains(html, "margin-top:16px") {
 		t.Error("탭 바디 margin-top 잔존 — pencil은 padding 16px·gap 14px")
+	}
+}
+
+func TestTabsPanelDisplayCascade(t *testing.T) {
+	html := renderTabsArea(t, tabsTestData())
+	if !strings.Contains(html, "#flint-tabs>.tab-panel{display:none}") {
+		t.Error("비활성 패널 display:none 규칙 없음")
+	}
+	for i := 1; i <= 5; i++ {
+		want := fmt.Sprintf(":checked~.tab-panel:nth-of-type(%d){display:flex}", i)
+		if !strings.Contains(html, want) {
+			t.Errorf("활성 패널 %d display:flex 규칙 없음", i)
+		}
+	}
+	panelRule := regexp.MustCompile(`#flint-tabs>\.tab-panel\{[^}]*\}`)
+	for _, m := range panelRule.FindAllString(html, -1) {
+		if m == "#flint-tabs>.tab-panel{display:none}" {
+			continue
+		}
+		if strings.Contains(m, "display:") {
+			t.Errorf("레이아웃 규칙이 display를 덮어씀: %s", m)
+		}
 	}
 }
 
