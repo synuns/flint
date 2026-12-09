@@ -1,3 +1,10 @@
+section.tabs {
+  background: #191D1A;
+  border-radius: 12px;
+  border: 1px solid #2C322D;
+  overflow: hidden;
+}
+
 #flint-tabs .tab-bar .badge {
   background: #232824;
   border-radius: 999px;
@@ -13,7 +20,7 @@ section.tabs[data-slot] #flint-tabs > .tab-bar {
   gap: 4px;
   flex-wrap: wrap;
   background: var(--dark-bg);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #2C322D;
 }
 
 section.tabs #flint-tabs > .tab-bar label {
@@ -56,7 +63,7 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid #2C322D;
   }
 
   section.tabs[data-slot] #flint-tabs > .tab-bar label {

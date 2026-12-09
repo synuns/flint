@@ -207,6 +207,42 @@ func TestServePageCSSChain(t *testing.T) {
 	}
 }
 
+func TestServePageFaviconAndBrandMark(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	head := body[:strings.Index(body, `</head>`)]
+	for _, link := range []string{
+		`<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">`,
+		`<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">`,
+	} {
+		if !strings.Contains(head, link) {
+			t.Fatalf("head missing favicon link: %s", link)
+		}
+	}
+	mark := `<span class="brand-mark" aria-hidden="true"><img src="/assets/mark.svg" alt="" width="16" height="16"></span>`
+	if !strings.Contains(body, mark) {
+		t.Fatal("topbar brand mark missing SVG img — fell back to text")
+	}
+
+	s := newDashboardTestServer(t, 7, 17602)
+	sh := s.Handler()
+	rec = dashboardGet(t, sh, "/assets/favicon.png")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("favicon.png status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("favicon.png Content-Type = %q", ct)
+	}
+	rec = dashboardGet(t, sh, "/assets/mark.svg")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mark.svg status = %d, want 200", rec.Code)
+	}
+}
+
 func TestServeGrassCSSPencilValues(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17601)
 	h := s.Handler()
