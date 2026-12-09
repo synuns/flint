@@ -4,7 +4,7 @@ import "github.com/synuns/flint/lib/dashboard"
 
 const topbarTmpl = `{{define "topbar"}}{{with .Topbar}}<header id="topbar" class="topbar">
 <div class="brand" id="brand">
-<span class="brand-mark" aria-hidden="true">f</span>
+<span class="brand-mark" aria-hidden="true"><img src="/assets/mark.svg" alt="" width="16" height="16"></span>
 <div class="brand-tx">
 <span class="brand-name">flint</span>
 <span class="brand-sub" data-i18n="nav.brand_sub">장기기억 계기판</span>
