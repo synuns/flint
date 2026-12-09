@@ -130,6 +130,56 @@ func TestBaseCSSGlobalUtilities(t *testing.T) {
 	}
 }
 
+func cssBlock(t *testing.T, css, selector string) string {
+	t.Helper()
+	i := strings.Index(css, selector)
+	if i < 0 {
+		t.Fatalf("선택자 %q 없음", selector)
+	}
+	j := strings.Index(css[i:], "}")
+	if j < 0 {
+		t.Fatalf("선택자 %q 블록 종료 없음", selector)
+	}
+	return css[i : i+j]
+}
+
+func TestHeroHeadlinePencilValues(t *testing.T) {
+	css := readCSSFile(t, "components/hero.css")
+
+	headline := cssBlock(t, css, ".hero-headline {")
+	for _, decl := range []string{
+		"flex-direction: row",
+		"gap: 10px",
+		"align-items: center",
+		"background: #161D19",
+		"border-radius: 9px",
+		"padding: 10px 14px",
+		"border: 1px solid #2E3833",
+		"margin: 0",
+	} {
+		if !strings.Contains(headline, decl) {
+			t.Errorf(".hero-headline에 pencil 원본 선언 %q 없음", decl)
+		}
+	}
+
+	code := cssBlock(t, css, ".hero-headline code {")
+	for _, decl := range []string{
+		"font-size: 12px",
+		"font-weight: normal",
+		"color: #C7D2CC",
+		"line-height: normal",
+	} {
+		if !strings.Contains(code, decl) {
+			t.Errorf(".hero-headline code에 pencil 원본 선언 %q 없음", decl)
+		}
+	}
+	for _, stale := range []string{"28px", "letter-spacing", "overflow-wrap"} {
+		if strings.Contains(code, stale) {
+			t.Errorf(".hero-headline code에 이전 라운드 유물 %q 잔존", stale)
+		}
+	}
+}
+
 func TestComponentFilesOwnSelectors(t *testing.T) {
 	cases := []struct {
 		file string
