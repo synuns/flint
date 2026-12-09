@@ -2,6 +2,31 @@
   rx: 3px;
 }
 
+.heat-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.heat-head h2,
+.heat-head .heat-title {
+  font-weight: 600;
+}
+
+.heat-controls {
+  border: 1px solid #2C322D;
+}
+
+.band .heat-controls button {
+  font-size: 11px;
+}
+
+.heat-controls button.active {
+  font-weight: 600;
+}
+
 .band > .card {
   background: transparent;
   border: none;

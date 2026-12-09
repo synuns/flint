@@ -207,6 +207,28 @@ func TestServePageCSSChain(t *testing.T) {
 	}
 }
 
+func TestServeGrassCSSPencilValues(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17601)
+	h := s.Handler()
+	rec := dashboardGet(t, h, "/assets/components/grass.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grass.css status = %d, want 200", rec.Code)
+	}
+	css := rec.Body.String()
+	for _, want := range []string{
+		"flex-direction: row",
+		"gap: 10px",
+		"width: 100%",
+		"font-weight: 600",
+		"border: 1px solid #2C322D",
+		"font-size: 11px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("grass.css missing pencil value %q", want)
+		}
+	}
+}
+
 func TestServeGraphRoute(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/graph")
