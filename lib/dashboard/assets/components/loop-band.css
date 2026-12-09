@@ -15,7 +15,16 @@
   gap: 12px;
 }
 
+.loop-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
 .band .loop-head h2,
+.band .loop-head .loop-title,
 .band .heat-head h2 {
   font-size: 14px;
   font-weight: 600;
@@ -26,10 +35,11 @@
 .band .loop-meta {
   font-family: var(--font-mono);
   font-size: 10px;
-  background: var(--dark-bg);
-  border: 1px solid var(--dark-line);
+  font-weight: 600;
+  background: #1D2A24;
+  border: 1px solid #2E3833;
   border-radius: 6px;
-  padding: 2px 8px;
+  padding: 3px 9px;
   color: #ECEBE6;
 }
 
@@ -66,10 +76,10 @@
 
 .loop-stage-btn {
   appearance: none;
-  border: 1px solid var(--dark-line);
-  background: var(--dark-chip);
-  border-radius: var(--radius-sm);
-  padding: 16px 20px;
+  border: 1px solid #2E3833;
+  background: #1D2A24;
+  border-radius: 10px;
+  padding: 10px 12px;
   text-align: left;
   cursor: pointer;
   font-family: var(--font-label);
@@ -175,8 +185,9 @@
 }
 
 .loop-trans-pct {
-  font-size: 28px;
+  font-size: 11px;
   font-weight: 600;
+  color: #6FC49A;
 }
 
 .loop-rate-label {
@@ -197,6 +208,10 @@
   align-items: baseline;
   gap: 6px;
   flex-wrap: wrap;
+  background: #101311;
+  border: 1px dashed #2C322D;
+  border-radius: 8px;
+  padding: 7px 12px;
 }
 
 .loop-return {
