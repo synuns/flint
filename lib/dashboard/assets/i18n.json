@@ -59,7 +59,7 @@
   "tab.maintenance": {"ko": "유지보수", "en": "Maintenance"},
   "tab.tuning": {"ko": "튜닝·자동조정", "en": "Tuning & autotune"},
   "tab.ops": {"ko": "운영 상태", "en": "Operations"},
-  "tab.health.all_clear": {"ko": "이상 신호 없음", "en": "All signals clear"},
+  "tab.health.all_clear": {"ko": "모든 신호 문제 없음", "en": "All signals clear"},
   "tab.health.signal": {"ko": "신호", "en": "Signal"},
   "tab.health.basis": {"ko": "근거", "en": "Basis"},
   "tab.health.action": {"ko": "조치", "en": "Action"},

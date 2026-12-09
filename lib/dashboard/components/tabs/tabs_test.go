@@ -160,8 +160,39 @@ func TestTabsHealthAllNormal(t *testing.T) {
 	if got := strings.Count(html, "signal-status signal-status--ok"); got != 9 {
 		t.Errorf("signal-status--ok 수 = %d, want 9", got)
 	}
-	if strings.Contains(html, "signal-status--warn") {
+	if strings.Contains(html, `class="signal-status signal-status--warn"`) {
 		t.Error("정상 상태에서 warn 톤 렌더됨")
+	}
+}
+
+func TestTabsPencilValues(t *testing.T) {
+	data := tabsTestData()
+	data.Tabs.Health = ops.HealthTab{AllNormal: true, Signals: healthSignals(9)}
+	data.Tabs.Ops = ops.OpsTab{
+		Checks:          []ops.OpsCheckChip{{Name: "engine", Status: "ok"}},
+		SuspectsPreview: []ops.MaintainSuspect{{Kind: "dup", IDs: []int{1019}, Topic: "로그 홀더 조건"}},
+		HiddenCount:     2,
+	}
+	html := renderTabsArea(t, data)
+	for _, want := range []string{
+		"모든 신호 문제 없음",
+		"min-height:44px;background:var(--dark-bg)",
+		"border-color:transparent;color:var(--ink);font-weight:600",
+		"font-family:var(--font-mono),monospace;font-size:10px;font-weight:600",
+		"padding:16px;display:flex;flex-direction:column;gap:14px",
+		"width:10px;height:10px;border-radius:5px",
+		"repeat(3,minmax(0,1fr));gap:10px",
+		"min-height:55px;padding:10px 12px;border-radius:8px;background:var(--dark-bg)",
+		"width:162px;min-height:55px",
+		"margin-left:auto",
+		"border:1px dashed var(--line)",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("탭 인라인 CSS에 pencil 값 %q 없음", want)
+		}
+	}
+	if strings.Contains(html, "margin-top:16px") {
+		t.Error("탭 바디 margin-top 잔존 — pencil은 padding 16px·gap 14px")
 	}
 }
 

@@ -177,6 +177,21 @@ func TestServePageRendersStructure(t *testing.T) {
 	}
 }
 
+func TestServePageFooterRemoved(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "page-footer") {
+		t.Fatal("페이지 푸터가 여전히 렌더됨 — 제거 완료 여부 회귀")
+	}
+	if !strings.Contains(body, `id="settings-panel"`) {
+		t.Fatal("푸터 제거 후 settings_panel 누락 — main 뒤 조립 깨짐")
+	}
+}
+
 func TestServePageCSSChain(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")

@@ -82,10 +82,6 @@ body.help-off .help-btn{display:none}
 <section class="panels" data-slot="panels_row">{{template "panels_row" .}}</section>
 <section class="tabs" data-slot="tabs_area">{{template "tabs_area" .}}</section>
 </main>
-<footer id="page-footer" class="topbar footer">
-<span class="meta"><span data-i18n="common.as_of">as of</span> <time class="mono">{{.GeneratedAt}}</time> &middot; {{.Days}}d</span>
-<a class="btn" href="/graph" data-i18n="nav.graph">Graph</a>
-</footer>
 {{template "settings_panel" .}}
 <script id="chart-data" type="application/json">{{.Charts}}</script>
 <script>
