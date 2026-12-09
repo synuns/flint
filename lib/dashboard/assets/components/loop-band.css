@@ -79,7 +79,7 @@
   border: 1px solid #2E3833;
   background: #1D2A24;
   border-radius: 10px;
-  padding: 5px 8px;
+  padding: 10px 12px;
   text-align: left;
   cursor: pointer;
   font-family: var(--font-label);
@@ -120,13 +120,12 @@
 
 .loop-stage-name {
   font-weight: 600;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .loop-stage-sub {
   color: rgba(236, 235, 230, 0.55);
-  font-size: 9px;
-  white-space: nowrap;
+  font-size: 11px;
 }
 
 .loop-stage-calls {
@@ -145,8 +144,7 @@
   justify-content: center;
   align-items: center;
   gap: 2px;
-  width: 52px;
-  flex-shrink: 0;
+  min-width: 56px;
   padding: 0 4px;
   position: relative;
 }
