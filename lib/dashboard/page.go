@@ -463,7 +463,7 @@ func sparkPaths(vals []int) (line, area string) {
 	return line, area
 }
 
-var timeNowUTC = func() string { return time.Now().Format("Jan 2") }
+var timeNowUTC = func() string { return time.Now().Format("06.01.02") }
 
 const (
 	panelsPendingPreviewLimit = 3
