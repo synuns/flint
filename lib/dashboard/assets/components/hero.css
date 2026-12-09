@@ -111,6 +111,10 @@
   font-weight: 600;
 }
 
+.hero .hero-stat .stat-value {
+  line-height: 1.0;
+}
+
 .hero .hero-sub {
   margin: 6px 0 0;
   font-size: 12px;

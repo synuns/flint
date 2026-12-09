@@ -2,6 +2,10 @@
   rx: 3px;
 }
 
+.heat-card svg {
+  height: 125px;
+}
+
 .heat-head {
   display: flex;
   flex-direction: row;

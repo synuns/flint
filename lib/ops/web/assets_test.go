@@ -202,3 +202,50 @@ func TestComponentFilesOwnSelectors(t *testing.T) {
 		}
 	}
 }
+
+func TestSpacingPencilValues(t *testing.T) {
+	mainBlock := cssBlock(t, readCSSFile(t, "base.css"), "main {")
+	for _, decl := range []string{"padding: 28px"} {
+		if !strings.Contains(mainBlock, decl) {
+			t.Errorf("main에 pencil 원본 선언 %q 없음", decl)
+		}
+	}
+	if strings.Contains(mainBlock, "20px 24px") {
+		t.Errorf("main에 이전 패딩 %q 잔존", "20px 24px")
+	}
+
+	svg := cssBlock(t, readCSSFile(t, "components/grass.css"), ".heat-card svg {")
+	if !strings.Contains(svg, "height: 125px") {
+		t.Errorf(".heat-card svg에 height 125px 없음")
+	}
+
+	loopCSS := readCSSFile(t, "components/loop-band.css")
+	stageBtn := cssBlock(t, loopCSS, ".loop-stage-btn {")
+	if !strings.Contains(stageBtn, "padding: 5px 8px") {
+		t.Errorf(".loop-stage-btn에 padding 5px 8px 없음")
+	}
+	if strings.Contains(stageBtn, "10px 12px") {
+		t.Errorf(".loop-stage-btn에 이전 패딩 %q 잔존", "10px 12px")
+	}
+	stageName := cssBlock(t, loopCSS, ".loop-stage-name {")
+	if !strings.Contains(stageName, "font-size: 12px") {
+		t.Errorf(".loop-stage-name에 font-size 12px 없음")
+	}
+	stageSub := cssBlock(t, loopCSS, ".loop-stage-sub {")
+	for _, decl := range []string{"font-size: 9px", "white-space: nowrap"} {
+		if !strings.Contains(stageSub, decl) {
+			t.Errorf(".loop-stage-sub에 pencil 원본 선언 %q 없음", decl)
+		}
+	}
+	trans := cssBlock(t, loopCSS, ".loop-pipeline .loop-trans {")
+	for _, decl := range []string{"width: 52px", "flex-shrink: 0"} {
+		if !strings.Contains(trans, decl) {
+			t.Errorf(".loop-trans에 pencil 원본 선언 %q 없음", decl)
+		}
+	}
+
+	statValue := cssBlock(t, readCSSFile(t, "components/hero.css"), ".hero .hero-stat .stat-value {")
+	if !strings.Contains(statValue, "line-height: 1.0") {
+		t.Errorf(".stat-value에 line-height 1.0 없음")
+	}
+}
