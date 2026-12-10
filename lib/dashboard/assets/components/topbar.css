@@ -130,6 +130,7 @@
   font-size: 10px;
   font-weight: 600;
   color: var(--accent);
+  cursor: pointer;
 }
 
 .caret {

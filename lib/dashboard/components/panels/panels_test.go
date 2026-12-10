@@ -168,6 +168,20 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 	}
 }
 
+func TestPanelsPendingFooterLinkSwitchesTab(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	if !strings.Contains(out, `<label for="flint-tab-pending" class="pfoot-more"`) {
+		t.Error(`pfoot-more must be <label for="flint-tab-pending">`)
+	}
+	css, err := os.ReadFile("../../assets/components/panels.css")
+	if err != nil {
+		t.Fatalf("read panels.css: %v", err)
+	}
+	if !strings.Contains(string(css), ".pfoot-more {") || !strings.Contains(string(css), "cursor: pointer") {
+		t.Error("panels.css .pfoot-more must declare cursor: pointer")
+	}
+}
+
 func TestPanelsRecallMetricsAndHoverTooltips(t *testing.T) {
 	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
 	for _, want := range []string{

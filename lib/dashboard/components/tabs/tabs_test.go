@@ -344,6 +344,13 @@ func TestTabsTuningKeyGridAndAutoModeChip(t *testing.T) {
 	}
 }
 
+func TestTabsOpsHiddenStripLinkSwitchesTab(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	if !strings.Contains(html, `<label for="flint-tab-maintain" class="hidden-link" data-i18n-fmt="tab.ops.hidden_full"`) {
+		t.Error(`hidden-strip must be <label for="flint-tab-maintain" class="hidden-link">`)
+	}
+}
+
 func TestTabsOpsDoctorTiles(t *testing.T) {
 	html := renderTabsArea(t, fullTabsData())
 	for _, want := range []string{

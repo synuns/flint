@@ -603,6 +603,7 @@
   font-weight: 600;
   color: var(--text-success);
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .pfoot-cnt {

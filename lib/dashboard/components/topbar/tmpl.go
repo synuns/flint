@@ -27,7 +27,7 @@ const topbarTmpl = `{{define "topbar"}}{{with .Topbar}}<header id="topbar" class
 <div class="popover-foot">
 <span class="pf-status" data-i18n="nav.pop.doctor_ok">doctor: 정상 — 5체크 통과</span>
 <span class="spacer"></span>
-<span class="pf-link" data-i18n="nav.pop.view_tables">테이블 보기 →</span>
+<label for="flint-tab-ops" class="pf-link" data-i18n="nav.pop.view_tables">테이블 보기 →</label>
 </div>
 </div>
 </details>

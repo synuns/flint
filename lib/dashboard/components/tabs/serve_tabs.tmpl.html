@@ -395,7 +395,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
       {{end}}
     </div>
     {{if .Tabs.Ops.HiddenCount}}
-    <div class="hidden-strip"><span data-i18n-fmt="tab.ops.hidden_full" data-i18n-args="{{.Tabs.Ops.HiddenCount}}">숨김 {{.Tabs.Ops.HiddenCount}}건 — 유지보수 탭에서 전체 처리 →</span></div>
+    <div class="hidden-strip"><label for="flint-tab-maintain" class="hidden-link" data-i18n-fmt="tab.ops.hidden_full" data-i18n-args="{{.Tabs.Ops.HiddenCount}}">숨김 {{.Tabs.Ops.HiddenCount}}건 — 유지보수 탭에서 전체 처리 →</label></div>
     {{end}}
   </div>
   <div class="ops-div"></div>

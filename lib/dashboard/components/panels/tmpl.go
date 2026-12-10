@@ -102,7 +102,7 @@ const panelsTmpl = `
 {{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}
 <div class="pfoot">
 <span class="panel-spacer"></span>
-<span class="pfoot-more"><span data-i18n="panel.pending.view_all">전체</span> {{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span></span>
+<label for="flint-tab-pending" class="pfoot-more"><span data-i18n="panel.pending.view_all">전체</span> {{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span></label>
 <span class="pfoot-cnt"><span data-i18n="panel.pending.today_approved">오늘 승인</span> {{.Report.Curation.ApproveDone}} · <span data-i18n="panel.pending.expired">만료</span> {{.Report.Curation.MaintainExpire}}</span>
 </div>
 </section>
