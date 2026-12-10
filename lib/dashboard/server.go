@@ -64,6 +64,7 @@ func (s *ServeServer) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
 	mux.HandleFunc("POST /api/pending/{id}/approve", s.handlePendingApprove)
+	mux.HandleFunc("POST /api/pending/{id}/hold", s.handlePendingHold)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
 	mux.HandleFunc("GET /api/graph.json", func(w http.ResponseWriter, r *http.Request) {
 		serveGraphJSON(s.newStore, w, r)
@@ -191,6 +192,33 @@ func (s *ServeServer) handlePendingApprove(w http.ResponseWriter, r *http.Reques
 			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		default:
 			writeServeJSON(w, r, http.StatusInternalServerError, map[string]any{"error": "approve failed"})
+		}
+		return
+	}
+	writeServeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "id": id})
+}
+
+func (s *ServeServer) handlePendingHold(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || id < 1 {
+		writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid id"})
+		return
+	}
+	st, err := s.newStore(r.Context())
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "store unavailable"})
+		return
+	}
+	defer st.Close()
+	if err := knowledge.HoldPending(r.Context(), st, id); err != nil {
+		var ue *wire.UsageError
+		switch {
+		case errors.Is(err, db.ErrNotFound):
+			writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "not_found", "id": id})
+		case errors.As(err, &ue):
+			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": err.Error()})
+		default:
+			writeServeJSON(w, r, http.StatusInternalServerError, map[string]any{"error": "hold failed"})
 		}
 		return
 	}

@@ -214,6 +214,7 @@ type pendingJSONDoc struct {
 }
 
 func tabsPending(ctx context.Context, st wire.Store) PendingTab {
+	expireOverduePending(ctx, st)
 	var buf bytes.Buffer
 	if code := knowledge.RunPending(ctx, st, []string{"--json"}, strings.NewReader(""), &buf); code != 0 {
 		return PendingTab{Err: "pending unavailable"}

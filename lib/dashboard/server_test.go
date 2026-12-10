@@ -41,11 +41,18 @@ type fakeStore struct {
 	wire.HistoryStubs
 	approveErr  error
 	approvedIDs []int
+	holdErr     error
+	heldIDs     []int
 }
 
 func (f *fakeStore) Approve(ctx context.Context, id int, claim string) error {
 	f.approvedIDs = append(f.approvedIDs, id)
 	return f.approveErr
+}
+
+func (f *fakeStore) HoldPending(ctx context.Context, id int) error {
+	f.heldIDs = append(f.heldIDs, id)
+	return f.holdErr
 }
 
 func (f *fakeStore) Migrate(ctx context.Context) error { return nil }
@@ -656,6 +663,55 @@ func TestServePendingApproveHandler(t *testing.T) {
 	}
 }
 
+func TestServePendingHoldHandler(t *testing.T) {
+	fs := &fakeStore{}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17609)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	post := func(path string) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		return rec
+	}
+
+	rec := post("/api/pending/42/hold")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("hold status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("hold body not JSON: %v", err)
+	}
+	if payload["ok"] != true || payload["id"] != float64(42) {
+		t.Fatalf("hold payload = %v, want ok:true id:42", payload)
+	}
+	if len(fs.heldIDs) != 1 || fs.heldIDs[0] != 42 {
+		t.Fatalf("heldIDs = %v, want [42] — store HoldPending not called", fs.heldIDs)
+	}
+
+	if rec := post("/api/pending/abc/hold"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/0/hold"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("zero id status = %d, want 400", rec.Code)
+	}
+
+	fs.holdErr = errors.New("boom")
+	if rec := post("/api/pending/9/hold"); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("store error status = %d, want 500", rec.Code)
+	}
+
+	fs.holdErr = db.ErrNotFound
+	if rec := post("/api/pending/11/hold"); rec.Code != http.StatusNotFound {
+		t.Fatalf("not found status = %d, want 404", rec.Code)
+	}
+}
+
 func TestServePendingCardActionMarkup(t *testing.T) {
 	savedTabs := buildTabsData
 	t.Cleanup(func() { buildTabsData = savedTabs })
@@ -692,8 +748,9 @@ func TestServePendingCardActionMarkup(t *testing.T) {
 	js := rec.Body.String()
 	for _, want := range []string{
 		"/api/pending/",
+		"/hold'",
 		"data-action",
-		"dismissedPending",
+		"flint hold failed",
 		"pbtn--error",
 		"btn.disabled = true",
 	} {

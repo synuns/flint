@@ -4,10 +4,11 @@ const (
 	StatusPending     = "pending"
 	StatusActive      = "active"
 	StatusInvalidated = "invalidated"
+	StatusHold        = "hold"
 )
 
 func StatusVocabulary() []string {
-	return []string{StatusPending, StatusActive, StatusInvalidated}
+	return []string{StatusPending, StatusActive, StatusInvalidated, StatusHold}
 }
 
 func IsValidStatus(s string) bool {

@@ -230,6 +230,47 @@ func TestTuningTabRowsCurrentDefaultOverride(t *testing.T) {
 	}
 }
 
+func TestPendingTabExpiresOverdueOnServe(t *testing.T) {
+	shortRetry(t)
+	cap := &counterCaptureV{}
+	base := &fakeStore{}
+	f := &fakeMaintStore{fakeStore: base}
+	base.queryFn = cap.wrap(func(sql string, args []any) ([][]any, error) {
+		switch {
+		case strings.Contains(sql, "status IN ('pending', 'hold')"):
+			return [][]any{{int64(201), "오래된 후보", "요약 본문", daysAgo(9)}}, nil
+		case strings.Contains(sql, "status = 'pending'"):
+			return [][]any{
+				{202, "session[b] 짧은 항목", "짧", "import:demo.jsonl", daysAgo(6)},
+			}, nil
+		}
+		return nil, nil
+	})
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Pending.Available {
+		t.Fatalf("pending tab unavailable: %s", data.Pending.Err)
+	}
+	if len(f.invalidatedIDs) != 1 || len(f.invalidatedIDs[0]) != 1 || f.invalidatedIDs[0][0] != 201 {
+		t.Fatalf("invalidatedIDs = %v, want [[201]] — 만료 경과 항목 미무효화", f.invalidatedIDs)
+	}
+	if !strings.Contains(strings.Join(f.commits, ";"), "expire-pending: invalidated 1 rows") {
+		t.Fatalf("expire 커밋 메시지 누락: %v", f.commits)
+	}
+	if got := cap.sum("daily:maintain_expire:" + counterToday()); got != 1 {
+		t.Fatalf("maintain_expire 카운터 증분=%d, want 1", got)
+	}
+	byID := map[int]PendingItemCard{}
+	for _, it := range data.Pending.Items {
+		byID[it.ID] = it
+	}
+	if _, ok := byID[201]; ok {
+		t.Error("만료된 항목 201이 리스트에 잔존")
+	}
+	if _, ok := byID[202]; !ok {
+		t.Error("미만료 항목 202가 리스트에서 누락")
+	}
+}
+
 func TestBuildTabsDataToleratesStoreErrors(t *testing.T) {
 	f := newTabsFake()
 	f.queryErr = errFakeQuery
