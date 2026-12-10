@@ -356,6 +356,27 @@ func TestServeAssetEmbedded(t *testing.T) {
 	}
 }
 
+func TestServeAppJsTabScrollTracking(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17605)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"flint-tabs",
+		"doc.scrollHeight - doc.clientHeight - window.scrollY > 8",
+		"requestAnimationFrame",
+		"behavior: 'smooth'",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("app.js에 탭 전환 스크롤 추적 코드 %q 없음", want)
+		}
+	}
+}
+
 func TestServeDiagnoseJSON(t *testing.T) {
 	withCollectFake(t, fakeReportOutput(), nil)
 	s := newDashboardTestServer(t, 7, 17602)
