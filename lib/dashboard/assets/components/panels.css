@@ -544,6 +544,13 @@
   font-weight: 400;
 }
 
+.pbtn--error {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  cursor: not-allowed;
+}
+
 .pfoot {
   display: flex;
   flex-direction: row;

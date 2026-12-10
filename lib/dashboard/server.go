@@ -5,12 +5,15 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/synuns/flint/lib/db"
+	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/wire"
 )
@@ -60,6 +63,7 @@ func NewHandler(newStore func(context.Context) (wire.Store, error), days int) ht
 func (s *ServeServer) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
+	mux.HandleFunc("POST /api/pending/{id}/approve", s.handlePendingApprove)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
 	mux.HandleFunc("GET /api/graph.json", func(w http.ResponseWriter, r *http.Request) {
 		serveGraphJSON(s.newStore, w, r)
@@ -158,6 +162,39 @@ func (s *ServeServer) handleDiagnose(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeServeJSON(w, r, http.StatusOK, diagnosePayload(out, days))
+}
+
+func (s *ServeServer) handlePendingApprove(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || id < 1 {
+		writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid id"})
+		return
+	}
+	var body struct {
+		Claim string `json:"claim"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+	st, err := s.newStore(r.Context())
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "store unavailable"})
+		return
+	}
+	defer st.Close()
+	if _, err := knowledge.ApproveWithClaim(r.Context(), st, id, body.Claim); err != nil {
+		var ue *wire.UsageError
+		switch {
+		case errors.Is(err, db.ErrNotFound):
+			writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "not_found", "id": id})
+		case errors.As(err, &ue):
+			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": err.Error()})
+		default:
+			writeServeJSON(w, r, http.StatusInternalServerError, map[string]any{"error": "approve failed"})
+		}
+		return
+	}
+	writeServeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "id": id})
 }
 
 func (s *ServeServer) handleSection(w http.ResponseWriter, r *http.Request) {

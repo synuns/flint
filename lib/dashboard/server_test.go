@@ -39,6 +39,13 @@ func init() {
 
 type fakeStore struct {
 	wire.HistoryStubs
+	approveErr  error
+	approvedIDs []int
+}
+
+func (f *fakeStore) Approve(ctx context.Context, id int, claim string) error {
+	f.approvedIDs = append(f.approvedIDs, id)
+	return f.approveErr
 }
 
 func (f *fakeStore) Migrate(ctx context.Context) error { return nil }
@@ -490,5 +497,114 @@ func TestServeLocalOnly(t *testing.T) {
 	}
 	if host != "127.0.0.1" {
 		t.Fatalf("listener host = %q, want 127.0.0.1", host)
+	}
+}
+
+func TestServePendingApproveHandler(t *testing.T) {
+	fs := &fakeStore{}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17607)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	post := func(path, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		var rd *strings.Reader
+		if body != "" {
+			rd = strings.NewReader(body)
+		}
+		var req *http.Request
+		if rd != nil {
+			req = httptest.NewRequest(http.MethodPost, path, rd)
+		} else {
+			req = httptest.NewRequest(http.MethodPost, path, nil)
+		}
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	rec := post("/api/pending/42/approve", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("approve status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("approve body not JSON: %v", err)
+	}
+	if payload["ok"] != true || payload["id"] != float64(42) {
+		t.Fatalf("approve payload = %v, want ok:true id:42", payload)
+	}
+	if len(fs.approvedIDs) != 1 || fs.approvedIDs[0] != 42 {
+		t.Fatalf("approvedIDs = %v, want [42] — store Approve not called", fs.approvedIDs)
+	}
+
+	if rec := post("/api/pending/abc/approve", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/0/approve", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("zero id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/7/approve", `{"claim":"bogus"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid claim status = %d, want 400", rec.Code)
+	}
+
+	fs.approveErr = errors.New("boom")
+	if rec := post("/api/pending/9/approve", ""); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("store error status = %d, want 500", rec.Code)
+	}
+
+	fs.approveErr = db.ErrNotFound
+	if rec := post("/api/pending/11/approve", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("not found status = %d, want 404", rec.Code)
+	}
+}
+
+func TestServePendingCardActionMarkup(t *testing.T) {
+	savedTabs := buildTabsData
+	t.Cleanup(func() { buildTabsData = savedTabs })
+	buildTabsData = func(ctx context.Context, st wire.Store, rep ReportOutput) TabsData {
+		var td TabsData
+		td.Pending.Available = true
+		td.Pending.Items = []ops.PendingItemCard{
+			{ID: 31, Topic: "demo-topic", Verdict: "promote", AgeDays: 2, Origin: "observe"},
+		}
+		return td
+	}
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("page status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`data-id="31"`,
+		`data-action="approve"`,
+		`data-action="hold"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("pending 카드 마크업에 %q 없음 — 액션 위임 앵커 누락", want)
+		}
+	}
+
+	s := newDashboardTestServer(t, 7, 17608)
+	sh := s.Handler()
+	rec = dashboardGet(t, sh, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	js := rec.Body.String()
+	for _, want := range []string{
+		"/api/pending/",
+		"data-action",
+		"dismissedPending",
+		"pbtn--error",
+		"btn.disabled = true",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("app.js에 pending 액션 코드 %q 없음", want)
+		}
 	}
 }

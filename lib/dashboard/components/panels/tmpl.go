@@ -107,7 +107,7 @@ const panelsTmpl = `
 {{range $i, $it := .Tabs.Pending.Items}}{{if lt $i 3}}{{template "pending_row_item" $it}}{{end}}{{end}}
 </section>{{end}}
 {{end}}
-{{define "pending_row_item"}}<div class="pending-card">
+{{define "pending_row_item"}}<div class="pending-card" data-id="{{.ID}}">
 <div class="prow prow--head">
 <span class="pending-row-id mono" id="id-{{.ID}}">#{{.ID}}</span>
 <span class="pending-row-topic">{{.Topic}}</span>
@@ -121,8 +121,8 @@ const panelsTmpl = `
 <div class="prow prow--meta">
 <span class="pending-row-meta"><span data-i18n="panel.pending.age_prefix">대기</span> +{{.AgeDays}}d · {{.Origin}}</span>
 <span class="panel-spacer"></span>
-<button type="button" class="pbtn pbtn--approve" data-i18n="panel.pending.approve">승인</button>
-<button type="button" class="pbtn pbtn--hold" data-i18n="panel.pending.hold">보류</button>
+<button type="button" class="pbtn pbtn--approve" data-action="approve" data-i18n="panel.pending.approve">승인</button>
+<button type="button" class="pbtn pbtn--hold" data-action="hold" data-i18n="panel.pending.hold">보류</button>
 </div>
 </div>{{end}}
 `

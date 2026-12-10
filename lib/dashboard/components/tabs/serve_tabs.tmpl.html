@@ -152,7 +152,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
   {{else}}
   <div class="pending-grid">
     {{range .Tabs.Pending.Items}}
-    <div class="pending-card card">
+    <div class="pending-card card" data-id="{{.ID}}">
       <div class="pending-head">
         <span class="mono">#{{.ID}}</span>
         <span class="pending-topic">{{.Topic}}</span>
