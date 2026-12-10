@@ -374,7 +374,7 @@ func TestTabsOpsDoctorGridCSS(t *testing.T) {
 	html := renderTabsArea(t, fullTabsData())
 	for _, want := range []string{
 		`#flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}`,
-		`#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;line-height:1.35;color:var(--text-primary);overflow-wrap:break-word}`,
+		`#flint-tabs .ops-tile-name{flex:1;min-width:0;font-size:11px;font-weight:600;line-height:1.35;color:var(--text-primary);overflow-wrap:break-word}`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("자가진단 그리드 CSS에 %q 없음", want)
@@ -382,6 +382,23 @@ func TestTabsOpsDoctorGridCSS(t *testing.T) {
 	}
 	if strings.Contains(html, `#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`) {
 		t.Error("자가진단 타일 라벨에 ellipsis 잔존")
+	}
+}
+
+func TestTabsOpsCardsOneLineLayout(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`#flint-tabs .ops-tile{display:flex;align-items:center;gap:4px;min-width:0;padding:9px 11px;`,
+		`#flint-tabs .ops-mc-id{font-family:var(--font-mono),monospace;font-size:11px;font-weight:600;color:var(--text-primary);white-space:nowrap;flex:none}`,
+		`#flint-tabs .ops-mc-why{flex:1;min-width:0;font-size:10px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`,
+		`#flint-tabs .ops-cnt{display:flex;align-items:baseline;gap:5px;min-width:0;padding:9px 11px;`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("운영 카드 한 줄 배치 CSS에 %q 없음", want)
+		}
+	}
+	if strings.Contains(html, `ops-tile-head`) || strings.Contains(html, `ops-tile-spacer`) {
+		t.Error("자가진단 타일에 세로 스택 래퍼 잔존")
 	}
 }
 
