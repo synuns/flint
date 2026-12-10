@@ -324,6 +324,19 @@ go test ./internal/doclint -count=1
 기대: PASS.
 **Steps:** 1 ARCHITECTURE.md 작성, 2 docs/README.md 색인 작성, 3 doclint PASS
 
+### T12 doclint skip baseline 갱신(F-T9-1) · Complexity 1 (O-1) · Est. context 4k
+**Owns:** internal/doclint/test_delete_skip_test.go, docs/plans/2026-12-10-structure-regime.md
+**Components:** 1 · **LOC owned:** 1 · **Tests:** fast · **Kind:** mechanical · **Model:** sonnet · **Est. time:** 0.5 min
+**Consumes:** mcp 주입화 — 4심볼 주입 (T9)
+**Produces:** testBaseline 표 lib/mcp skip 10→12 갱신(T9 주입화로 신규 t.Skip 2건) — 이 계상 블록 자체도 이 태스크 Owns에 포함
+**Review Focus:** contract(등록 수치 실측 일치)
+**Test code (verbatim):**
+```sh
+go test ./internal/doclint -count=1 -run TestNoSkipIncrease
+```
+기대: PASS.
+**Steps:** 1 baseline 표 lib/mcp 행 skips 12 갱신, 2 검증 PASS
+
 ## Review Focus
 
 | 패키지 | 앱 유형 | 범주 | 위험 |
