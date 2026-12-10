@@ -6,6 +6,8 @@
 
 html {
   background: var(--bg);
+  scroll-behavior: smooth;
+  overflow-y: auto;
 }
 
 body {
@@ -15,6 +17,8 @@ body {
   font-family: var(--font-label);
   font-size: 14px;
   line-height: 1.5;
+  min-height: 100vh;
+  overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -27,6 +31,8 @@ body {
 
 main {
   padding: 28px;
+  padding-bottom: 48px;
+  overflow-x: hidden;
 }
 
 .chip {
@@ -170,6 +176,7 @@ main {
 
   main {
     padding: 14px 16px;
+    padding-bottom: 48px;
   }
 
   .card {
@@ -191,6 +198,7 @@ main {
 
   main {
     padding: 12px;
+    padding-bottom: 48px;
   }
 
   .card {
