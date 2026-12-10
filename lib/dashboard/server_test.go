@@ -348,6 +348,9 @@ func TestServeAssetEmbedded(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("base.css status = %d, want 200 — embed path broken", rec.Code)
 	}
+	if b := rec.Body.String(); !strings.Contains(b, "scrollbar-gutter: stable") {
+		t.Fatalf("base.css missing html scrollbar-gutter: stable — modal-open overflow shift regression")
+	}
 
 	rec = dashboardGet(t, h, "/assets/components/loop-band.css")
 	if rec.Code != http.StatusOK {
