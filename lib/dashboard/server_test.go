@@ -765,3 +765,24 @@ func TestServePendingCardActionMarkup(t *testing.T) {
 		}
 	}
 }
+
+func TestServeGrassHeatGridOffsetZero(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `viewBox="0 0 739 125"`) {
+		t.Fatal("heat-grid viewBox mismatch")
+	}
+	if !strings.Contains(body, `x="0" y="24"`) {
+		t.Fatal("heat-grid first cell must start at x=0")
+	}
+	if !strings.Contains(body, `x="728" y="24"`) {
+		t.Fatal("heat-grid last column must be at x=728")
+	}
+	if strings.Contains(body, `x="758"`) || strings.Contains(body, `x="30" y="24"`) {
+		t.Fatal("heat-grid cells contain stale +30 offset")
+	}
+}
