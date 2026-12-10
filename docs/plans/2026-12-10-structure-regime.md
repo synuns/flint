@@ -1,5 +1,7 @@
 # 구조 관리 체계 — 설계+플랜 (2026-12-10)
 
+상태: active
+
 **Detail:** tests · **Target-min:** 11 · **Spec:** 이 문서 §설계·§Ruling
 
 **전역 제약:** 언어 Go(스크립트 1건 Python). 테스트 `go test ./<pkg> -count=1`.
@@ -333,7 +335,7 @@ go test ./internal/doclint -count=1
 | lib/cli | 라이브러리 | state | fn var 선언 보존 |
 | docs | 문서 | file | 색인 정합·링크 |
 
-**Probe entry:** archlint run=go test ./internal/archlint · check_structure run=python3 scripts/test_check_structure.py · mcp run=go test ./lib/mcp · cli run=go test ./lib/cli · ops run=go test ./lib/ops
+**Probe entry:** run=go test ./internal/archlint · run=python3 scripts/test_check_structure.py · run=go test ./lib/mcp · run=go test ./lib/cli · run=go test ./lib/ops
 
 ## Self-review
 
