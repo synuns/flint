@@ -6,6 +6,7 @@ import (
 	"html"
 	"html/template"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -522,6 +523,26 @@ func TestGrassTemplateI18nKeysAndDelegation(t *testing.T) {
 	}
 	if strings.Contains(out, "c.addEventListener(") || strings.Contains(out, "b.addEventListener('click', function () { apply(") {
 		t.Fatal("밴드 요소에 직접 리스너 부착 잔재 — main 교체 시 소실")
+	}
+}
+
+func TestGrassGridFillsBandEdge(t *testing.T) {
+	saved := grassNowFn
+	grassNowFn = grassTestNow
+	t.Cleanup(func() { grassNowFn = saved })
+	data := newGrassCardData(context.Background(), &grassFakeStore{now: grassTestNow()})
+	out := renderGrassCard(t, data)
+	if !strings.Contains(out, `<rect class="heat-c heat-l0" data-date="2025-12-01" x="0" y="24" width="11"`) {
+		t.Fatal("첫 셀이 x=0에서 시작하지 않음 — 밴드 좌측 오프셋 잔여")
+	}
+	if !strings.Contains(out, `<text x="0" y="12"`) {
+		t.Fatal("첫 월 라벨이 x=0에서 시작하지 않음 — 라벨 폭 오프셋 잔여")
+	}
+	if !strings.Contains(out, `.heat-grid{width:100%;height:auto;display:block}`) {
+		t.Fatal("SVG 폭 100%·블록 정합 CSS 없음 — 밴드 폭 미충전")
+	}
+	if want := `viewBox="0 0 ` + strconv.Itoa(52*14+11) + ` 125"`; !strings.Contains(out, want) {
+		t.Fatalf("viewBox 폭이 셀 총폭(52*14+11=739)과 불일치: want %s", want)
 	}
 }
 
