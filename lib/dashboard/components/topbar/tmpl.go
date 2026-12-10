@@ -15,19 +15,19 @@ const topbarTmpl = `{{define "topbar"}}{{with .Topbar}}<header id="topbar" class
 <summary class="chip db-pill" id="db-chip"><span class="db-dot" aria-hidden="true"></span><span class="db-pill-t">{{if .EngineOK}}{{.EngineKind}} {{.EngineVersion}}{{else}}db{{end}}</span><span class="caret" aria-hidden="true">&#9662;</span></summary>
 <div class="popover-body">
 <div class="popover-head">
-<span class="ph-title">{{if .EngineOK}}flint DB · 정상{{else}}flint DB · 확인 필요{{end}}</span>
+{{if .EngineOK}}<span class="ph-title" data-i18n="nav.db.ok">flint DB · 정상</span>{{else}}<span class="ph-title" data-i18n="nav.db.check">flint DB · 확인 필요</span>{{end}}
 <span class="spacer"></span>
-<span class="ph-meta">v19 · 기준 정합</span>
+<span class="ph-meta">v19 · <span data-i18n="nav.db.version_note">기준 정합</span></span>
 </div>
-<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label">크기</span><span class="spacer"></span><span class="pr-val">47.2MB</span></div>
-<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label">행</span><span class="spacer"></span><span class="pr-val">1,204</span></div>
-<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label">테이블</span><span class="spacer"></span><span class="pr-val">17 + 뷰 5</span></div>
-<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label">백업</span><span class="spacer"></span><span class="pr-val">9시간 전</span></div>
+<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label" data-i18n="nav.pop.size">크기</span><span class="spacer"></span><span class="pr-val">47.2MB</span></div>
+<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label" data-i18n="nav.pop.rows">행</span><span class="spacer"></span><span class="pr-val">1,204</span></div>
+<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label" data-i18n="nav.pop.tables">테이블</span><span class="spacer"></span><span class="pr-val">17 + <span data-i18n="nav.pop.views_unit">뷰</span> 5</span></div>
+<div class="pr-row"><span class="pr-dot" aria-hidden="true"></span><span class="pr-label" data-i18n="nav.pop.backup">백업</span><span class="spacer"></span><span class="pr-val">9<span data-i18n="nav.pop.hours_ago">시간 전</span></span></div>
 <div class="popover-div" aria-hidden="true"></div>
 <div class="popover-foot">
-<span class="pf-status">doctor: 정상 — 5체크 통과</span>
+<span class="pf-status" data-i18n="nav.pop.doctor_ok">doctor: 정상 — 5체크 통과</span>
 <span class="spacer"></span>
-<span class="pf-link">테이블 보기 →</span>
+<span class="pf-link" data-i18n="nav.pop.view_tables">테이블 보기 →</span>
 </div>
 </div>
 </details>

@@ -37,10 +37,10 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 {{range .Cells}}<rect class="heat-c heat-l{{.Level}}" data-date="{{.Date}}" x="{{.X}}" y="{{.Y}}" width="11" height="11" rx="3" aria-label="{{.Date}} · {{.Count}}"></rect>
 {{end}}</svg>
 <footer class="heat-foot">
-<span class="heat-total"><span data-heat-foot-range data-i18n="grass.range.recall">최근 90일</span> <span data-i18n="grass.total">총</span> <span data-heat-foot-name data-i18n="grass.metric.recall">회상</span> <strong class="num" data-heat-total>{{.Total}}</strong>회</span>
+<span class="heat-total"><span data-heat-foot-range data-i18n="grass.range.recall">최근 90일</span> <span data-i18n="grass.total">총</span> <span data-heat-foot-name data-i18n="grass.metric.recall">회상</span> <strong class="num" data-heat-total>{{.Total}}</strong><span data-i18n="grass.count_unit">회</span></span>
 <span class="heat-spacer"></span>
 <span class="heat-legend"><span data-i18n="grass.legend.less">적음</span><span class="heat-sw heat-l0"></span><span class="heat-sw heat-l1"></span><span class="heat-sw heat-l2"></span><span class="heat-sw heat-l3"></span><span class="heat-sw heat-l4"></span><span data-i18n="grass.legend.more">많음</span></span>
-<span class="heat-utc">UTC 기준</span>
+<span class="heat-utc" data-i18n="grass.utc_note">UTC 기준</span>
 </footer>
 <div class="tooltip heat-tip" data-heat-tip hidden aria-hidden="true"><span class="heat-tip-main" data-heat-tip-main></span><span class="heat-tip-sub" data-heat-tip-sub></span></div>
 <script>
@@ -50,10 +50,16 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
   }
   var SOURCES = { recall: 'recall_events', write: 'knowledge', pair: 'read_events' };
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var WDK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  function t(key, fallback) {
+    if (window.flint && window.flint.t) return window.flint.t(key, fallback);
+    return fallback;
+  }
   function tipDate(date) {
     var p = date.split('-');
     var d = new Date(date + 'T00:00:00Z');
-    return parseInt(p[1], 10) + '월 ' + parseInt(p[2], 10) + '일 (' + WD[d.getUTCDay()] + ')';
+    var w = t('grass.wd.' + WDK[d.getUTCDay()], WD[d.getUTCDay()]);
+    return t('grass.tooltip_date', '{m}월 {d}일 ({w})').replace('{m}', parseInt(p[1], 10)).replace('{d}', parseInt(p[2], 10)).replace('{w}', w);
   }
   function syncMeta(band, button) {
     var win = button.querySelector('.heat-win');
@@ -96,7 +102,7 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
     var name = active ? active.textContent : key;
     var main = tip.querySelector('[data-heat-tip-main]');
     var sub = tip.querySelector('[data-heat-tip-sub]');
-    if (main) { main.textContent = tipDate(cell.getAttribute('data-date')) + ' · ' + name + ' ' + (d ? d.c : 0) + '회'; }
+    if (main) { main.textContent = tipDate(cell.getAttribute('data-date')) + ' · ' + name + ' ' + (d ? d.c : 0) + t('grass.count_unit', '회'); }
     if (sub) { sub.textContent = name + ' · ' + (SOURCES[key] || 'recall_events'); }
     tip.hidden = false;
     tip.setAttribute('aria-hidden', 'false');

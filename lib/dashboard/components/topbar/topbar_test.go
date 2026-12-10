@@ -132,15 +132,15 @@ func TestTopbarPopoverStructure(t *testing.T) {
 	for _, want := range []string{
 		`class="popover-head"`,
 		"flint DB · 정상",
-		"v19 · 기준 정합",
+		"v19 · <span data-i18n=\"nav.db.version_note\">기준 정합</span>",
 		`class="popover-div"`,
 		`class="popover-foot"`,
 		"doctor: 정상 — 5체크 통과",
 		"테이블 보기 →",
 		">47.2MB<",
 		">1,204<",
-		">17 + 뷰 5<",
-		">9시간 전<",
+		">17 + <span data-i18n=\"nav.pop.views_unit\">뷰</span> 5<",
+		">9<span data-i18n=\"nav.pop.hours_ago\">시간 전</span><",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("popover missing %q", want)
