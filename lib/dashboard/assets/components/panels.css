@@ -533,8 +533,12 @@
 }
 
 .pbtn--approve {
-  background: #0F1411;
-  color: var(--text-primary);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.pbtn--approve:hover {
+  background: var(--accent-hover);
 }
 
 .pbtn--hold {
