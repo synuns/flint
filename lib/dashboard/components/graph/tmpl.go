@@ -122,7 +122,7 @@ var graphPageTmpl = template.Must(template.New("graph_page").Parse(`<!doctype ht
   <section class="graph-head">
     <div class="graph-head-row">
       <h1 data-i18n="graph.title">지식 그래프</h1>
-      <button class="graph-help" id="graph-help" type="button" title="그래프 안내" data-i18n-title="graph.help" aria-label="그래프 안내" data-i18n-aria-label="graph.help">?</button>
+      <button class="graph-help" id="graph-help" type="button" title="지식 그래프 — 노드는 active·pending 지식, 엣지는 관계(refines·supports·contradicts·duplicates·lineage). 노드 색은 최근 회상 시점: 7일 내 hot, 30일 내 warm, 그 외 cold, 무독 별도" data-i18n-title="graph.help" aria-label="그래프 안내" data-i18n-aria-label="graph.help">?</button>
       <p class="graph-meta">
         <span data-i18n="hero.stat.active">활성 지식</span>
         <span class="num" id="graph-n-active"></span>

@@ -169,6 +169,49 @@ func TestHeroSavingsNoteKey(t *testing.T) {
 	}
 }
 
+func TestHeroHelpBtnMetricDescriptions(t *testing.T) {
+	data := newHeroData(heroReport(), 7, heroTabs())
+	html := renderHero(t, data)
+	for _, want := range []string{
+		`data-i18n-title="hero.help.active"`,
+		`data-i18n-title="hero.help.hit_pct"`,
+		`data-i18n-title="hero.help.dup_prevented"`,
+		`data-i18n-title="hero.help.pending"`,
+		`title="활성 지식 수 — status가 active인 지식 행, 무효화·pending·만료 제외. 90일 미접근·무독은 보조 지표로 별도 집계"`,
+		`title="검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 회상 reads · 리포트 기간 일별 합산 기준"`,
+		`title="리포트 기간 동안 content_hash가 기존 지식과 같아 저장을 건너뛴 중복 쓰기 수 — 절약 하한은 차단 건수 × 요약 평균 바이트"`,
+		`title="status가 pending인 승인 대기 지식 수 — 승급·병합·만료 판정 대기. 최고령 대기 일수와 만료 임박 건수 표기"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("help html missing %s", want)
+		}
+	}
+	for _, stale := range []string{
+		`title="Active knowledge"`,
+		`title="Recall hit rate"`,
+		`title="Duplicates prevented"`,
+		`title="Pending approvals"`,
+	} {
+		if strings.Contains(html, stale) {
+			t.Errorf("help html must not contain english def title %s", stale)
+		}
+	}
+}
+
+func TestHeroHeadlineHelpFixedHint(t *testing.T) {
+	data := newHeroData(heroReport(), 7, heroTabs())
+	html := renderHero(t, data)
+	if !strings.Contains(html, `data-i18n-title="hero.headline_hint"`) {
+		t.Fatal("headline help i18n key missing")
+	}
+	if !strings.Contains(html, `title="세션 시작 시 주입되는 [flint] 헤드라인"`) {
+		t.Fatal("headline help fixed hint missing")
+	}
+	if data.Headline != "" && strings.Contains(html, `title="`+data.Headline+`"`) {
+		t.Fatal("headline help must not leak headline data as title")
+	}
+}
+
 func TestHeroStatAlertMapping(t *testing.T) {
 	rep := heroReport()
 	rep.Diagnosis = []dashboard.DiagnosisItem{

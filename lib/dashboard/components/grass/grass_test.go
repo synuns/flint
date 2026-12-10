@@ -407,6 +407,12 @@ func TestGrassHeadMetaComposition(t *testing.T) {
 	if !strings.Contains(out, `class="heat-help"`) || !strings.Contains(out, `class="heat-help-q"`) {
 		t.Fatal("헤드 도움말 배지(14x14 r7·? 표기) 없음")
 	}
+	if !strings.Contains(out, `data-i18n-title="grass.help"`) {
+		t.Fatal("잔디 도움말 i18n 키 없음")
+	}
+	if !strings.Contains(out, `농도 1~4는 활동 있는 날의 사분위수 기준, UTC 집계"`) {
+		t.Fatal("잔디 도움말 계산식 해설 없음")
+	}
 	if rw := strings.Count(out, `class="heat-win"`); rw != 3 {
 		t.Fatalf("세그먼트 기간 서브라벨(2행 구조) = %d, want 3(회상·쓰기·결합)", rw)
 	}

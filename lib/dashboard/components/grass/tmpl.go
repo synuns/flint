@@ -23,7 +23,7 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 </style>
 <header class="heat-head">
 <h2 data-i18n="grass.title">활동 잔디</h2>
-<span class="heat-help" aria-hidden="true"><span class="heat-help-q">?</span></span>
+<span class="heat-help" aria-hidden="true" title="지표별 일별 활동량 — 회상(회상 이벤트·최근 90일), 쓰기(지식 적재·전체 기간), 결합(회상 후 일정 창, 기본 30분 내 이어진 쓰기·최근 14일). 농도 1~4는 활동 있는 날의 사분위수 기준, UTC 집계" data-i18n-title="grass.help"><span class="heat-help-q">?</span></span>
 <span class="heat-spacer"></span>
 <div class="heat-controls" role="group" aria-label="지표 전환" data-i18n-aria-label="grass.metric_group">
 <button type="button" data-heat-metric="recall" class="active" aria-pressed="true"><span class="heat-name" data-i18n="grass.metric.recall">회상</span><span class="heat-win" data-i18n="grass.range.recall">최근 90일</span></button>

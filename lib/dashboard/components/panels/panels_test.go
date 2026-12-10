@@ -65,6 +65,25 @@ func renderPanelsRow(t *testing.T, page Data) string {
 	return b.String()
 }
 
+func TestPanelsHelpDescriptions(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	for _, want := range []string{
+		`data-i18n-title="panel.help.recall_quality"`,
+		`data-i18n-title="panel.help.token_economy"`,
+		`data-i18n-title="panel.help.pending_queue"`,
+		`title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균"`,
+		`title="표면별 일일 주입 바이트 — 조회 주입(호출 시)·시작 요약(상시)·프로젝트 요약. 절약 하한 = 중복 차단 수 × 요약 평균 바이트, p95 = 최근 주입 크기의 상위 5%(표본 5건 미만이면 미표시)"`,
+		`title="pending 큐 선두 3건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("panels help html missing %s", want)
+		}
+	}
+	if n := strings.Count(out, `<span class="panel-help"`); n != 3 {
+		t.Fatalf("panel-help count = %d, want 3", n)
+	}
+}
+
 func TestPanelsDefinesExist(t *testing.T) {
 	tmpl := parsePanelsTmpl(t)
 	for _, name := range []string{"panels_row", "pending_row_item"} {
