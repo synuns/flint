@@ -367,9 +367,10 @@ func TestServeAppJsTabScrollTracking(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		"flint-tabs",
-		"doc.scrollHeight - doc.clientHeight - window.scrollY > 8",
+		"doc.scrollHeight - doc.clientHeight - window.scrollY <= 8",
 		"requestAnimationFrame",
 		"behavior: 'smooth'",
+		"var wasAtEnd = atDocEnd()",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("app.js에 탭 전환 스크롤 추적 코드 %q 없음", want)
