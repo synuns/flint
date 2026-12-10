@@ -125,6 +125,7 @@
   "tab.tuning": {"ko": "튜닝·자동조정", "en": "Tuning & autotune"},
   "tab.ops": {"ko": "운영 상태", "en": "Operations"},
   "tab.health.all_clear": {"ko": "모든 신호 문제 없음", "en": "All signals clear"},
+  "tab.health.all_clear_sub": {"ko": "신호가 발동되면 이 화면에 원인값·산식·권고 조치가 함께 표시됩니다", "en": "When a signal fires, its cause, formula, and recommended action appear here"},
   "tab.health.signal": {"ko": "신호", "en": "Signal"},
   "tab.health.basis": {"ko": "근거", "en": "Basis"},
   "tab.health.action": {"ko": "조치", "en": "Action"},
@@ -152,6 +153,7 @@
   "tab.health.warn": {"ko": "주의", "en": "Watch"},
   "tab.health.alerts": {"ko": "개 신호 주의", "en": " signals need attention"},
   "tab.pending.empty": {"ko": "승인 대기 없음", "en": "Nothing pending"},
+  "tab.pending.hint": {"ko": "7일 초과 시 자동 알림 · 상한 50", "en": "auto alert after 7 days · cap 50"},
   "tab.pending.unavailable": {"ko": "승인 대기 정보를 가져올 수 없음", "en": "Pending data unavailable"},
   "tab.pending.expiring_soon": {"ko": "만료 임박", "en": "Expiring soon"},
   "tab.pending.verdict.promote": {"ko": "승급 후보", "en": "Promote candidate"},
@@ -169,6 +171,7 @@
   "tab.ops.hidden": {"ko": "숨김", "en": "hidden"},
   "tab.ops.hidden_link": {"ko": "유지보수 탭에서 전체 보기 →", "en": "See all in Maintenance →"},
   "tab.tuning.override": {"ko": "오버라이드", "en": "Override"},
+  "tab.tuning.thresholds": {"ko": "임계값 · 현재 / 기본", "en": "Thresholds · current / default"},
   "tab.tuning.unavailable": {"ko": "튜닝 정보를 가져올 수 없음", "en": "Tuning data unavailable"},
 
   "loop.title": {"ko": "기억 루프", "en": "Memory loop"},

@@ -139,11 +139,14 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 		"모순", "중복", "미접촉", ">90<span", "일 미접촉",
 		`href="/graph"`,
 		"lineage-node", "lineage-children",
-		"conf_floor", "0.85", "tuning-override", "오버라이드",
+		"conf_floor", "0.85", "tuning-card", "tuning-cur", "tuning-def", "오버라이드",
 		"ops-dot--ok", "ops-dot--warn", "ops-dot--fail", "ops-dot--skip",
 		`>2</span>건`, `data-i18n="tab.ops.hidden"`,
 		"native", "mode",
 		`class="ops-cnt-value num">7<`,
+		`data-i18n="tab.pending.hint"`,
+		`class="chip chip--alert"`,
+		`class="suspect-grid"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("tabs_area 렌더 결과에 %q 없음", want)
@@ -181,11 +184,18 @@ func TestTabsPencilValues(t *testing.T) {
 		"border-color:transparent;color:var(--text-primary);font-weight:600",
 		"#flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px}",
 		"padding:16px;flex-direction:column;gap:14px",
+		"#flint-tabs>#flint-tab-pending-panel,#flint-tabs>#flint-tab-maintain-panel{gap:10px}",
+		"background:var(--status-ok-bg);border-radius:10px;padding:14px 16px",
 		"width:10px;height:10px;border-radius:5px",
 		"repeat(3,minmax(0,1fr));gap:10px",
-		"min-height:55px;padding:10px 12px;border-radius:8px;background:var(--surface-sunken)",
-		"width:162px;min-height:55px",
-		"margin-left:auto",
+		"gap:5px;padding:10px 12px;border-radius:9px;background:var(--surface-sunken)",
+		"outline:1px solid var(--line);outline-offset:-0.5px",
+		"padding:1px 6px;border-radius:4px;font-size:9px",
+		"font-size:9px;color:var(--text-muted)",
+		"gap:7px;padding:10px 12px;border-radius:9px",
+		"repeat(2,minmax(0,1fr));gap:10px",
+		"font-size:12px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
+		"gap:4px;flex:1 1 0;min-width:0;padding:9px 11px;border-radius:8px",
 		"border:1px dashed var(--line)",
 	} {
 		if !strings.Contains(html, want) {
@@ -194,6 +204,38 @@ func TestTabsPencilValues(t *testing.T) {
 	}
 	if strings.Contains(html, "margin-top:16px") {
 		t.Error("탭 바디 margin-top 잔존 — pencil은 padding 16px·gap 14px")
+	}
+	if strings.Contains(html, "width:162px") || strings.Contains(html, "min-height:55px") {
+		t.Error("고정 폭/최소높이 타일 잔존 — pencil은 flex 1 1 0")
+	}
+}
+
+func TestTabsSigGridAndBodyPaddingRegression(t *testing.T) {
+	data := tabsTestData()
+	data.Tabs.Health = ops.HealthTab{AllNormal: true, Signals: healthSignals(9)}
+	html := renderTabsArea(t, data)
+	for _, want := range []string{
+		"#flint-tabs>.tab-panel{padding:16px;flex-direction:column;gap:14px}",
+		"#flint-tabs .signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("건강 신호 3열/바디 패딩 규칙 없음: %q", want)
+		}
+	}
+	media768 := regexp.MustCompile(`@media \(max-width:768px\)\{[^@]*\}`).FindString(html)
+	if media768 == "" {
+		t.Fatal("768 반응형 블록 없음")
+	}
+	for _, want := range []string{
+		"#flint-tabs .signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}",
+		"#flint-tabs .suspect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}",
+	} {
+		if !strings.Contains(media768, want) {
+			t.Errorf("768 그리드 축소 규칙 없음: %q", want)
+		}
+	}
+	if !strings.Contains(html, "#flint-tabs .signal-grid,#flint-tabs .suspect-grid,#flint-tabs .pending-grid,#flint-tabs .tuning-grid{grid-template-columns:minmax(0,1fr)}") {
+		t.Error("390 단일열 축소 규칙 없음")
 	}
 }
 
@@ -244,7 +286,7 @@ func TestTabsMaintainEmpty(t *testing.T) {
 	if !strings.Contains(html, `data-i18n="tab.maintenance.empty"`) {
 		t.Error("유지보수 빈 상태 안내 없음")
 	}
-	if strings.Contains(html, "suspect-card") || strings.Contains(html, "lineage-tree") {
+	if strings.Contains(html, `class="suspect-card"`) || strings.Contains(html, "lineage-tree") {
 		t.Error("빈 유지보수에 용의 카드·계보 렌더됨")
 	}
 }
@@ -256,8 +298,8 @@ func TestTabsTuningUnavailable(t *testing.T) {
 	if !strings.Contains(html, `data-i18n="tab.tuning.unavailable"`) {
 		t.Error("튜닝 불가 안내 없음")
 	}
-	if strings.Contains(html, `class="tuning-table"`) {
-		t.Error("불가 상태에서 튜닝 테이블 렌더됨")
+	if strings.Contains(html, `class="tuning-grid"`) {
+		t.Error("불가 상태에서 튜닝 그리드 렌더됨")
 	}
 }
 
