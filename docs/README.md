@@ -2,6 +2,7 @@
 
 > docs/의 색인과 유지 규칙. 새 문서를 만들기 전에 이 문서의 배치 규칙(§2)을
 > 따른다. 문서 정합성은 `internal/doclint`(go test)이 게이트한다(§5).
+> 코드 구조 지도는 루트 [ARCHITECTURE.md](../ARCHITECTURE.md) 참조.
 
 ## 1. 문서 지도
 
@@ -12,6 +13,8 @@
 | | [TUNING.md](TUNING.md) | 임계값 튜닝 가이드(기본값 + meta 오버라이드) |
 | | [METRICS.md](METRICS.md) | 효과 계측 기준(지표 정의·라벨) |
 | | [PERF.md](PERF.md) | 성능 측정 관례·벤치마크 |
+| | [BREW.md](BREW.md) | Homebrew 배포(repo 내 formula·CI 자동 갱신) |
+| | [dashboard/](dashboard/) | 대시보드 컴포넌트 문서 |
 | **기여** | [adr/](adr/) | 아키텍처 결정 기록(ADR) |
 | | [contracts/](contracts/) | 표면 계약 — cli·hooks·mcp·bridge·plugin·registry |
 | | [adapters/](adapters/) | 하니스별 연결 가이드(17종) |
