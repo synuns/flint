@@ -4,6 +4,7 @@
   z-index: 100;
   background: var(--topbar-bg);
   color: #ECEBE6;
+  border-bottom: 1px solid var(--dark-line);
   padding: 12px 18px;
   display: flex;
   align-items: center;

@@ -1,8 +1,8 @@
 .hero {
   background: var(--hero-bg);
-  color: #ECEBE6;
-  border: 1px solid #2E3833;
-  border-radius: 12px;
+  color: var(--text-primary);
+  border: 1px solid var(--dark-line-alt);
+  border-radius: var(--radius-xl);
   padding: 22px;
   margin-bottom: 28px;
   display: flex;
@@ -20,7 +20,7 @@
   background: var(--banner-alert);
   outline: 1px solid var(--alert-line);
   outline-offset: -0.5px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
   margin: 0;
   display: flex;
@@ -32,7 +32,7 @@
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--alert-dot);
   flex: none;
 }
@@ -64,7 +64,7 @@
   flex: none;
   outline: 1px solid #3A4A42;
   outline-offset: -0.5px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 600;
@@ -79,7 +79,7 @@
 
 .hero .hero-banner.is-warn {
   background: var(--banner-warn);
-  outline-color: #4A3A1D;
+  outline-color: var(--banner-warn-line);
 }
 
 .hero .hero-banner.is-warn .banner-dot {
@@ -93,7 +93,7 @@
 .hero .hero-stat {
   background: var(--stat-bg);
   border: 1px solid var(--stat-line);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -101,12 +101,12 @@
 }
 
 .hero .label {
-  color: #9AA9A3;
+  color: var(--text-hint);
   font-size: 11px;
 }
 
 .hero .value {
-  color: #F2F5F3;
+  color: var(--text-value);
   font-size: 30px;
   font-weight: 600;
 }
@@ -154,10 +154,10 @@
   flex-direction: row;
   gap: 10px;
   align-items: center;
-  background: #161D19;
-  border-radius: 9px;
+  background: var(--dark-deep);
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
-  border: 1px solid #2E3833;
+  border: 1px solid var(--dark-line-alt);
 }
 
 .hero-headline code {
@@ -183,7 +183,7 @@
 }
 
 .hero .hero-stat.is-alert .value {
-  color: #E8A090;
+  color: var(--alert-accent);
 }
 
 .hero .stat-lr {
@@ -216,14 +216,14 @@
 
 .hero .stat-unit {
   font-size: 12px;
-  color: #9AA9A3;
+  color: var(--text-hint);
 }
 
 .hero .help-btn {
   width: 14px;
   height: 14px;
   background: #31423A;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -244,33 +244,33 @@
 }
 
 .hero .delta-chip {
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   padding: 2px 6px;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  color: #7CC49B;
-  background: #1E3A2F;
+  color: var(--text-success);
+  background: var(--status-ok-bg);
   white-space: nowrap;
 }
 
 .hero .delta-chip--warn {
   color: #E0A458;
-  background: #3E2F17;
+  background: var(--status-warn-bg);
 }
 
 .hero .stat-note {
   font-size: 10px;
-  color: #9AA9A3;
+  color: var(--text-hint);
 }
 
 .hero .tag-chip {
   background: #22302A;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   padding: 2px 7px;
   font-size: 10px;
   font-weight: 600;
-  color: #7CC49B;
+  color: var(--text-success);
   white-space: nowrap;
   width: fit-content;
 }
