@@ -101,11 +101,23 @@ body.help-off .help-btn{display:none}
   function baseOpts() {
     return {
       animation: false, responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearest', intersect: false },
       scales: {
         x: { grid: { display: false }, ticks: { font: tickFont() } },
         y: { grid: { color: cssVar('--grid-line', 'rgba(236,235,230,0.08)') }, ticks: { font: tickFont() } }
       },
-      plugins: { legend: { labels: { boxWidth: 10 } } }
+      plugins: {
+        legend: { labels: { boxWidth: 10 } },
+        tooltip: {
+          backgroundColor: cssVar('--tooltip-bg', '#26251F'),
+          titleColor: cssVar('--text-primary', '#ECEBE6'),
+          bodyColor: cssVar('--text-secondary', '#A6ABA3'),
+          titleFont: tickFont(),
+          bodyFont: tickFont(),
+          cornerRadius: 6,
+          padding: 8
+        }
+      }
     };
   }
   function draw(id, build) {

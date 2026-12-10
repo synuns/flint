@@ -378,6 +378,51 @@ func TestServeAppJsTabScrollTracking(t *testing.T) {
 	}
 }
 
+func TestServeGraphSvgEdgeTooltip(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17606)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/graph.svg.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"showEdgeTooltip",
+		"'stroke-width': 8",
+		"'pointer-events': 'stroke'",
+		"graph.relation.",
+		"edges ' + links",
+		"parts.push('pending')",
+		"parts.push('contradicted')",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("graph.svg.js에 엣지/노드 툴팁 코드 %q 없음", want)
+		}
+	}
+}
+
+func TestServeChartTooltipTheme(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"mode: 'nearest'",
+		"intersect: false",
+		"backgroundColor: cssVar('--tooltip-bg'",
+		"titleColor: cssVar('--text-primary'",
+		"bodyColor: cssVar('--text-secondary'",
+		"cornerRadius: 6",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("인라인 차트 baseOpts에 툴팁 테마 %q 없음", want)
+		}
+	}
+}
+
 func TestServeDiagnoseJSON(t *testing.T) {
 	withCollectFake(t, fakeReportOutput(), nil)
 	s := newDashboardTestServer(t, 7, 17602)
