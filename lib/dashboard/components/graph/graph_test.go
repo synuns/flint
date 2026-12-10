@@ -193,13 +193,168 @@ func TestGraphPageShell(t *testing.T) {
 	for _, want := range []string{
 		"<title>flint</title>",
 		`id="graph-svg"`,
+		`src="/assets/app.js"`,
 		`src="/assets/graph.svg.js"`,
-		`/assets/tokens.css`,
-		`/assets/base.css`,
-		`/assets/components/graph.css`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("/graph missing %q", want)
 		}
+	}
+	want := []string{
+		`/assets/tokens.css`,
+		`/assets/base.css`,
+		`/assets/components/graph.css`,
+	}
+	last := -1
+	for _, href := range want {
+		idx := strings.Index(body, fmt.Sprintf(`href="%s"`, href))
+		if idx < 0 {
+			t.Fatalf("/graph head missing stylesheet %q", href)
+		}
+		if idx < last {
+			t.Fatalf("stylesheet %q out of chain order (tokens→base→components)", href)
+		}
+		last = idx
+	}
+}
+
+func TestGraphPageTopbarExportShell(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`class="graph-topbar"`,
+		`id="graph-db-chip"`,
+		`data-i18n="nav.db.ok"`,
+		`data-i18n="nav.graph"`,
+		`id="graph-asof"`,
+		`id="graph-refresh"`,
+		`data-i18n="nav.brand_sub"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph topbar missing %q", want)
+		}
+	}
+	if !strings.Contains(rec.Body.String(), `data-i18n="nav.graph"`) {
+		t.Fatal("graph chip must be labeled with nav.graph")
+	}
+}
+
+func TestGraphPageHeadFiltersExportOrder(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`data-i18n="graph.title"`,
+		`data-i18n-title="graph.help"`,
+		`id="graph-n-active"`,
+		`id="graph-n-edges"`,
+		`id="graph-n-lineage"`,
+		`id="graph-n-isolated"`,
+		`id="graph-axis"`,
+		`data-i18n-title="graph.axis.lineage"`,
+		`id="graph-view-toggle"`,
+		`id="graph-view-mode"`,
+		`data-i18n="graph.view"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph head missing %q", want)
+		}
+	}
+	last := -1
+	for _, rel := range []string{"refines", "supports", "contradicts", "duplicates"} {
+		idx := strings.Index(body, `data-rel="`+rel+`"`)
+		if idx < 0 {
+			t.Fatalf("/graph filter chip %q missing", rel)
+		}
+		if idx < last {
+			t.Fatalf("filter chip %q out of export order (refines→supports→contradicts→duplicates)", rel)
+		}
+		last = idx
+	}
+}
+
+func TestGraphPageCanvasOverlays(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="graph-canvas"`,
+		`id="graph-legend"`,
+		`graph-line--refines`,
+		`graph-line--supports`,
+		`graph-line--contradicts`,
+		`graph-line--duplicates`,
+		`graph-line--lineage`,
+		`id="graph-isolated"`,
+		`id="graph-zoom"`,
+		`id="graph-zoom-level"`,
+		`id="graph-tip"`,
+		`id="graph-empty"`,
+		`id="graph-list"`,
+		`id="graph-fold"`,
+		`data-i18n="graph.fold_notice"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph canvas missing %q", want)
+		}
+	}
+	if !strings.Contains(body, `>100%</span>`) {
+		t.Fatal("zoom level must default to 100%")
+	}
+}
+
+func TestGraphPageRailAndFooter(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="graph-rail"`,
+		`data-i18n="graph.node_detail"`,
+		`id="graph-rail-close"`,
+		`id="graph-detail"`,
+		`data-i18n="graph.footer"`,
+		`flint report --serve · localhost 전용 · 예시 수치는 전부 합성`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("/graph rail/footer missing %q", want)
+		}
+	}
+}
+
+func TestGraphHelpDescriptionFidelity(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `data-i18n-title="graph.help"`) {
+		t.Fatal("graph help i18n key missing")
+	}
+	for _, want := range []string{
+		"노드는 active·pending 지식",
+		"7일 내 hot, 30일 내 warm",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("graph help description missing %q", want)
+		}
+	}
+}
+
+func TestGraphPagePollBinding(t *testing.T) {
+	rec := graphPageRequest(t, "/graph?poll=30")
+	if rec.Code != 200 {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `data-poll="30"`) {
+		t.Fatal("?poll must bind to body data-poll")
 	}
 }

@@ -498,10 +498,29 @@ func ServeJSON(newStore func(context.Context) (wire.Store, error), w http.Respon
 
 func ServePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	data := graphPageData{Poll: graphPollSeconds(r), Relations: store.RelationVocabulary()}
+	data := graphPageData{Poll: graphPollSeconds(r), Relations: graphFilterOrder(store.RelationVocabulary())}
 	if err := graphPageTmpl.Execute(w, data); err != nil {
 		return
 	}
+}
+
+var graphFilterRank = map[string]int{"refines": 0, "supports": 1, "contradicts": 2, "duplicates": 3}
+
+func graphFilterOrder(rels []string) []string {
+	out := make([]string, 0, len(rels))
+	out = append(out, rels...)
+	sort.SliceStable(out, func(i, j int) bool {
+		ri, oki := graphFilterRank[out[i]]
+		rj, okj := graphFilterRank[out[j]]
+		if oki && okj {
+			return ri < rj
+		}
+		if oki != okj {
+			return oki
+		}
+		return out[i] < out[j]
+	})
+	return out
 }
 
 type graphPageData struct {
