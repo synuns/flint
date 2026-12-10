@@ -6,15 +6,19 @@
 
 html {
   background: var(--bg);
+  scroll-behavior: smooth;
+  overflow-y: auto;
 }
 
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text-primary);
   font-family: var(--font-label);
   font-size: 14px;
   line-height: 1.5;
+  min-height: 100vh;
+  overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -26,7 +30,9 @@ body {
 }
 
 main {
-  padding: 20px 24px;
+  padding: 28px;
+  padding-bottom: 48px;
+  overflow-x: hidden;
 }
 
 .chip {
@@ -38,7 +44,7 @@ main {
   font-size: 12px;
   font-family: var(--font-mono);
   background: var(--fill-muted);
-  color: var(--ink);
+  color: var(--text-primary);
   border: 1px solid var(--line);
 }
 
@@ -51,7 +57,7 @@ main {
   appearance: none;
   border: 1px solid rgba(236, 235, 230, 0.22);
   background: transparent;
-  color: #ECEBE6;
+  color: var(--text-primary);
   font-family: var(--font-label);
   font-size: 13px;
   padding: 5px 12px;
@@ -74,16 +80,17 @@ main {
 
 .card h2,
 .card h3 {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--ink-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
 }
 
 .label {
-  color: var(--ink-2);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -97,34 +104,7 @@ main {
 .text-accent { color: var(--accent); }
 .text-process { color: var(--process); }
 .text-danger { color: var(--danger); }
-.text-muted { color: var(--ink-3); }
-
-.badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.badge--ok {
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
-.badge--warn {
-  background: var(--process-bg);
-  color: var(--process);
-}
-
-.badge--alert {
-  background: var(--danger);
-  color: #FFFFFF;
-}
-
-[data-theme="dark"] .badge--alert {
-  color: #101311;
-}
+.text-muted { color: var(--text-muted); }
 
 .is-alert .label,
 .is-alert .text-muted {
@@ -140,23 +120,6 @@ main {
   border-color: var(--alert-line);
 }
 
-.badge.is-alert {
-  background: var(--alert-bg);
-  border: 1px solid var(--alert-line);
-  color: var(--alert-accent);
-}
-
-.badge.is-alert::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--alert-dot);
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-
 @media (max-width: 768px) {
   .chip {
     font-size: 11px;
@@ -170,6 +133,7 @@ main {
 
   main {
     padding: 14px 16px;
+    padding-bottom: 48px;
   }
 
   .card {
@@ -191,6 +155,7 @@ main {
 
   main {
     padding: 12px;
+    padding-bottom: 48px;
   }
 
   .card {

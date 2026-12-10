@@ -239,6 +239,28 @@ func TestGraphPageShellAndScriptRefs(t *testing.T) {
 	}
 }
 
+func TestGraphHelpDescriptionFidelity(t *testing.T) {
+	rec := graphPageRequest(t, "/graph")
+	if rec.Code != 200 {
+		t.Fatalf("/graph status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `data-i18n-title="graph.help"`) {
+		t.Fatal("graph help i18n key missing")
+	}
+	for _, want := range []string{
+		"노드는 active·pending 지식",
+		"7일 내 hot, 30일 내 warm",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("graph help description missing %q", want)
+		}
+	}
+	if strings.Contains(body, `title="그래프 안내"`) {
+		t.Fatal("graph help must not be a bare label")
+	}
+}
+
 func TestGraphPagePollBinding(t *testing.T) {
 	rec := graphPageRequest(t, "/graph?poll=30")
 	if rec.Code != 200 {

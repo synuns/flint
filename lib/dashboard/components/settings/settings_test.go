@@ -37,6 +37,8 @@ func TestSettingsPanelRenders(t *testing.T) {
 		`id="settings-panel"`,
 		`class="settings-panel"`,
 		`data-open="false"`,
+		`id="settings-backdrop"`,
+		`class="settings-backdrop"`,
 		`role="dialog"`,
 		`id="settings-close"`,
 		`data-i18n="settings.title"`,
@@ -67,7 +69,7 @@ func TestSettingsInlineStylePreserved(t *testing.T) {
 		".settings-panel {",
 		".settings-panel[data-open=\"true\"] {",
 		".settings-row {",
-		".seg button.on {",
+		".seg-group button.on {",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("인라인 스타일 규칙 누락: %q", want)

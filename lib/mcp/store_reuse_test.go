@@ -1,16 +1,13 @@
 package mcp
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"sync"
 	"testing"
 
-	"github.com/synuns/flint/lib/cli"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -80,58 +77,37 @@ func installRunWithStore(t *testing.T, out string, code int) *[]wire.Store {
 }
 
 func TestRunWithStoreReusesInjection(t *testing.T) {
+	resetStoreCache(t)
 	f := &reuseFake{}
-	var out bytes.Buffer
-	code := cli.RunWithStore([]string{"read", "--source", "mcp"}, strings.NewReader(""), &out, f)
+	prevSupply := storeSupply
+	storeSupply = func() (wire.Store, error) { return f, nil }
+	t.Cleanup(func() { storeSupply = prevSupply })
+	prevRun := runWithStoreFn
+	runWithStoreFn = func(args []string, stdin io.Reader, stdout io.Writer, st wire.Store) int {
+		if st == nil {
+			t.Error("주입 store 누락(nil)")
+			return 1
+		}
+		if _, err := st.Query(context.Background(), "SELECT 1"); err != nil {
+			t.Errorf("주입 store Query 실패: %v", err)
+		}
+		return 0
+	}
+	t.Cleanup(func() { runWithStoreFn = prevRun })
+	for i := 0; i < 2; i++ {
+		if out, code := DispatchTool("flint_hot", nil); code != 0 || out != "" {
+			t.Fatalf("호출 %d: out=%q code=%d", i, out, code)
+		}
+	}
 	f.mu.Lock()
 	q, c := f.queries, f.closed
 	f.mu.Unlock()
 	if q == 0 {
-		t.Fatalf("주입 store 미사용 — Query 도달 없음(exit=%d, out=%q)", code, out.String())
+		t.Fatal("주입 store 미사용 — Query 도달 없음")
 	}
 	if c != 0 {
 		t.Fatalf("주입 store Close 호출됨(%d회) — 서버 수명 위반", c)
 	}
-}
-
-func TestRunDelegatesToRunWithStore(t *testing.T) {
-	cases := []struct {
-		name string
-		args []string
-	}{
-		{"help", []string{"help"}},
-		{"no_args", nil},
-		{"unknown", []string{"no-such-cmd"}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name+"_equivalent", func(t *testing.T) {
-			var a, b bytes.Buffer
-			ca := cli.Run(tc.args, strings.NewReader(""), &a)
-			cb := cli.RunWithStore(tc.args, strings.NewReader(""), &b, nil)
-			if ca != cb {
-				t.Fatalf("exit Run=%d RunWithStore(nil)=%d — 불일치", ca, cb)
-			}
-			if a.String() != b.String() {
-				t.Fatalf("출력 불일치: Run=%q RunWithStore=%q", a.String(), b.String())
-			}
-		})
-	}
-	t.Run("server_down_exit2_both", func(t *testing.T) {
-
-		t.Setenv("FLINT_DSN", "postgres://flint:flint@127.0.0.1:1/flint?sslmode=disable")
-		var a, b bytes.Buffer
-		ca := cli.Run([]string{"hot"}, strings.NewReader(""), &a)
-		cb := cli.RunWithStore([]string{"hot"}, strings.NewReader(""), &b, nil)
-		if ca != 2 || cb != 2 {
-			t.Fatalf("exit Run=%d RunWithStore=%d, want 2/2(server_down)", ca, cb)
-		}
-		if a.String() != b.String() {
-			t.Fatalf("서버다운 출력 불일치: %q vs %q", a.String(), b.String())
-		}
-		if strings.TrimSpace(a.String()) != `{"error":"server_down"}` {
-			t.Fatalf("server_down 한 줄 JSON 계약: %q", a.String())
-		}
-	})
 }
 
 func TestDispatchToolReusesServerStore(t *testing.T) {

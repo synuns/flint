@@ -155,11 +155,11 @@ func TestGrassGrid53WeeksUTC(t *testing.T) {
 		t.Fatalf("셀 수 = %d, want 371(53주 × 7일)", len(data.Cells))
 	}
 	first, last := data.Cells[0], data.Cells[len(data.Cells)-1]
-	if first.Date != "2025-12-01" || first.X != 30 || first.Y != 24 {
-		t.Fatalf("첫 셀 = %+v, want 2025-12-01 월요일 (30,24)(내보낸 Grid Area 좌표)", first)
+	if first.Date != "2025-12-01" || first.X != 0 || first.Y != 24 {
+		t.Fatalf("첫 셀 = %+v, want 2025-12-01 월요일 (0,24)(내보낸 Grid Area 좌표)", first)
 	}
-	if last.X != 30+52*14 || last.Y != 24+6*14 {
-		t.Fatalf("마지막 셀 좌표 = (%d,%d), want (%d,%d)(내보낸 값 — 셀 11+피치 14)", last.X, last.Y, 30+52*14, 24+6*14)
+	if last.X != 52*14 || last.Y != 24+6*14 {
+		t.Fatalf("마지막 셀 좌표 = (%d,%d), want (%d,%d)(내보낸 값 — 셀 11+피치 14)", last.X, last.Y, 52*14, 24+6*14)
 	}
 	if last.Date != "2026-12-06" {
 		t.Fatalf("마지막 셀 = %s, want 2026-12-06(이번 주 일요일 — 이번 주 열 부분 채움)", last.Date)
@@ -181,7 +181,7 @@ func TestGrassGrid53WeeksUTC(t *testing.T) {
 		if got, err := time.Parse("2006-01-02", c.Date); err != nil || !got.Equal(want) {
 			t.Fatalf("셀 %d 날짜 = %s, want %s(연속 일자)", i, c.Date, want.Format("2006-01-02"))
 		}
-		wantX, wantY := 30+(i/7)*14, 24+(i%7)*14
+		wantX, wantY := (i/7)*14, 24+(i%7)*14
 		if c.X != wantX || c.Y != wantY {
 			t.Fatalf("셀 %d 좌표 = (%d,%d), want (%d,%d)(주 열·요일 행)", i, c.X, c.Y, wantX, wantY)
 		}
@@ -374,8 +374,11 @@ func TestGrassTemplateRender(t *testing.T) {
 	if !strings.Contains(out, `width="11" height="11" rx="3"`) {
 		t.Errorf("셀 크기/라운드(11px·rx3) 미적용")
 	}
-	if !strings.Contains(out, `viewBox="0 0 769 125"`) {
-		t.Errorf("그리드 viewBox(769x125 — 내보낸 Grid Area 739x95+라벨 마진) 불일치")
+	if !strings.Contains(out, `viewBox="0 0 739 125"`) {
+		t.Errorf("그리드 viewBox(739x125 — 내보낸 Grid Area 739x95+월 라벨 마진) 불일치")
+	}
+	if strings.Contains(out, `data-i18n="grass.wd.`) {
+		t.Errorf("좌측 요일 라벨(grass.wd.*)이 렌더 결과에 잔류")
 	}
 	if !strings.Contains(out, "2026-11-29") || !strings.Contains(out, `aria-label="2026-11-29 · 2"`) {
 		t.Errorf("셀 aria-label(일자·건수) 접근성 라벨 없음")
@@ -407,6 +410,12 @@ func TestGrassHeadMetaComposition(t *testing.T) {
 	if !strings.Contains(out, `class="heat-help"`) || !strings.Contains(out, `class="heat-help-q"`) {
 		t.Fatal("헤드 도움말 배지(14x14 r7·? 표기) 없음")
 	}
+	if !strings.Contains(out, `data-i18n-title="grass.help"`) {
+		t.Fatal("잔디 도움말 i18n 키 없음")
+	}
+	if !strings.Contains(out, `농도 1~4는 활동 있는 날의 사분위수 기준, UTC 집계"`) {
+		t.Fatal("잔디 도움말 계산식 해설 없음")
+	}
 	if rw := strings.Count(out, `class="heat-win"`); rw != 3 {
 		t.Fatalf("세그먼트 기간 서브라벨(2행 구조) = %d, want 3(회상·쓰기·결합)", rw)
 	}
@@ -430,7 +439,7 @@ func TestGrassTooltipFidelity(t *testing.T) {
 	if !strings.Contains(out, `data-heat-tip-main`) || !strings.Contains(out, `data-heat-tip-sub`) {
 		t.Fatal("툴팁 2행(일자·건수 메인 + 지표·원천 서브) 없음")
 	}
-	for _, tok := range []string{"#232824", "#274A3B", "var(--chart-green)", "#7FD6A8", "#26251F", "#D8E4DE", "#9AA9A3"} {
+	for _, tok := range []string{"var(--grass-l0)", "var(--grass-l1)", "var(--grass-l2)", "var(--grass-l3)", "var(--grass-l4)", "var(--tooltip-bg)", "var(--tooltip-ink)", "var(--tooltip-sub)"} {
 		if !strings.Contains(out, tok) {
 			t.Errorf("내보낸 팔레트 토큰 %s 없음 — 5단계 빈·툴팁 색 불일치", tok)
 		}

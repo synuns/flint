@@ -141,6 +141,8 @@ func assetContentType(name string) string {
 		return "text/css; charset=utf-8"
 	case strings.HasSuffix(name, ".svg"):
 		return "image/svg+xml"
+	case strings.HasSuffix(name, ".png"):
+		return "image/png"
 	case strings.HasSuffix(name, ".json"):
 		return "application/json"
 	default:

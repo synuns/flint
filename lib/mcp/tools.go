@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/synuns/flint/lib/cli"
 	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/query"
 	"github.com/synuns/flint/lib/store"
@@ -74,9 +73,9 @@ var runFn = func(cliArgs []string, stdin io.Reader, stdout io.Writer) int {
 	return runWithStoreFn(cliArgs, stdin, stdout, serverStore())
 }
 
-var runWithStoreFn = cli.RunWithStore
+var runWithStoreFn func(args []string, stdin io.Reader, stdout io.Writer, st wire.Store) int
 
-var storeSupply = cli.OpenServerStore
+var storeSupply func() (wire.Store, error)
 
 var (
 	storeMu     sync.Mutex

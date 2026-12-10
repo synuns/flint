@@ -65,6 +65,25 @@ func renderPanelsRow(t *testing.T, page Data) string {
 	return b.String()
 }
 
+func TestPanelsHelpDescriptions(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	for _, want := range []string{
+		`data-i18n-title="panel.help.recall_quality"`,
+		`data-i18n-title="panel.help.token_economy"`,
+		`data-i18n-title="panel.help.pending_queue"`,
+		`title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균"`,
+		`title="표면별 일일 주입 바이트 — 조회 주입(호출 시)·시작 요약(상시)·프로젝트 요약. 절약 하한 = 중복 차단 수 × 요약 평균 바이트, p95 = 최근 주입 크기의 상위 5%(표본 5건 미만이면 미표시)"`,
+		`title="pending 큐 선두 3건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("panels help html missing %s", want)
+		}
+	}
+	if n := strings.Count(out, `<span class="panel-help"`); n != 3 {
+		t.Fatalf("panel-help count = %d, want 3", n)
+	}
+}
+
 func TestPanelsDefinesExist(t *testing.T) {
 	tmpl := parsePanelsTmpl(t)
 	for _, name := range []string{"panels_row", "pending_row_item"} {
@@ -85,9 +104,9 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`data-i18n="panel.token_economy"`,
 		`data-i18n="panel.pending_queue"`,
 		`class="panel-help"`,
-		`class="panel-metab mono">14일<`,
-		`class="panel-metab mono">14일 · 런→토큰 ±30%<`,
-		`class="panel-metab mono">1047건<`,
+		`class="panel-metab mono">14<span data-i18n="panel.days_unit">일</span><`,
+		`class="panel-metab mono">14<span data-i18n="panel.days_unit">일</span> · <span data-i18n="panel.tok_note">런→토큰 ±30%</span><`,
+		`class="panel-metab mono">1047<span data-i18n="panel.count_unit">건</span><`,
 		`class="line-grid"`,
 		`class="line-zero"`,
 		`class="line-hit"`,
@@ -98,7 +117,7 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`>11-28<`,
 		`data-tone="hit"`,
 		`data-tone="zero"`,
-		`빈 검색 원인 분해 · 13건`,
+		`빈 검색 원인 분해</span> · 13<span data-i18n="panel.count_unit">건</span>`,
 		`class="cause-seg cause-seg--owned" style="width:98.1%"`,
 		`class="cause-seg cause-seg--unowned" style="width:1.9%"`,
 		`· 1.9%<`,
@@ -111,9 +130,9 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`seg--hot`,
 		`seg--brief`,
 		`style="height:`,
-		`2250 / 2000 런 · 100%`,
-		`2000 런`,
-		`3000 런`,
+		`2250 / 2000 <span data-i18n="panel.run_unit">런</span> · 100%`,
+		`2000 <span data-i18n="panel.run_unit">런</span>`,
+		`3000 <span data-i18n="panel.run_unit">런</span>`,
 		`시작 요약 예산`,
 		`프로젝트 요약 예산`,
 		`>48.3KB<`,
@@ -122,15 +141,16 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`>2.1KB<`,
 		`표본 충분`,
 		`프로젝트 요약 —`,
+		`data-i18n="panel.p95.brief_empty"`,
 		`표본 부족`,
 		`class="pending-card"`,
 		`#1047`,
-		`vb--process`,
-		`대기 +3d · demo`,
+		`badge--process`,
+		`<span data-i18n="panel.pending.age_prefix">대기</span> +3d · demo`,
 		`pbtn--approve`,
 		`pbtn--hold`,
-		`전체 1047건 보기 →`,
-		`오늘 승인 7 · 만료 2`,
+		`<span data-i18n="panel.pending.view_all">전체</span> 1047<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span>`,
+		`<span data-i18n="panel.pending.today_approved">오늘 승인</span> 7 · <span data-i18n="panel.pending.expired">만료</span> 2`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("panels_row 렌더 결과에 %s 없음", want)
@@ -175,7 +195,7 @@ func TestPanelsRowWideTabletList(t *testing.T) {
 	for _, want := range []string{
 		` hidden`,
 		`data-i18n="panel.pending_queue"`,
-		`1047건`,
+		`1047<span data-i18n="panel.count_unit">건</span>`,
 		`>+2<`,
 		`class="pending-card"`,
 	} {
@@ -196,7 +216,7 @@ func TestPanelsRowPendingEmpty(t *testing.T) {
 	if strings.Contains(out, `class="pending-card"`) {
 		t.Errorf("대기 항목 없을 때 행 카드가 렌더됨")
 	}
-	if !strings.Contains(out, `전체 1047건 보기 →`) || !strings.Contains(out, `class="panel-metab mono">1047건<`) {
+	if !strings.Contains(out, `<span data-i18n="panel.pending.view_all">전체</span> 1047<span data-i18n="panel.count_unit">건</span>`) || !strings.Contains(out, `class="panel-metab mono">1047<span data-i18n="panel.count_unit">건</span><`) {
 		t.Errorf("빈 상태에서도 카운트 메타·푸트는 유지되어야 함")
 	}
 	if strings.Contains(out, `data-area="approval-wide"`) {

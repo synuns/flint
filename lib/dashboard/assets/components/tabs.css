@@ -1,34 +1,39 @@
+section.tabs {
+  background: var(--card);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
 #flint-tabs .tab-bar .badge {
-  background: #232824;
-  border-radius: 999px;
-  padding: 0 8px;
-  font-family: var(--font-mono);
+  padding: 1px 6px;
+  font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: #ECEBE6;
 }
 
 section.tabs[data-slot] #flint-tabs > .tab-bar {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  gap: 2px;
   flex-wrap: wrap;
-  background: var(--dark-bg);
+  background: var(--surface-sunken);
   border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
 }
 
 section.tabs #flint-tabs > .tab-bar label {
   cursor: pointer;
-  padding: 8px 14px;
+  padding: 7px 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #A6ABA3;
-  border-radius: 8px 8px 0 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  color: var(--text-secondary);
+  border-radius: 7px;
+  border: 1px solid transparent;
 }
 
 section.tabs #flint-tabs > .tab-bar label:hover {
-  color: var(--ink);
+  color: var(--text-primary);
 }
 
 section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
@@ -37,9 +42,8 @@ section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for
 section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
 section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops] {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-bottom: 2px solid var(--accent);
-  color: #ECEBE6;
+  border: 1px solid transparent;
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
 }

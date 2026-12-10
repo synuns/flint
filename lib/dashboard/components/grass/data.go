@@ -150,7 +150,7 @@ func newGrassCardData(ctx context.Context, st wire.Store) *GrassCardData {
 		date := day.Format("2006-01-02")
 		c := grassCell{
 			Date: date,
-			X:    30 + (i/7)*14,
+			X:    (i / 7) * 14,
 			Y:    24 + (i%7)*14,
 		}
 		if d, ok := def.Days[date]; ok {
@@ -165,7 +165,7 @@ func newGrassCardData(ctx context.Context, st wire.Store) *GrassCardData {
 		monday := start.AddDate(0, 0, col*7)
 		m := int(monday.Month())
 		if col == 0 || m != lastMonth {
-			months = append(months, grassMonth{X: 30 + col*14, Key: "grass.month." + strconv.Itoa(m), Label: strconv.Itoa(m) + "월"})
+			months = append(months, grassMonth{X: col * 14, Key: "grass.month." + strconv.Itoa(m), Label: strconv.Itoa(m) + "월"})
 			lastMonth = m
 		}
 	}

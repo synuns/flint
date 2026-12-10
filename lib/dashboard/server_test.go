@@ -177,6 +177,21 @@ func TestServePageRendersStructure(t *testing.T) {
 	}
 }
 
+func TestServePageFooterRemoved(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "page-footer") {
+		t.Fatal("페이지 푸터가 여전히 렌더됨 — 제거 완료 여부 회귀")
+	}
+	if !strings.Contains(body, `id="settings-panel"`) {
+		t.Fatal("푸터 제거 후 settings_panel 누락 — main 뒤 조립 깨짐")
+	}
+}
+
 func TestServePageCSSChain(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")
@@ -204,6 +219,84 @@ func TestServePageCSSChain(t *testing.T) {
 	}
 	if strings.Contains(body, `href="/assets/basecoat.css"`) {
 		t.Fatal("page still links removed basecoat.css")
+	}
+}
+
+func TestServePageFaviconAndBrandMark(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	head := body[:strings.Index(body, `</head>`)]
+	for _, link := range []string{
+		`<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">`,
+		`<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">`,
+	} {
+		if !strings.Contains(head, link) {
+			t.Fatalf("head missing favicon link: %s", link)
+		}
+	}
+	mark := `<span class="brand-mark" aria-hidden="true"><img src="/assets/mark.svg" alt="" width="16" height="16"></span>`
+	if !strings.Contains(body, mark) {
+		t.Fatal("topbar brand mark missing SVG img — fell back to text")
+	}
+
+	s := newDashboardTestServer(t, 7, 17602)
+	sh := s.Handler()
+	rec = dashboardGet(t, sh, "/assets/favicon.png")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("favicon.png status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("favicon.png Content-Type = %q", ct)
+	}
+	rec = dashboardGet(t, sh, "/assets/mark.svg")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mark.svg status = %d, want 200", rec.Code)
+	}
+}
+
+func TestServeGrassCSSPencilValues(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17601)
+	h := s.Handler()
+	rec := dashboardGet(t, h, "/assets/components/grass.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grass.css status = %d, want 200", rec.Code)
+	}
+	css := rec.Body.String()
+	for _, want := range []string{
+		"flex-direction: row",
+		"gap: 8px",
+		"width: 100%",
+		"font-weight: 600",
+		"box-shadow: inset 0 0 0 1px var(--line)",
+		"color: var(--text-primary)",
+		"font-size: 11px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("grass.css missing pencil value %q", want)
+		}
+	}
+}
+
+func TestServeGrassHeatScaleTokens(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"var(--grass-l0)",
+		"var(--grass-l4)",
+		"var(--tooltip-bg)",
+		"var(--tooltip-ink)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("page missing grass scale token reference %q", want)
+		}
 	}
 }
 
@@ -260,6 +353,73 @@ func TestServeAssetEmbedded(t *testing.T) {
 	rec = dashboardGet(t, h, "/assets/missing.js")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("missing asset status = %d, want 404", rec.Code)
+	}
+}
+
+func TestServeAppJsTabScrollTracking(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17605)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"flint-tabs",
+		"doc.scrollHeight - doc.clientHeight - window.scrollY <= 8",
+		"requestAnimationFrame",
+		"behavior: 'smooth'",
+		"var wasAtEnd = atDocEnd()",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("app.js에 탭 전환 스크롤 추적 코드 %q 없음", want)
+		}
+	}
+}
+
+func TestServeGraphSvgEdgeTooltip(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17606)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/graph.svg.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"showEdgeTooltip",
+		"'stroke-width': 8",
+		"'pointer-events': 'stroke'",
+		"graph.relation.",
+		"edges ' + links",
+		"parts.push('pending')",
+		"parts.push('contradicted')",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("graph.svg.js에 엣지/노드 툴팁 코드 %q 없음", want)
+		}
+	}
+}
+
+func TestServeChartTooltipTheme(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"mode: 'nearest'",
+		"intersect: false",
+		"backgroundColor: cssVar('--tooltip-bg'",
+		"titleColor: cssVar('--text-primary'",
+		"bodyColor: cssVar('--text-secondary'",
+		"cornerRadius: 6",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("인라인 차트 baseOpts에 툴팁 테마 %q 없음", want)
+		}
 	}
 }
 

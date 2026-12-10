@@ -263,6 +263,25 @@ func TestLoopBandStageDots(t *testing.T) {
 	}
 }
 
+func TestLoopBandHelpBtnDetail(t *testing.T) {
+	html := renderLoopBandT(t, newLoopBandData(loopBandFixture(), 14))
+
+	if n := strings.Count(html, `class="help-btn"`); n != 9 {
+		t.Errorf("5 stages + 4 transitions must each carry a help-btn, got %d", n)
+	}
+	if !strings.Contains(html, `data-i18n-title="loop.stage.recall.detail"`) || !strings.Contains(html, `title="저장된 지식을 검색·조회한 read 이벤트 수"`) {
+		t.Errorf("stage help-btn must expose the metric detail via title")
+	}
+	if !strings.Contains(html, `data-i18n-title="loop.trans.recall.detail"`) {
+		t.Errorf("transition help-btn must expose the metric detail via title")
+	}
+	for _, remnant := range []string{"data-loop-toggle", "loop-detail", "loop.detail_hint"} {
+		if strings.Contains(html, remnant) {
+			t.Errorf("click-toggle remnant %q must not remain in output", remnant)
+		}
+	}
+}
+
 func loopTransitionByMetric(stages []loopStage, metric string) (loopTransition, bool) {
 	for _, s := range stages {
 		if s.Out != nil && s.Out.Metric == metric {
