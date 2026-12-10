@@ -54,7 +54,7 @@
   background: var(--card);
   outline: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-pop);
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -187,9 +187,9 @@
 }
 
 .topbar .chip {
-  background: rgba(236, 235, 230, 0.08);
+  background: var(--topbar-chip-bg);
   color: var(--text-primary);
-  border-color: rgba(236, 235, 230, 0.14);
+  border-color: var(--topbar-chip-line);
   flex-shrink: 1;
   min-width: 0;
 }
@@ -197,7 +197,7 @@
 .topbar #db-chip {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: rgba(111, 196, 154, 0.4);
+  border-color: var(--accent-line-soft);
 }
 
 .topbar #db-chip::before {

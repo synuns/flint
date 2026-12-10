@@ -117,7 +117,7 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .ops-cnt-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
 #flint-tabs .ops-cnt{display:flex;flex-direction:column;gap:1px;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);min-width:0}
 #flint-tabs .ops-cnt-value{font-family:var(--font-mono),monospace;font-size:16px;font-weight:600;color:var(--text-primary)}
-#flint-tabs .ops-cnt-label{font-size:10px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .ops-cnt-label{font-size:10px;line-height:1.3;color:var(--text-secondary);overflow-wrap:break-word}
 #flint-tabs .tabs-accordion{display:none}
 #flint-tabs .hidden-link--mobile{display:none}
 @media (max-width:768px){

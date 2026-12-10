@@ -16,7 +16,7 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 .heat-legend{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--text-muted)}
 .heat-empty{margin:0;color:var(--text-muted);font-size:13px;display:flex;gap:8px;align-items:baseline}
 .heat-utc{background:var(--fill-muted);border-radius:5px;padding:2px 8px;font-size:9px;font-weight:600;color:var(--text-muted);white-space:nowrap}
-.heat-tip{position:absolute;left:0;top:0;background:var(--tooltip-bg);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.33);padding:7px 10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
+.heat-tip{position:absolute;left:0;top:0;background:var(--tooltip-bg);border-radius:8px;box-shadow:var(--shadow-tip);padding:7px 10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
 .heat-tip.on{opacity:1}
 .heat-tip-main{font-size:11px;font-weight:600;color:var(--tooltip-ink)}
 .heat-tip-sub{font-size:9px;color:var(--tooltip-sub)}

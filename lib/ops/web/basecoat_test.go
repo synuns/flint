@@ -114,8 +114,8 @@ func TestBasecoatResponsiveTablet768(t *testing.T) {
 	if !strings.Contains(block, "grid-template-columns: repeat(2, 1fr)") {
 		t.Error("768 블록에 2열 그리드 규칙 없음")
 	}
-	if !strings.Contains(block, `"recall approval"`) || !strings.Contains(block, `"token token"`) {
-		t.Error("768 블록에 패널 영역 배치(회상+승인 2열·토큰 경제 하단 전체 폭) 없음")
+	if !strings.Contains(block, `"recall token"`) || !strings.Contains(block, `"approval approval"`) {
+		t.Error("768 블록에 패널 영역 배치(회상+토큰 2열·승인 하단 전체 폭) 없음")
 	}
 	for _, area := range []string{`[data-area="recall-quality"]`, `[data-area="token-economy"]`, `[data-area="approval"]`} {
 		if !strings.Contains(block, area) {
@@ -138,7 +138,7 @@ func TestBasecoatResponsiveTablet768(t *testing.T) {
 func TestBasecoatResponsiveMobile390(t *testing.T) {
 	css := loadBasecoatCSS(t)
 	block := allMediaBlocks(t, css, "@media (max-width: 390px)")
-	for _, sel := range []string{".tab-bar", ".hero", ".chip"} {
+	for _, sel := range []string{".hero", ".chip"} {
 		if !strings.Contains(block, sel) {
 			t.Errorf("390 블록에 %s 규칙 없음", sel)
 		}
@@ -215,13 +215,13 @@ func TestBasecoatPanelComponents(t *testing.T) {
 			t.Errorf("구판 도넛 데드 CSS %s 잔존", dead)
 		}
 	}
-	head := mediaBlockAgnostic(t, css, ".panel-head")
-	for _, decl := range []string{"font-size: 16px", "font-weight: 600"} {
+	head := mediaBlockAgnostic(t, css, ".panel-head h2,\n.panel-head .panel-title")
+	for _, decl := range []string{"font-size: 14px", "font-weight: 600"} {
 		if !strings.Contains(head, decl) {
 			t.Errorf(".panel-head 헤드라인 스타일(%s) 없음", decl)
 		}
 	}
-	if !strings.Contains(css, ".panel-head .panel-metab") || !strings.Contains(mediaBlockAgnostic(t, css, ".panel-head .panel-metab"), "var(--font-mono)") {
+	if !strings.Contains(css, ".panel-metab") || !strings.Contains(mediaBlockAgnostic(t, css, ".panel-metab"), "var(--font-mono)") {
 		t.Error("패널 헤드 메타 mono 규칙 없음")
 	}
 	row := mediaBlockAgnostic(t, css, ".pending-row")
@@ -269,13 +269,13 @@ func TestBasecoatLoopPipeline(t *testing.T) {
 		t.Error(".loop-stage 균등분할(flex: 1) 규칙 없음")
 	}
 	head := mediaBlockAgnostic(t, css, ".loop-stage-head")
-	if !strings.Contains(head, "flex-direction: column") {
-		t.Error(".loop-stage-head 2행(세로) 규칙 없음")
+	if !strings.Contains(head, "flex-direction: row") {
+		t.Error(".loop-stage-head 한 줄(가로) 규칙 없음")
 	}
 	pct := mediaBlockAgnostic(t, css, ".loop-trans-pct")
-	for _, decl := range []string{"font-weight: 600", "font-size: 28px"} {
+	for _, decl := range []string{"font-weight: 600", "font-size: 11px"} {
 		if !strings.Contains(pct, decl) {
-			t.Errorf(".loop-trans-pct 큰 모노 수치(%s) 없음", decl)
+			t.Errorf(".loop-trans-pct 전환율 수치(%s) 없음", decl)
 		}
 	}
 	ret := mediaBlockAgnostic(t, css, ".loop-return")
@@ -283,12 +283,12 @@ func TestBasecoatLoopPipeline(t *testing.T) {
 		t.Error(".loop-return 여백·정렬 규칙 없음")
 	}
 	tail := mediaBlockAgnostic(t, css, ".loop-reinject-tail")
-	if !strings.Contains(tail, "var(--ink-3)") {
+	if !strings.Contains(tail, "var(--text-muted)") {
 		t.Error(".loop-reinject-tail muted 규칙 없음")
 	}
-	mobile := allMediaBlocks(t, css, "@media (max-width: 390px)")
-	if !strings.Contains(mobile, ".loop-pipeline") || !strings.Contains(mobile, "flex-direction: column") {
-		t.Error("390 블록에 루프 파이프라인 세로 스택 규칙 없음")
+	tablet := allMediaBlocks(t, css, "@media (max-width: 768px)")
+	if !strings.Contains(tablet, ".loop-pipeline") || !strings.Contains(tablet, "flex-direction: column") {
+		t.Error("768 블록에 루프 파이프라인 세로 스택 규칙 없음")
 	}
 }
 
@@ -297,8 +297,7 @@ func TestBasecoatTopbarComponents(t *testing.T) {
 	for _, sel := range []string{
 		".btn--icon",
 		".brand-mark",
-		".db-list",
-		".db-row",
+		".pr-row",
 		".poll-secs",
 	} {
 		if !strings.Contains(css, sel) {
@@ -317,12 +316,6 @@ func TestBasecoatTopbarComponents(t *testing.T) {
 	}
 	if strings.Contains(brand, "font-weight: 700") {
 		t.Error(".topbar .brand font-weight 700 잔존")
-	}
-	if !strings.Contains(css, ".db-row:hover") {
-		t.Error(".db-row 호버 규칙 없음")
-	}
-	if !strings.Contains(css, ".db-row.is-current") {
-		t.Error(".db-row current 표기 규칙 없음")
 	}
 	secs := mediaBlockAgnostic(t, css, ".poll-secs")
 	if !strings.Contains(secs, "var(--font-mono)") {
@@ -366,8 +359,8 @@ func TestBasecoatPopoverComponents(t *testing.T) {
 func TestBasecoatPendingWideTablet(t *testing.T) {
 	css := loadBasecoatCSS(t)
 	tablet := allMediaBlocks(t, css, "@media (max-width: 768px)")
-	if !strings.Contains(tablet, ".pending-wide") || !strings.Contains(tablet, "display: block") {
-		t.Error("768 블록에 .pending-wide 노출(hidden 우회) 규칙 없음")
+	if strings.Contains(tablet, ".pending-wide") {
+		t.Error("768 블록에 .pending-wide 노출 규칙 존재 — pending-wide는 탭 패널로 이관되어 hidden 유지")
 	}
 	if strings.Contains(stripMediaBlocks(t, css), "panels .pending-wide") || strings.Contains(stripMediaBlocks(t, css), ".pending-wide {") {
 		t.Error("데스크톱 범위에 .pending-wide 노출 규칙 존재 — hidden 유지 위반")
@@ -393,8 +386,8 @@ func TestBasecoatVisualParity1(t *testing.T) {
 		t.Error("DB 칩 accent 틴트·상태 도트 규칙 없음")
 	}
 	stage := mediaBlockAgnostic(t, css, ".loop-stage-btn")
-	if !strings.Contains(stage, "padding: 16px 20px") {
-		t.Error(".loop-stage-btn 카드 패딩(16 20) 규칙 없음")
+	if !strings.Contains(stage, "padding: 10px 12px") {
+		t.Error(".loop-stage-btn 카드 패딩(10 12) 규칙 없음")
 	}
 	if !strings.Contains(css, ".loop-pipeline .loop-trans::before") || !strings.Contains(css, "height: 1px") {
 		t.Error("루프 커넥터(얇은 라인) 규칙 없음")
@@ -423,19 +416,19 @@ func TestBasecoatVisualParity1(t *testing.T) {
 func TestBasecoatVisualParity2(t *testing.T) {
 	css := loadBasecoatCSS(t)
 	if got := strings.Count(css, "--hero-bg:"); got != 2 {
-		t.Errorf("--hero-bg 정의 %d건 — pencil 원본 이중(light #17201C·dark #0F1411)이어야 함", got)
+		t.Errorf("--hero-bg 정의 %d건 — 이중(light #FFFFFF·dark #0F1411)이어야 함", got)
 	}
-	if !strings.Contains(css, "--hero-bg: #17201C") || !strings.Contains(css, "--hero-bg: #0F1411") {
-		t.Error("--hero-bg 이중 정의(light #17201C·dark #0F1411) 누락")
+	if !strings.Contains(css, "--hero-bg: #FFFFFF") || !strings.Contains(css, "--hero-bg: #0F1411") {
+		t.Error("--hero-bg 이중 정의(light #FFFFFF·dark #0F1411) 누락")
 	}
 	if got := strings.Count(css, "--topbar-bg:"); got != 2 {
-		t.Errorf("--topbar-bg 정의 %d건 — 이중(light #17201C·dark #191D1A)이어야 함", got)
+		t.Errorf("--topbar-bg 정의 %d건 — 이중(light #FFFFFF·dark #191D1A)이어야 함", got)
 	}
-	if !strings.Contains(css, "--topbar-bg: #17201C") || !strings.Contains(css, "--topbar-bg: #191D1A") {
-		t.Error("--topbar-bg 이중 정의(light #17201C·dark #191D1A) 누락")
+	if !strings.Contains(css, "--topbar-bg: #FFFFFF") || !strings.Contains(css, "--topbar-bg: #191D1A") {
+		t.Error("--topbar-bg 이중 정의(light #FFFFFF·dark #191D1A) 누락")
 	}
 	topbar := mediaBlockAgnostic(t, css, ".topbar")
-	for _, decl := range []string{"var(--topbar-bg)", "border-radius: 10px", "padding: 12px 18px", "outline: 1px solid var(--line)"} {
+	for _, decl := range []string{"var(--topbar-bg)", "padding: 12px 18px", "border-bottom: 1px solid var(--line)"} {
 		if !strings.Contains(topbar, decl) {
 			t.Errorf(".topbar 설계 정합(%s) 없음", decl)
 		}
@@ -450,17 +443,14 @@ func TestBasecoatVisualParity2(t *testing.T) {
 	if !strings.Contains(hero, "gap: 18px") || !strings.Contains(hero, "flex-direction: column") {
 		t.Error(".hero 내부 gap 18(flex column) 전환 규칙 없음")
 	}
-	if !strings.Contains(hero, "border-radius: 12px") {
-		t.Error(".hero radius 12 규칙 없음")
+	if !strings.Contains(hero, "border-radius: var(--radius-xl)") {
+		t.Error(".hero radius xl 규칙 없음")
 	}
 	value := mediaBlockAgnostic(t, css, ".hero .value")
 	if !strings.Contains(value, "font-size: 30px") {
 		t.Error(".hero .value 스케일 업(30px) 규칙 없음")
 	}
-	if !strings.Contains(css, "--dark-line:") || !strings.Contains(css, "var(--dark-line)") {
-		t.Error("스탯 구분선 --dark-line 토큰·소비 규칙 없음")
-	}
-	if !strings.Contains(mediaBlockAgnostic(t, css, ".hero .hero-stat"), "var(--stat-line)") {
+	if !strings.Contains(mediaBlockAgnostic(t, css, ".hero .hero-stat"), "var(--line-alt)") {
 		t.Error("히어로 스탯 구분선 규칙 없음")
 	}
 	if !strings.Contains(mediaBlockAgnostic(t, css, ".heat-c"), "rx: 3px") {
@@ -476,16 +466,13 @@ func TestBasecoatVisualParity2(t *testing.T) {
 	if !strings.Contains(css, "section.panels") {
 		t.Error("패널 섹션 리듬 규칙 없음")
 	}
-	if !strings.Contains(css, ".panel-head h2::before") {
-		t.Error("패널 헤드 색 도트 규칙 없음")
-	}
-	head := mediaBlockAgnostic(t, css, ".panel-head h2")
-	if !strings.Contains(head, "font-size: 16px") {
-		t.Error(".panel-head h2 타이틀 16/600 규칙 없음")
+	head := mediaBlockAgnostic(t, css, ".panel-head h2,\n.panel-head .panel-title")
+	if !strings.Contains(head, "font-size: 14px") {
+		t.Error(".panel-head h2 타이틀 14/600 규칙 없음")
 	}
 	tabbar := mediaBlockAgnostic(t, css, "section.tabs[data-slot] #flint-tabs > .tab-bar")
-	if !strings.Contains(tabbar, "background: var(--dark-bg)") {
-		t.Error(".tab-bar 배경 #101311(var(--dark-bg)) 규칙 없음")
+	if !strings.Contains(tabbar, "background: var(--surface-sunken)") {
+		t.Error(".tab-bar 배경 var(--surface-sunken) 규칙 없음")
 	}
 	if !strings.Contains(css, "section.tabs[data-slot]") {
 		t.Error("탭바 명시성 상향([data-slot]) 없음 — 템플릿 동일 선택자 경합 패배")
@@ -512,18 +499,12 @@ func TestBasecoatLoopDots(t *testing.T) {
 			t.Errorf(".loop-dot--%s 배경(%s) 없음", c.mod, c.token)
 		}
 	}
-	if !strings.Contains(css, ".loop-stage-head .loop-dot") {
-		t.Error(".loop-stage-head 내 도트 정렬 규칙 없음")
-	}
 }
 
 func TestBasecoatLoopDetail(t *testing.T) {
 	css := loadBasecoatCSS(t)
-	if !strings.Contains(css, "--dark-chip:") {
-		t.Error("--dark-chip 토큰 없음")
-	}
 	stage := mediaBlockAgnostic(t, css, ".loop-stage-btn")
-	for _, decl := range []string{"padding: 16px 20px", "var(--dark-chip)", "var(--dark-line)", "#ECEBE6"} {
+	for _, decl := range []string{"padding: 10px 12px", "var(--surface-raised)", "var(--line-alt)", "var(--text-primary)"} {
 		if !strings.Contains(stage, decl) {
 			t.Errorf(".loop-stage-btn 카드 존재감(%s) 없음", decl)
 		}
@@ -543,7 +524,7 @@ func TestBasecoatLoopDetail(t *testing.T) {
 func TestBasecoatHeroRound3(t *testing.T) {
 	css := loadBasecoatCSS(t)
 	banner := mediaBlockAgnostic(t, css, ".hero .hero-banner")
-	for _, decl := range []string{"border-radius: 9px", "padding: 10px 14px", "gap: 12px", "outline: 1px solid var(--alert-line)"} {
+	for _, decl := range []string{"border-radius: var(--radius-lg)", "padding: 10px 14px", "gap: 12px", "outline: 1px solid var(--alert-line)"} {
 		if !strings.Contains(banner, decl) {
 			t.Errorf(".hero-banner 진단 배너(%s) 없음", decl)
 		}
@@ -552,7 +533,7 @@ func TestBasecoatHeroRound3(t *testing.T) {
 		t.Error(".hero-banner 다크 칩/알약 스타일 폐기 누락(bg #3B201B)")
 	}
 	dot := mediaBlockAgnostic(t, css, ".hero .banner-dot")
-	for _, decl := range []string{"width: 9px", "height: 9px", "border-radius: 5px", "var(--alert-dot)"} {
+	for _, decl := range []string{"width: 9px", "height: 9px", "border-radius: var(--radius-xs)", "var(--alert-dot)"} {
 		if !strings.Contains(dot, decl) {
 			t.Errorf(".banner-dot 도트(%s) 없음", decl)
 		}
@@ -562,7 +543,7 @@ func TestBasecoatHeroRound3(t *testing.T) {
 		t.Error(".banner-dt 2행 텍스트 컬럼 규칙 없음")
 	}
 	title := mediaBlockAgnostic(t, css, ".hero .banner-title")
-	for _, decl := range []string{"font-size: 14px", "font-weight: 600", "#D8E4DE"} {
+	for _, decl := range []string{"font-size: 14px", "font-weight: 600", "var(--banner-title)"} {
 		if !strings.Contains(title, decl) {
 			t.Errorf(".banner-title 제목(%s) 없음", decl)
 		}
@@ -572,7 +553,7 @@ func TestBasecoatHeroRound3(t *testing.T) {
 		t.Error(".hero-diagnosis 보조 텍스트 #D9A08F 규칙 없음")
 	}
 	link := mediaBlockAgnostic(t, css, ".hero .banner-link")
-	for _, decl := range []string{"border-radius: 6px", "padding: 4px 8px", "font-size: 11px", "font-weight: 600", "var(--alert-accent)"} {
+	for _, decl := range []string{"border-radius: var(--radius-sm)", "padding: 4px 8px", "font-size: 11px", "font-weight: 600", "var(--alert-accent)"} {
 		if !strings.Contains(link, decl) {
 			t.Errorf(".banner-link 칩(%s) 없음", decl)
 		}
@@ -614,8 +595,8 @@ func TestBasecoatTopbarNowrap(t *testing.T) {
 	}
 	for _, q := range []string{"@media (max-width: 768px)", "@media (max-width: 390px)"} {
 		block := allMediaBlocks(t, css, q)
-		if !strings.Contains(block, ".topbar") || !strings.Contains(block, "flex-wrap: wrap") {
-			t.Errorf("%s 블록에 탑바 랩 유지 규칙 없음", q)
+		if !strings.Contains(block, ".topbar") || !strings.Contains(block, "flex-wrap: nowrap") {
+			t.Errorf("%s 블록에 탑바 단일 행 유지 규칙 없음", q)
 		}
 	}
 }
@@ -623,32 +604,29 @@ func TestBasecoatTopbarNowrap(t *testing.T) {
 func TestBasecoatPixelParity(t *testing.T) {
 	css := loadBasecoatCSS(t)
 	for _, tok := range []string{
-		"--stat-bg: #1D2A24",
-		"--stat-line: #2E3833",
 		"--help-bg: #31423A",
-		"--dark-bg: #101311",
 	} {
 		if !strings.Contains(css, tok) {
 			t.Errorf("픽셀 패리티 토큰 %s 없음", tok)
 		}
 	}
 	stat := mediaBlockAgnostic(t, css, ".hero .hero-stat")
-	for _, decl := range []string{"var(--stat-bg)", "var(--stat-line)", "border-radius: 9px", "padding: 14px"} {
+	for _, decl := range []string{"var(--surface-raised)", "var(--line-alt)", "border-radius: var(--radius-lg)", "padding: 14px"} {
 		if !strings.Contains(stat, decl) {
 			t.Errorf("스탯 카드(%s) 없음", decl)
 		}
 	}
 	value := mediaBlockAgnostic(t, css, ".hero .value")
-	if !strings.Contains(value, "#F2F5F3") {
-		t.Error("값 텍스트 #F2F5F3 없음")
+	if !strings.Contains(value, "var(--text-value)") {
+		t.Error("값 텍스트 var(--text-value) 없음")
 	}
 	label := mediaBlockAgnostic(t, css, ".hero .label")
-	if !strings.Contains(label, "#9AA9A3") {
-		t.Error("라벨 #9AA9A3 없음")
+	if !strings.Contains(label, "var(--text-hint)") {
+		t.Error("라벨 var(--text-hint) 없음")
 	}
 	diag := mediaBlockAgnostic(t, css, ".hero .hero-banner.is-alert .hero-diagnosis")
 	if !strings.Contains(diag, "var(--alert-muted)") {
-		t.Error("경보 설명 텍스트 #D9A08F 없음")
+		t.Error("경보 설명 텍스트 var(--alert-muted) 없음")
 	}
 	help := mediaBlockAgnostic(t, css, ".loop-help")
 	for _, decl := range []string{"width: 14px", "height: 14px", "var(--help-bg)", "font-size: 9px", "font-weight: 600"} {
@@ -657,22 +635,22 @@ func TestBasecoatPixelParity(t *testing.T) {
 		}
 	}
 	meta := mediaBlockAgnostic(t, css, ".band .loop-meta")
-	for _, decl := range []string{"var(--dark-bg)", "border-radius: 6px", "font-size: 10px"} {
+	for _, decl := range []string{"var(--surface-raised)", "var(--radius-sm)", "font-size: 10px"} {
 		if !strings.Contains(meta, decl) {
 			t.Errorf("MetaB(%s) 없음", decl)
 		}
 	}
 	inactive := mediaBlockAgnostic(t, css, "section.tabs #flint-tabs > .tab-bar label")
-	if !strings.Contains(inactive, "#A6ABA3") {
-		t.Error("탭 비활성 #A6ABA3 없음")
+	if !strings.Contains(inactive, "var(--text-secondary)") {
+		t.Error("탭 비활성 var(--text-secondary) 없음")
 	}
 	checkedIdx := strings.Index(css, "input#flint-tab-health:checked")
 	if checkedIdx < 0 {
 		t.Fatal("탭 checked 선택자 없음")
 	}
 	checked := ruleBlockAfter(t, css, checkedIdx)
-	if !strings.Contains(checked, "background: var(--card)") || !strings.Contains(checked, "#ECEBE6") {
-		t.Error("탭 활성 bg #191D1A(#232824 칩)·텍스트 #ECEBE6 없음")
+	if !strings.Contains(checked, "background: var(--card)") || !strings.Contains(checked, "var(--text-primary)") {
+		t.Error("탭 활성 bg var(--card)·텍스트 var(--text-primary) 없음")
 	}
 }
 

@@ -75,6 +75,19 @@
   --fs-xl: 14px;
   --fs-2xl: 16px;
   --shadow: 0 1px 2px rgba(25, 24, 22, 0.06);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --shadow-tip: 0 4px 12px rgba(0, 0, 0, 0.33);
+  --overlay: rgba(0, 0, 0, 0.5);
+  --chip-on-bg: rgba(111, 196, 154, 0.16);
+  --accent-line-soft: rgba(111, 196, 154, 0.4);
+  --btn-line: rgba(236, 235, 230, 0.22);
+  --btn-hover-bg: rgba(236, 235, 230, 0.1);
+  --topbar-chip-bg: rgba(236, 235, 230, 0.08);
+  --topbar-chip-line: rgba(236, 235, 230, 0.14);
+  --stat-alert-bg: rgba(224, 123, 99, 0.10);
+  --stat-alert-line: rgba(224, 123, 99, 0.4);
+  --banner-link-line: #3A4A42;
 }
 
 [data-theme="dark"] {

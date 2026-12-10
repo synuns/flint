@@ -15,7 +15,7 @@ html.modal-open {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-modal);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -36,7 +36,7 @@ html.modal-open {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay);
   z-index: 99;
   display: none;
 }

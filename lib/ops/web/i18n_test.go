@@ -36,7 +36,9 @@ func loadCatalog(t *testing.T) map[string]catalogEntry {
 var keyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`)
 
 var emptyEnAllowed = map[string]bool{
-	"loop.count_unit": true,
+	"loop.count_unit":  true,
+	"grass.count_unit": true,
+	"panel.count_unit": true,
 }
 
 func TestCatalogSchema(t *testing.T) {

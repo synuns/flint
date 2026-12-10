@@ -62,7 +62,7 @@
 
 .hero .banner-link {
   flex: none;
-  outline: 1px solid #3A4A42;
+  outline: 1px solid var(--banner-link-line);
   outline-offset: -0.5px;
   border-radius: var(--radius-sm);
   padding: 4px 8px;
@@ -163,8 +163,8 @@
 }
 
 .hero .hero-stat.is-alert {
-  background: rgba(224, 123, 99, 0.10);
-  border-color: rgba(224, 123, 99, 0.4);
+  background: var(--stat-alert-bg);
+  border-color: var(--stat-alert-line);
 }
 
 .hero .hero-stat.is-alert .label {
