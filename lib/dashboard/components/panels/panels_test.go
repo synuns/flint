@@ -23,6 +23,11 @@ func panelsTestData(items []ops.PendingItemCard) Data {
 	rep.Effect.ExactPct = 44
 	rep.Effect.Top1Pct = 71
 	rep.Effect.MRR = 0.812
+	rep.Effect.NearPct = 12
+	rep.Effect.FallbackPct = 8
+	rep.Effect.ChainPct = 21
+	rep.Effect.HotReadChainPct = 64
+	rep.Effect.ReadEventsN = 57
 	rep.Effect.Cost.Read.P95Bytes = 2150
 	rep.Effect.Cost.SavingsLowerBoundBytes = 49459
 	rep.Effect.Cost.HitInjectionCostBytes = 155648
@@ -71,9 +76,9 @@ func TestPanelsHelpDescriptions(t *testing.T) {
 		`data-i18n-title="panel.help.recall_quality"`,
 		`data-i18n-title="panel.help.token_economy"`,
 		`data-i18n-title="panel.help.pending_queue"`,
-		`title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균"`,
+		`title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균, 근접률 = 근접 히트의 reads 비율, 폴백률 = 폴백 검색 비율, 24시간 재사용 = 회상 지식의 24시간 내 재사용 비율, 주입→회상 연쇄 = 핫 주입이 회상으로 이어진 비율"`,
 		`title="표면별 일일 주입 바이트 — 조회 주입(호출 시)·시작 요약(상시)·프로젝트 요약. 절약 하한 = 중복 차단 수 × 요약 평균 바이트, p95 = 최근 주입 크기의 상위 5%(표본 5건 미만이면 미표시)"`,
-		`title="pending 큐 선두 3건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시"`,
+		`title="pending 큐 선두 6건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("panels help html missing %s", want)
@@ -163,30 +168,68 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 	}
 }
 
+func TestPanelsRecallMetricsAndHoverTooltips(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	for _, want := range []string{
+		`data-i18n="panel.metric.near_pct">근접률<`,
+		`data-i18n="panel.metric.fallback_pct">폴백률<`,
+		`data-i18n="panel.metric.chain_pct">24시간 재사용<`,
+		`>12%<`,
+		`>8%<`,
+		`>21%<`,
+		`class="panel-foot"`,
+		`data-i18n="panel.metric.hot_read_chain_pct">주입→회상 연쇄</span> 64%`,
+		`data-i18n="panel.metric.read_events_n">검색 수</span> 57`,
+		`class="line-hover"`,
+		`<rect x="0.0" y="0" width="210.0" height="110" data-tip-title="2026-11-28" data-tip-meta="적중 31 · 빈 검색 9"/>`,
+		`data-tip-title="2026-11-29" data-tip-meta="적중 26 · 빈 검색 4"/>`,
+		`class="cause-seg cause-seg--owned" style="width:98.1%" data-tip-title="갖고 있지만 못 찾음" data-tip-meta="12건 · 98.1%"`,
+		`class="bar" data-tip-title="2026-11-28" data-tip-meta="조회 2.0KB · 시작 900B · 요약 300B"`,
+		`class="budget-track" data-tip-title="시작 요약 예산"`,
+		`data-tip-title="절약된 출력량"`,
+		`data-tip-title="조회 p95"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("F31 지표·호버 팁 렌더 결과에 %s 없음", want)
+		}
+	}
+	end := strings.Index(out, `data-area="approval"`)
+	if end < 0 {
+		t.Fatal("승인 카드 영역 없음")
+	}
+	top := out[:end]
+	if got := strings.Count(top, `class="mini-stats"`); got != 2 {
+		t.Errorf("회상 품질 mini-stats 행 수 = %d, want 2", got)
+	}
+	if got := strings.Count(out, `data-tip-title=`); got < 20 {
+		t.Errorf("data-tip-title 수 = %d, want 20 이상", got)
+	}
+}
+
 func TestPanelsRowPendingPreviewCap(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(8)))
 	card := out
 	if i := strings.Index(out, `data-area="approval-wide"`); i >= 0 {
 		card = out[:i]
 	}
-	if got := strings.Count(card, `class="pending-card"`); got != 3 {
-		t.Errorf("행 카드 수 = %d, want 3(미리보기 상한)", got)
+	if got := strings.Count(card, `class="pending-card"`); got != 6 {
+		t.Errorf("행 카드 수 = %d, want 6(미리보기 상한)", got)
 	}
 	if !strings.Contains(out, `>+2<`) {
 		t.Errorf("wide 상한 초과 표시(+2) 없음")
 	}
-	for _, id := range []string{"#1047", "#1048", "#1049"} {
+	for _, id := range []string{"#1047", "#1048", "#1049", "#1050", "#1051", "#1052"} {
 		if !strings.Contains(card, id) {
 			t.Errorf("미리보기 카드 %s 없음", id)
 		}
 	}
-	if strings.Contains(out, "#1050") || strings.Contains(out, "#1051") {
+	if strings.Contains(out, "#1053") || strings.Contains(out, "#1054") {
 		t.Errorf("상한 초과 항목이 렌더됨")
 	}
 }
 
 func TestPanelsRowWideTabletList(t *testing.T) {
-	out := renderPanelsRow(t, panelsTestData(panelsTestItems(5)))
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(8)))
 	i := strings.Index(out, `<section class="pending-wide"`)
 	if i < 0 {
 		t.Fatal("태블릿 전체 폭 승인 리스트(approval-wide) 없음")
@@ -203,8 +246,8 @@ func TestPanelsRowWideTabletList(t *testing.T) {
 			t.Errorf("wide 리스트에 %s 없음", want)
 		}
 	}
-	if got := strings.Count(wide, `class="pending-card"`); got != 3 {
-		t.Errorf("wide 행 수 = %d, want 3", got)
+	if got := strings.Count(wide, `class="pending-card"`); got != 6 {
+		t.Errorf("wide 행 수 = %d, want 6", got)
 	}
 	if strings.Contains(out[:i], "pending-wide") {
 		t.Errorf("데스크톱 카드 영역에 wide 클래스 침투")

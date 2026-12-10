@@ -477,19 +477,38 @@ func sparkPaths(vals []int) (line, area string) {
 var timeNowUTC = func() string { return time.Now().Format("06.01.02") }
 
 const (
-	panelsPendingPreviewLimit = 3
+	panelsPendingPreviewLimit = 6
 	panelsChartHeight         = 75
 )
 
 type panelSpecs struct {
-	ExactPct      string
-	Top1Pct       string
-	MRR           string
-	Savings       string
-	InjectionCost string
+	ExactPct        string
+	Top1Pct         string
+	MRR             string
+	NearPct         string
+	FallbackPct     string
+	ChainPct        string
+	HotReadChainPct string
+	ReadEventsN     string
+	Savings         string
+	InjectionCost   string
 }
 
-type panelBar struct{ Read, Hot, Brief int }
+type panelBar struct {
+	Read, Hot, Brief int
+	Date             string
+	ReadS            string
+	HotS             string
+	BriefS           string
+}
+
+type panelDayTip struct {
+	Date string
+	X    string
+	W    string
+	Hit  int
+	Zero int
+}
 
 type panelLines struct{ Hit, Zero string }
 
@@ -549,11 +568,16 @@ func panelsBudgetKV(string, string) (string, error) { return "", errPanelsBudget
 func (d servePageData) PanelSpecs() panelSpecs {
 	e := d.Report.Effect
 	return panelSpecs{
-		ExactPct:      strconv.Itoa(e.ExactPct) + "%",
-		Top1Pct:       strconv.Itoa(e.Top1Pct) + "%",
-		MRR:           strconv.FormatFloat(e.MRR, 'f', 3, 64),
-		Savings:       panelsHumanBytes(e.Cost.SavingsLowerBoundBytes),
-		InjectionCost: panelsHumanBytes(e.Cost.HitInjectionCostBytes),
+		ExactPct:        strconv.Itoa(e.ExactPct) + "%",
+		Top1Pct:         strconv.Itoa(e.Top1Pct) + "%",
+		MRR:             strconv.FormatFloat(e.MRR, 'f', 3, 64),
+		NearPct:         strconv.Itoa(e.NearPct) + "%",
+		FallbackPct:     strconv.Itoa(e.FallbackPct) + "%",
+		ChainPct:        strconv.Itoa(e.ChainPct) + "%",
+		HotReadChainPct: strconv.Itoa(e.HotReadChainPct) + "%",
+		ReadEventsN:     strconv.Itoa(e.ReadEventsN),
+		Savings:         panelsHumanBytes(e.Cost.SavingsLowerBoundBytes),
+		InjectionCost:   panelsHumanBytes(e.Cost.HitInjectionCostBytes),
 	}
 }
 
@@ -620,12 +644,35 @@ func (d servePageData) PanelBars() []panelBar {
 	bars := make([]panelBar, 0, len(d.Report.Days))
 	for _, day := range d.Report.Days {
 		bars = append(bars, panelBar{
-			Read:  day.ReadBytes * panelsChartHeight / maxTotal,
-			Hot:   day.HotBytes * panelsChartHeight / maxTotal,
-			Brief: day.BriefBytes * panelsChartHeight / maxTotal,
+			Read:   day.ReadBytes * panelsChartHeight / maxTotal,
+			Hot:    day.HotBytes * panelsChartHeight / maxTotal,
+			Brief:  day.BriefBytes * panelsChartHeight / maxTotal,
+			Date:   day.Date,
+			ReadS:  panelsHumanBytes(day.ReadBytes),
+			HotS:   panelsHumanBytes(day.HotBytes),
+			BriefS: panelsHumanBytes(day.BriefBytes),
 		})
 	}
 	return bars
+}
+
+func (d servePageData) PanelLineDays() []panelDayTip {
+	days := d.Report.Days
+	if len(days) == 0 {
+		return nil
+	}
+	tips := make([]panelDayTip, 0, len(days))
+	w := 420.0 / float64(len(days))
+	for i, day := range days {
+		tips = append(tips, panelDayTip{
+			Date: day.Date,
+			X:    strconv.FormatFloat(float64(i)*w, 'f', 1, 64),
+			W:    strconv.FormatFloat(w, 'f', 1, 64),
+			Hit:  day.Read - day.ReadZero,
+			Zero: day.ReadZero,
+		})
+	}
+	return tips
 }
 
 func (d servePageData) PanelCause() panelCause {
@@ -681,6 +728,10 @@ func (d servePageData) PanelP95() panelP95 {
 		brief = panelsHumanBytes(e.Cost.Brief.P95Bytes)
 	}
 	return panelP95{Read: read, Brief: brief, ReadOK: readOK, BriefOK: briefOK}
+}
+
+func (d servePageData) PendingPreviewLimit() int {
+	return panelsPendingPreviewLimit
 }
 
 func (d servePageData) PendingMore() int {
