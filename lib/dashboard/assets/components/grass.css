@@ -16,7 +16,7 @@
 }
 
 .heat-controls {
-  border: 1px solid #2C322D;
+  border: 1px solid var(--dark-line);
 }
 
 .band .heat-controls button {

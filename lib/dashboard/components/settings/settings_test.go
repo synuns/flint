@@ -37,6 +37,8 @@ func TestSettingsPanelRenders(t *testing.T) {
 		`id="settings-panel"`,
 		`class="settings-panel"`,
 		`data-open="false"`,
+		`id="settings-backdrop"`,
+		`class="settings-backdrop"`,
 		`role="dialog"`,
 		`id="settings-close"`,
 		`data-i18n="settings.title"`,
