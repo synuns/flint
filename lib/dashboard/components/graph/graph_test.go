@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -356,5 +357,47 @@ func TestGraphPagePollBinding(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `data-poll="30"`) {
 		t.Fatal("?poll must bind to body data-poll")
+	}
+}
+
+func cssBlock(t *testing.T, css, selector string) string {
+	t.Helper()
+	i := strings.Index(css, selector+" {")
+	if i < 0 {
+		t.Fatalf("graph.css missing rule %s", selector)
+	}
+	j := strings.Index(css[i:], "}")
+	if j < 0 {
+		t.Fatalf("graph.css rule %s unterminated", selector)
+	}
+	return css[i : i+j]
+}
+
+func TestGraphCardOverlayLayout(t *testing.T) {
+	css, err := os.ReadFile("../../assets/components/graph.css")
+	if err != nil {
+		t.Fatalf("read graph.css: %v", err)
+	}
+	s := string(css)
+	card := cssBlock(t, s, ".graph-card")
+	if strings.Contains(card, "grid-template-columns") {
+		t.Fatal("graph-card must not split into columns; rail is an in-card overlay")
+	}
+	if !strings.Contains(card, "position: relative") {
+		t.Fatal("graph-card must anchor absolute overlays")
+	}
+	rail := cssBlock(t, s, ".graph-rail")
+	for _, want := range []string{"position: absolute", "width: 358px", "overflow: auto"} {
+		if !strings.Contains(rail, want) {
+			t.Fatalf("graph-rail overlay missing %q", want)
+		}
+	}
+	zoom := cssBlock(t, s, ".graph-zoom")
+	if !strings.Contains(zoom, "bottom: 40px") || strings.Contains(zoom, "right: 12px") {
+		t.Fatal("zoom control must sit clear of the rail at the card bottom")
+	}
+	iso := cssBlock(t, s, ".graph-isolated")
+	if !strings.Contains(iso, "left: 20px") || !strings.Contains(iso, "top: 540px") {
+		t.Fatal("isolated zone must sit at the card bottom-left")
 	}
 }
