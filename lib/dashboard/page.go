@@ -203,7 +203,9 @@ type servePageData struct {
 	EngineOK    bool
 	DBs         []serveDBEntry
 	Topbar      *serveTopbarData
-	Headline    string
+	Active      int
+	Pending     int
+	Decisions   int
 	Banner      serveBanner
 	Stats       []serveStatCard
 	Charts      template.JS
@@ -340,7 +342,8 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 			EngineOK:    herr == nil,
 			DBs:         dbs,
 			Topbar:      newTopbarData(engine, herr == nil, dbs, days, poll, generatedAt),
-			Headline:    knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
+			Active:      rep.Counts.Active,
+			Pending:     rep.Counts.Pending,
 			Banner:      serveBannerData(rep),
 			Stats:       serveStats(rep, days, tabs),
 			Charts:      template.JS(charts),

@@ -1,7 +1,9 @@
 package hero
 
 import (
+	"encoding/json"
 	"html/template"
+	"os"
 	"strings"
 	"testing"
 
@@ -207,8 +209,42 @@ func TestHeroHeadlineHelpFixedHint(t *testing.T) {
 	if !strings.Contains(html, `title="세션 시작 시 주입되는 [flint] 헤드라인"`) {
 		t.Fatal("headline help fixed hint missing")
 	}
-	if data.Headline != "" && strings.Contains(html, `title="`+data.Headline+`"`) {
-		t.Fatal("headline help must not leak headline data as title")
+}
+
+func TestHeroHeadlineFmtLocalization(t *testing.T) {
+	data := newHeroData(heroReport(), 7, heroTabs())
+	if data.Active != 42 || data.Pending != 7 || data.Decisions != 0 {
+		t.Fatalf("headline counts = %d/%d/%d, want 42/7/0", data.Active, data.Pending, data.Decisions)
+	}
+	html := renderHero(t, data)
+	for _, want := range []string{
+		`id="injection-preview" data-i18n-fmt="hero.headline_fmt" data-i18n-args="42,7,0"`,
+		`>[flint] 활성 42 · 대기 7 · 최근 결정 0 — 자세히: flint hot --full<`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("headline fmt html missing %s", want)
+		}
+	}
+	if strings.Contains(html, "expand: flint hot") {
+		t.Error("headline must not hardcode english expand text as server default")
+	}
+	rawBytes, err := os.ReadFile("../../assets/i18n.json")
+	if err != nil {
+		t.Fatalf("i18n.json 읽기 실패: %v", err)
+	}
+	var cat map[string]map[string]string
+	if err := json.Unmarshal(rawBytes, &cat); err != nil {
+		t.Fatalf("i18n.json 파싱 실패: %v", err)
+	}
+	entry, ok := cat["hero.headline_fmt"]
+	if !ok {
+		t.Fatal("i18n 카탈로그에 hero.headline_fmt 키 없음")
+	}
+	if !strings.Contains(entry["ko"], "[flint] 활성 {0} · 대기 {1} · 최근 결정 {2} — 자세히: flint hot --full") {
+		t.Errorf("ko headline_fmt = %q", entry["ko"])
+	}
+	if !strings.Contains(entry["en"], "[flint] active {0} · pending {1} · recent decisions {2} — expand: flint hot --full") {
+		t.Errorf("en headline_fmt = %q", entry["en"])
 	}
 }
 

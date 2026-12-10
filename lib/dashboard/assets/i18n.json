@@ -39,6 +39,7 @@
   "hero.headline": {"ko": "주입 미리보기", "en": "Injection preview"},
   "hero.headline_hint": {"ko": "세션 시작 시 주입되는 [flint] 헤드라인", "en": "The [flint] headline injected at session start"},
   "hero.headline_tag": {"ko": "세션 시작 요약", "en": "Session start summary"},
+  "hero.headline_fmt": {"ko": "[flint] 활성 {0} · 대기 {1} · 최근 결정 {2} — 자세히: flint hot --full", "en": "[flint] active {0} · pending {1} · recent decisions {2} — expand: flint hot --full"},
   "hero.banner.ok_title": {"ko": "자가진단 정상 — 건강 신호 0건", "en": "Self-check normal — 0 failing signals"},
   "hero.banner.ok_sub": {"ko": "9개 신호(hot 예산 · 빈 검색 근접 · 잠든 지식 등) 모두 문제 없음", "en": "All 9 signals (hot budget · zero-hit proximity · dormant knowledge etc.) pass"},
   "hero.banner.view_signals": {"ko": "신호 전체 보기 →", "en": "View all signals →"},
