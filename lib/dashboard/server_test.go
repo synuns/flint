@@ -891,3 +891,43 @@ func TestServeGrassHeatGridOffsetZero(t *testing.T) {
 		t.Fatal("heat-grid cells contain stale +30 offset")
 	}
 }
+
+func TestServeGraphTooltipPerfContract(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17636)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/graph.svg.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
+	}
+	js := rec.Body.String()
+	for _, want := range []string{
+		"requestAnimationFrame",
+		"addEventListener('mousemove', placeTip)",
+		"state.canvas.addEventListener('mouseleave', hideTip)",
+		"cancelAnimationFrame",
+		"obs.observe(document.body, { childList: true })",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("graph.svg.js에 툴팁 성능 코드 %q 없음", want)
+		}
+	}
+	if strings.Contains(js, "subtree: true") {
+		t.Error("graph.svg.js MutationObserver가 body subtree 관찰 중 — 툴팁 append마다 init 재실행")
+	}
+
+	rec = dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	appjs := rec.Body.String()
+	for _, want := range []string{
+		"requestAnimationFrame(positionPanelTip)",
+		"capturePanelTipRects",
+		"cancelAnimationFrame(tipRafId)",
+	} {
+		if !strings.Contains(appjs, want) {
+			t.Errorf("app.js에 패널 툴팁 rAF 스로틀 코드 %q 없음", want)
+		}
+	}
+}
