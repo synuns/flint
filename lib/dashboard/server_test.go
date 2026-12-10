@@ -43,6 +43,9 @@ type fakeStore struct {
 	approvedIDs []int
 	holdErr     error
 	heldIDs     []int
+	superseded  [][2]int
+	invalidated [][]int
+	queryFn     func(sql string, args ...any) ([][]any, error)
 }
 
 func (f *fakeStore) Approve(ctx context.Context, id int, claim string) error {
@@ -70,6 +73,9 @@ func (f *fakeStore) Commit(ctx context.Context, msg string) (string, error) {
 }
 func (f *fakeStore) Ping(ctx context.Context) error { return nil }
 func (f *fakeStore) Query(ctx context.Context, sql string, args ...any) ([][]any, error) {
+	if f.queryFn != nil {
+		return f.queryFn(sql, args...)
+	}
 	return nil, nil
 }
 func (f *fakeStore) Close() {}

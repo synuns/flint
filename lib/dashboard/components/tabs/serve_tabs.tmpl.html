@@ -246,7 +246,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
   {{else}}
   <div class="suspect-grid">
     {{range $s := .Tabs.Maintain.Suspects}}
-    <div class="suspect-card">
+    <div class="suspect-card" data-ids="{{range $i, $id := $s.IDs}}{{if $i}},{{end}}{{$id}}{{end}}">
       <div class="suspect-head">
         {{if eq $s.Kind "conflict"}}<span class="badge badge--alert" data-i18n="tab.maintenance.kind.conflict">모순</span>
         {{else if eq $s.Kind "dup"}}<span class="badge badge--process" data-i18n="tab.maintenance.kind.dup">중복</span>
@@ -258,8 +258,8 @@ section.tabs #flint-tabs > .tab-bar{display:none}
       <div class="suspect-why">{{.Topic}}</div>
       <div class="suspect-actions">
         <span class="spacer"></span>
-        <button type="button" class="pbtn pbtn--approve" data-i18n="tab.maintenance.supersede">대체</button>
-        <button type="button" class="pbtn pbtn--hold" data-i18n="tab.maintenance.prune">정리</button>
+        {{if gt (len $s.IDs) 1}}<button type="button" class="pbtn pbtn--approve" data-action="supersede" data-i18n="tab.maintenance.supersede">대체</button>{{end}}
+        <button type="button" class="pbtn pbtn--hold" data-action="prune" data-i18n="tab.maintenance.prune">정리</button>
       </div>
     </div>
     {{end}}

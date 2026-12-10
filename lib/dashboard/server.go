@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"embed"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/knowledge"
+	"github.com/synuns/flint/lib/ops"
 	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/wire"
 )
@@ -65,6 +67,8 @@ func (s *ServeServer) Handler() http.Handler {
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
 	mux.HandleFunc("POST /api/pending/{id}/approve", s.handlePendingApprove)
 	mux.HandleFunc("POST /api/pending/{id}/hold", s.handlePendingHold)
+	mux.HandleFunc("POST /api/maintain/supersede", s.handleMaintainSupersede)
+	mux.HandleFunc("POST /api/maintain/prune", s.handleMaintainPrune)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
 	mux.HandleFunc("GET /api/graph.json", func(w http.ResponseWriter, r *http.Request) {
 		serveGraphJSON(s.newStore, w, r)
@@ -223,6 +227,96 @@ func (s *ServeServer) handlePendingHold(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeServeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "id": id})
+}
+
+func (s *ServeServer) handleMaintainSupersede(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Old int `json:"old"`
+		By  int `json:"by"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+	if body.Old < 1 || body.By < 1 || body.Old == body.By {
+		writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid pair"})
+		return
+	}
+	s.runMaintain(w, r,
+		[]string{"--supersede", strconv.Itoa(body.Old), "--by", strconv.Itoa(body.By)},
+		map[string]any{"old": body.Old, "by": body.By})
+}
+
+func (s *ServeServer) handleMaintainPrune(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs []int `json:"ids"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+	if len(body.IDs) == 0 {
+		writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid ids"})
+		return
+	}
+	for _, id := range body.IDs {
+		if id < 1 {
+			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid ids"})
+			return
+		}
+	}
+	idStrs := make([]string, 0, len(body.IDs))
+	for _, id := range body.IDs {
+		idStrs = append(idStrs, strconv.Itoa(id))
+	}
+	s.runMaintain(w, r,
+		[]string{"--invalidate", "--ids", strings.Join(idStrs, ","), "--yes"},
+		map[string]any{"ids": body.IDs})
+}
+
+func (s *ServeServer) runMaintain(w http.ResponseWriter, r *http.Request, args []string, echo map[string]any) {
+	st, err := s.newStore(r.Context())
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "store unavailable"})
+		return
+	}
+	defer st.Close()
+	var sink bytes.Buffer
+	if code := ops.RunMaintain(r.Context(), st, args, strings.NewReader(""), &sink); code != 0 {
+		status, payload := maintainFailure(code, sink.String())
+		writeServeJSON(w, r, status, payload)
+		return
+	}
+	payload := map[string]any{"ok": true}
+	for k, v := range echo {
+		payload[k] = v
+	}
+	writeServeJSON(w, r, http.StatusOK, payload)
+}
+
+func maintainFailure(code int, out string) (int, map[string]any) {
+	var lineErr struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+	}
+	for _, l := range strings.Split(out, "\n") {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "{") {
+			_ = json.Unmarshal([]byte(l), &lineErr)
+		}
+	}
+	msg := lineErr.Message
+	switch {
+	case code == 3 || lineErr.Error == "usage":
+		if msg == "" {
+			msg = "invalid request"
+		}
+		return http.StatusBadRequest, map[string]any{"error": msg}
+	case strings.Contains(msg, "not found") || strings.Contains(msg, "nonexistent"):
+		return http.StatusNotFound, map[string]any{"error": "not_found"}
+	case msg != "":
+		return http.StatusBadRequest, map[string]any{"error": msg}
+	default:
+		return http.StatusInternalServerError, map[string]any{"error": "maintain failed"}
+	}
 }
 
 func (s *ServeServer) handleSection(w http.ResponseWriter, r *http.Request) {
