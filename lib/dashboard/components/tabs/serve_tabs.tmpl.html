@@ -89,6 +89,15 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .pred-arrow{font-size:13px;color:var(--text-muted)}
 #flint-tabs .pred-next{font-family:var(--font-mono),monospace;font-size:16px;font-weight:600;color:var(--accent-bright)}
 #flint-tabs .pred-effect{font-size:10px;color:var(--text-secondary)}
+#flint-tabs .tuning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#flint-tabs .tkey-card{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px 12px;border-radius:9px;background:var(--surface-sunken);outline:1px solid var(--line);outline-offset:-0.5px}
+#flint-tabs .tkey-head{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+#flint-tabs .tkey-key{font-family:var(--font-mono),monospace;font-size:12px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .tkey-badge{flex:none;display:inline-flex;background:var(--process-bg);border-radius:4px;padding:1px 6px;font-size:9px;font-weight:600;color:var(--process)}
+#flint-tabs .tkey-vals{display:flex;align-items:baseline;gap:8px;width:fit-content}
+#flint-tabs .tkey-cur{font-family:var(--font-mono),monospace;font-size:13px;font-weight:600;color:var(--text-primary);overflow-wrap:anywhere}
+#flint-tabs .tkey-def{font-family:var(--font-mono),monospace;font-size:10px;font-weight:400;color:var(--text-muted);white-space:nowrap}
+#flint-tabs .tkey-why{font-size:10px;color:var(--text-secondary)}
 #flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 #flint-tabs .ops-tile{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);outline:1px solid var(--line);outline-offset:-0.5px}
 #flint-tabs .ops-tile--warn{outline-color:var(--banner-warn-line)}
@@ -129,6 +138,7 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .suspect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #flint-tabs .tier-row{grid-template-columns:minmax(0,1fr)}
 #flint-tabs .pred-row{grid-template-columns:minmax(0,1fr)}
+#flint-tabs .tuning-grid{grid-template-columns:minmax(0,1fr)}
 #flint-tabs .ops-cnt-row{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:390px){
@@ -289,6 +299,19 @@ section.tabs #flint-tabs > .tab-bar{display:none}
   </div>
   {{end}}
   <div class="tuning-div"></div>
+  <div class="panel-title" data-i18n="tab.tuning.thresholds">임계값 · 현재 / 기본</div>
+  {{if .Tabs.Tuning.Rows}}
+  <div class="tuning-grid">
+    {{range .Tabs.Tuning.Rows}}
+    <div class="tkey-card">
+      <div class="tkey-head"><span class="tkey-key">{{.Key}}</span><span class="spacer"></span>{{if .Override}}<span class="tkey-badge" data-i18n="tab.tuning.override">오버라이드</span>{{end}}</div>
+      <div class="tkey-vals"><span class="tkey-cur">{{.Value}}</span><span class="tkey-def" data-i18n-fmt="tab.tuning.default_fmt" data-i18n-args="{{.Default}}">기본 {{.Default}}</span></div>
+      {{if .Consumer}}<div class="tkey-why">{{.Consumer}}</div>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{else}}<p class="label" data-i18n="tab.tuning.keys.empty">표시할 키 없음</p>{{end}}
+  <div class="tuning-div"></div>
   <div class="panel-title" data-i18n="tab.tuning.changes">임계값 변경 이력 · 자동/수동</div>
   {{if .Tabs.Tuning.Changes}}
   <div class="timeline">
@@ -307,7 +330,11 @@ section.tabs #flint-tabs > .tab-bar{display:none}
   </div>
   {{else}}<p class="label" data-i18n="tab.tuning.changes.empty">변경 이력 없음</p>{{end}}
   <div class="tuning-div"></div>
-  <div class="panel-title" data-i18n="tab.tuning.shadow">자동조정 예행연습 · 적용 전 예측(섀도)</div>
+  <div class="panel-head">
+    <span class="t" data-i18n="tab.tuning.shadow">자동조정 예행연습 · 적용 전 예측(섀도)</span>
+    <span class="spacer"></span>
+    <span class="chip chip--muted"><span data-i18n-fmt="tab.tuning.auto_mode_fmt" data-i18n-args="{{.Tabs.Tuning.AutoMode}}">자동조정: {{.Tabs.Tuning.AutoMode}}</span>{{if .Tabs.Tuning.LastShadowAt}} · <span data-i18n-fmt="tab.tuning.auto_last_fmt" data-i18n-args="{{.Tabs.Tuning.LastShadowAt}}">마지막 관측 {{.Tabs.Tuning.LastShadowAt}}</span>{{end}}</span>
+  </div>
   {{if .Tabs.Tuning.Predictions}}
   <div class="pred-row">
     {{range .Tabs.Tuning.Predictions}}

@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -235,6 +236,34 @@ func TestTuningTabRowsCurrentDefaultOverride(t *testing.T) {
 		t.Errorf("hot_budget row = %+v, want value 2500", hb)
 	}
 }
+
+func TestTuningTabAutoModeAndLastShadowAt(t *testing.T) {
+	f := newTabsFake()
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Tuning.Available {
+		t.Fatalf("tuning tab unavailable")
+	}
+	if data.Tuning.AutoMode != "off" {
+		t.Errorf("기본 AutoMode = %q, want off", data.Tuning.AutoMode)
+	}
+	if data.Tuning.LastShadowAt != "" {
+		t.Errorf("스탬프 없을 때 LastShadowAt = %q, want 빈 문자열", data.Tuning.LastShadowAt)
+	}
+
+	f.metaRows = [][]any{
+		{"auto_mode", "shadow"},
+		{"last_shadow_at", time.Now().UTC()},
+	}
+	data = BuildTabsData(context.Background(), f, ReportOutput{})
+	if data.Tuning.AutoMode != "shadow" {
+		t.Errorf("AutoMode = %q, want shadow", data.Tuning.AutoMode)
+	}
+	if !timeFmtRe.MatchString(data.Tuning.LastShadowAt) {
+		t.Errorf("LastShadowAt = %q, want MM-DD HH:MM 형식", data.Tuning.LastShadowAt)
+	}
+}
+
+var timeFmtRe = regexp.MustCompile(`^\d{2}-\d{2} \d{2}:\d{2}$`)
 
 func TestTuningTabTierCaps(t *testing.T) {
 	f := newTabsFake()

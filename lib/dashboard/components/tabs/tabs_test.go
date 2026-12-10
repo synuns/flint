@@ -86,9 +86,12 @@ func fullTabsData() Data {
 			CountConflict: 1, CountDup: 1, CountStale: 1,
 		},
 		Tuning: ops.TuningTab{
-			Available: true,
+			Available:    true,
+			AutoMode:     "shadow",
+			LastShadowAt: "12-09 08:15",
 			Rows: []ops.TuningRow{
 				{Key: "conf_floor", Value: "0.85", Default: "0.75", Consumer: "회상 신뢰도 바닥", Override: true},
+				{Key: "stale_days", Value: "90", Default: "90"},
 			},
 			TierCaps: []ops.TuningTierCap{
 				{Channel: "manual", Value: 1, Default: 1, ValueText: "1", WidthPct: 100},
@@ -291,6 +294,53 @@ func TestTabsTuningEmptyStates(t *testing.T) {
 	}
 	if strings.Contains(html, `class="pred-card"`) {
 		t.Error("예측 없을 때 pred 카드 렌더됨")
+	}
+}
+
+func TestTabsTuningKeyGridAndAutoModeChip(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`data-i18n="tab.tuning.thresholds"`,
+		`class="tuning-grid"`,
+		`class="tkey-card"`,
+		`tkey-key">conf_floor<`,
+		`tkey-cur">0.85<`,
+		`data-i18n-fmt="tab.tuning.default_fmt"`,
+		`data-i18n-args="0.75"`,
+		`data-i18n="tab.tuning.override"`,
+		`회상 신뢰도 바닥`,
+		`data-i18n-fmt="tab.tuning.auto_mode_fmt"`,
+		`data-i18n-args="shadow"`,
+		`data-i18n-fmt="tab.tuning.auto_last_fmt"`,
+		`data-i18n-args="12-09 08:15"`,
+		`#flint-tabs .tuning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("튜닝 키 그리드/모드 칩에 %q 없음", want)
+		}
+	}
+	if strings.Count(html, `class="tkey-card"`) != 2 {
+		t.Error("튜닝 키 카드 2장 미렌더")
+	}
+
+	empty := tabsTestData()
+	empty.Tabs.Tuning = ops.TuningTab{Available: true}
+	html = renderTabsArea(t, empty)
+	if !strings.Contains(html, `data-i18n="tab.tuning.keys.empty"`) {
+		t.Error("키 없음 빈 상태 안내 없음")
+	}
+	if strings.Contains(html, `class="tkey-card"`) {
+		t.Error("키 없을 때 tkey 카드 렌더됨")
+	}
+
+	noShadowTS := tabsTestData()
+	noShadowTS.Tabs.Tuning = ops.TuningTab{Available: true, AutoMode: "off", Rows: []ops.TuningRow{{Key: "conf_floor", Value: "0.8", Default: "0.8"}}}
+	html = renderTabsArea(t, noShadowTS)
+	if !strings.Contains(html, `data-i18n-args="off"`) {
+		t.Error("auto_mode off 칩 없음")
+	}
+	if strings.Contains(html, `data-i18n-fmt="tab.tuning.auto_last_fmt"`) {
+		t.Error("관측 시각 없을 때 last 칩 렌더됨")
 	}
 }
 

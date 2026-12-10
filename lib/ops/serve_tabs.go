@@ -124,11 +124,13 @@ type TuningPrediction struct {
 }
 
 type TuningTab struct {
-	Available   bool
-	Rows        []TuningRow
-	TierCaps    []TuningTierCap
-	Changes     []TuningChange
-	Predictions []TuningPrediction
+	Available    bool
+	Rows         []TuningRow
+	TierCaps     []TuningTierCap
+	Changes      []TuningChange
+	Predictions  []TuningPrediction
+	AutoMode     string
+	LastShadowAt string
 }
 
 type OpsCheckChip struct {
@@ -429,13 +431,36 @@ func tabsTuning(ctx context.Context, st wire.Store) TuningTab {
 		}
 		rows = append(rows, TuningRow{Key: mk.Key, Value: value, Default: mk.Default, Override: overridden})
 	}
-	return TuningTab{
-		Available:   true,
-		Rows:        rows,
-		TierCaps:    tabsTierCaps(ctx, st),
-		Changes:     tabsThresholdChanges(ctx, st),
-		Predictions: tabsTuningPredictions(ctx, st),
+	autoMode := "off"
+	if v := raw["auto_mode"]; v != "" {
+		autoMode = v
 	}
+	return TuningTab{
+		Available:    true,
+		Rows:         rows,
+		TierCaps:     tabsTierCaps(ctx, st),
+		Changes:      tabsThresholdChanges(ctx, st),
+		Predictions:  tabsTuningPredictions(ctx, st),
+		AutoMode:     autoMode,
+		LastShadowAt: tabsLastShadowAt(ctx, st),
+	}
+}
+
+func tabsLastShadowAt(ctx context.Context, st wire.Store) string {
+	rows, err := wire.QueryOnce(ctx, st, `SELECT key, value FROM meta WHERE key = 'last_shadow_at'`, nil)
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if len(r) < 2 || fmt.Sprint(r[0]) != "last_shadow_at" {
+			continue
+		}
+		if t, ok := AnyToTimeFn(r[1]); ok && !t.IsZero() {
+			return t.Format("01-02 15:04")
+		}
+		return ""
+	}
+	return ""
 }
 
 func tabsTierCaps(ctx context.Context, st wire.Store) []TuningTierCap {
