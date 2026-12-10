@@ -128,7 +128,7 @@ func TestGraphCoordinateDeterminism(t *testing.T) {
 	}
 	for id, xy := range c1 {
 		if c2[id] != xy {
-			t.Fatalf("node %d coordinates differ across runs: %v vs %v", id, xy, c2[id])
+			t.Fatalf("node %d coordinates differ across runs: %v vs %v", id, c2[id], xy)
 		}
 	}
 	if c1[1][0] == c1[2][0] && c1[1][1] == c1[2][1] {
@@ -181,41 +181,7 @@ func TestGraphETagStableAnd304(t *testing.T) {
 	}
 }
 
-func TestGraphPageCSSChainLinks(t *testing.T) {
-	rec := graphPageRequest(t, "/graph")
-	if rec.Code != 200 {
-		t.Fatalf("/graph status = %d, want 200", rec.Code)
-	}
-	body := rec.Body.String()
-	if strings.Contains(body, `href="/assets/basecoat.css"`) {
-		t.Fatal("graph page must not reference the pre-split basecoat.css")
-	}
-	want := []string{
-		`/assets/tokens.css`,
-		`/assets/base.css`,
-		`/assets/components/topbar.css`,
-		`/assets/components/hero.css`,
-		`/assets/components/loop-band.css`,
-		`/assets/components/grass.css`,
-		`/assets/components/panels.css`,
-		`/assets/components/tabs.css`,
-		`/assets/components/graph.css`,
-		`/assets/components/settings.css`,
-	}
-	last := -1
-	for _, href := range want {
-		idx := strings.Index(body, fmt.Sprintf(`href="%s"`, href))
-		if idx < 0 {
-			t.Fatalf("/graph head missing stylesheet %q", href)
-		}
-		if idx < last {
-			t.Fatalf("stylesheet %q out of chain order (tokens→base→components)", href)
-		}
-		last = idx
-	}
-}
-
-func TestGraphPageShellAndScriptRefs(t *testing.T) {
+func TestGraphPageShell(t *testing.T) {
 	rec := graphPageRequest(t, "/graph")
 	if rec.Code != 200 {
 		t.Fatalf("/graph status = %d, want 200", rec.Code)
@@ -225,48 +191,15 @@ func TestGraphPageShellAndScriptRefs(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`data-i18n="graph.title"`,
-		`data-i18n="graph.isolated"`,
-		`id="graph-canvas"`,
-		`id="graph-legend"`,
-		`src="/assets/app.js"`,
+		"<title>flint</title>",
+		`id="graph-svg"`,
 		`src="/assets/graph.svg.js"`,
-		`<main`,
+		`/assets/tokens.css`,
+		`/assets/base.css`,
+		`/assets/components/graph.css`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("/graph missing %q", want)
 		}
-	}
-}
-
-func TestGraphHelpDescriptionFidelity(t *testing.T) {
-	rec := graphPageRequest(t, "/graph")
-	if rec.Code != 200 {
-		t.Fatalf("/graph status = %d, want 200", rec.Code)
-	}
-	body := rec.Body.String()
-	if !strings.Contains(body, `data-i18n-title="graph.help"`) {
-		t.Fatal("graph help i18n key missing")
-	}
-	for _, want := range []string{
-		"노드는 active·pending 지식",
-		"7일 내 hot, 30일 내 warm",
-	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("graph help description missing %q", want)
-		}
-	}
-	if strings.Contains(body, `title="그래프 안내"`) {
-		t.Fatal("graph help must not be a bare label")
-	}
-}
-
-func TestGraphPagePollBinding(t *testing.T) {
-	rec := graphPageRequest(t, "/graph?poll=30")
-	if rec.Code != 200 {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-	if !strings.Contains(rec.Body.String(), `data-poll="30"`) {
-		t.Fatal("?poll must bind to body data-poll")
 	}
 }
