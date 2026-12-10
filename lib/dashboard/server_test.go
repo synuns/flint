@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -39,17 +40,19 @@ func init() {
 
 type fakeStore struct {
 	wire.HistoryStubs
-	approveErr  error
-	approvedIDs []int
-	holdErr     error
-	heldIDs     []int
-	superseded  [][2]int
-	invalidated [][]int
-	queryFn     func(sql string, args ...any) ([][]any, error)
+	approveErr     error
+	approvedIDs    []int
+	approvedClaims []string
+	holdErr        error
+	heldIDs        []int
+	superseded     [][2]int
+	invalidated    [][]int
+	queryFn        func(sql string, args ...any) ([][]any, error)
 }
 
 func (f *fakeStore) Approve(ctx context.Context, id int, claim string) error {
 	f.approvedIDs = append(f.approvedIDs, id)
+	f.approvedClaims = append(f.approvedClaims, claim)
 	return f.approveErr
 }
 
@@ -667,6 +670,61 @@ func TestServePendingApproveHandler(t *testing.T) {
 	if rec := post("/api/pending/11/approve", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("not found status = %d, want 404", rec.Code)
 	}
+
+	fs.approveErr = nil
+	if rec := post("/api/pending/13/approve", `{"claim":"lesson"}`); rec.Code != http.StatusOK {
+		t.Fatalf("valid claim status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	if n := len(fs.approvedClaims); n < 1 || fs.approvedClaims[n-1] != "lesson" {
+		t.Fatalf("approvedClaims[-1] = %v, want lesson — claim body not forwarded", fs.approvedClaims)
+	}
+}
+
+func TestServePendingApproveAllHandler(t *testing.T) {
+	claims := map[int]string{51: "decision", 52: "", 53: "event", 54: "lesson"}
+	fs := &fakeStore{queryFn: func(sql string, args ...any) ([][]any, error) {
+		if strings.Contains(sql, "status = 'pending'") {
+			return [][]any{
+				{int32(51), "decision"}, {int32(52), ""},
+				{int32(53), "event"}, {int32(54), "lesson"},
+			}, nil
+		}
+		if strings.Contains(sql, "SELECT claim FROM knowledge") {
+			if len(args) > 0 {
+				if id, ok := args[0].(int); ok {
+					return [][]any{{claims[id]}}, nil
+				}
+			}
+			return nil, nil
+		}
+		return nil, nil
+	}}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17611)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/pending/approve-all", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("approve-all status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		OK       bool  `json:"ok"`
+		Approved []int `json:"approved"`
+		Skipped  []int `json:"skipped"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("approve-all body not JSON: %v", err)
+	}
+	if !payload.OK || !reflect.DeepEqual(payload.Approved, []int{51, 54}) || !reflect.DeepEqual(payload.Skipped, []int{52, 53}) {
+		t.Fatalf("approve-all payload = %+v — want approved [51 54] skipped [52 53]", payload)
+	}
+	if !reflect.DeepEqual(fs.approvedIDs, []int{51, 54}) {
+		t.Fatalf("approvedIDs = %v — claim 미설정 행이 승인됨", fs.approvedIDs)
+	}
 }
 
 func TestServePendingHoldHandler(t *testing.T) {
@@ -726,6 +784,7 @@ func TestServePendingCardActionMarkup(t *testing.T) {
 		td.Pending.Available = true
 		td.Pending.Items = []ops.PendingItemCard{
 			{ID: 31, Topic: "demo-topic", Verdict: "promote", AgeDays: 2, Origin: "observe"},
+			{ID: 32, Topic: "demo-claimed", Verdict: "promote", AgeDays: 1, Origin: "observe", Claim: "lesson", ClaimSet: true},
 		}
 		return td
 	}
@@ -739,6 +798,11 @@ func TestServePendingCardActionMarkup(t *testing.T) {
 		`data-id="31"`,
 		`data-action="approve"`,
 		`data-action="hold"`,
+		`data-action="approve-all"`,
+		`data-claim-select`,
+		`claim-chip`,
+		`<option value="decision">decision</option>`,
+		`<option value="event">event</option>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("pending 카드 마크업에 %q 없음 — 액션 위임 앵커 누락", want)
@@ -759,9 +823,30 @@ func TestServePendingCardActionMarkup(t *testing.T) {
 		"flint hold failed",
 		"pbtn--error",
 		"btn.disabled = true",
+		"showToast",
+		"/api/pending/approve-all",
+		"toast-action",
+		"onAction",
+		"APPROVE_UNDO_MS",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("app.js에 pending 액션 코드 %q 없음", want)
+		}
+	}
+
+	rec = dashboardGet(t, sh, "/assets/components/toast.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("toast.css status = %d, want 200", rec.Code)
+	}
+	css := rec.Body.String()
+	for _, want := range []string{
+		".toast-stack",
+		".toast--error",
+		".toast-action",
+		".toast-close",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("toast.css에 %q 없음", want)
 		}
 	}
 }

@@ -66,6 +66,7 @@ func (s *ServeServer) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/diagnose.json", s.handleDiagnose)
 	mux.HandleFunc("POST /api/pending/{id}/approve", s.handlePendingApprove)
+	mux.HandleFunc("POST /api/pending/approve-all", s.handlePendingApproveAll)
 	mux.HandleFunc("POST /api/pending/{id}/hold", s.handlePendingHold)
 	mux.HandleFunc("POST /api/maintain/supersede", s.handleMaintainSupersede)
 	mux.HandleFunc("POST /api/maintain/prune", s.handleMaintainPrune)
@@ -200,6 +201,24 @@ func (s *ServeServer) handlePendingApprove(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeServeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "id": id})
+}
+
+func (s *ServeServer) handlePendingApproveAll(w http.ResponseWriter, r *http.Request) {
+	st, err := s.newStore(r.Context())
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "store unavailable"})
+		return
+	}
+	defer st.Close()
+	approved, skipped, err := knowledge.ApproveAllClaimed(r.Context(), st)
+	if err != nil {
+		writeServeJSON(w, r, http.StatusInternalServerError, map[string]any{"error": "approve-all failed"})
+		return
+	}
+	writeServeJSON(w, r, http.StatusOK, map[string]any{
+		"ok": true, "approved": approved, "skipped": skipped,
+		"approved_n": len(approved), "skipped_n": len(skipped),
+	})
 }
 
 func (s *ServeServer) handlePendingHold(w http.ResponseWriter, r *http.Request) {

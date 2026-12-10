@@ -49,6 +49,8 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .pending-head .badge{flex:none;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600}
 #flint-tabs .pending-meta{font-size:11px;color:var(--text-secondary)}
 #flint-tabs .pending-actions{display:flex;align-items:center;gap:8px;width:100%}
+#flint-tabs .claim-chip{flex:none;padding:2px 7px;border-radius:5px;background:var(--process-bg);color:var(--process);font-family:var(--font-mono),monospace;font-size:10px;font-weight:600;white-space:nowrap}
+#flint-tabs .claim-select{flex:none;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--surface-sunken);color:var(--text-secondary);font-family:var(--font-mono),monospace;font-size:10px;cursor:pointer}
 #flint-tabs .pbtn{padding:5px 12px;border-radius:7px;font-size:11px}
 #flint-tabs .suspect-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #flint-tabs .suspect-card{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:9px;background:var(--surface-sunken);outline:1px solid var(--line);outline-offset:-0.5px}
@@ -220,6 +222,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
   <div class="panel-head">
     <span class="t" data-i18n-fmt="tab.pending.head" data-i18n-args="{{len .Tabs.Pending.Items}}">승인 대기 · {{len .Tabs.Pending.Items}}건</span>
     <span class="spacer"></span>
+    <button type="button" class="pbtn pbtn--approve" data-action="approve-all" data-i18n="tab.pending.approve_all">전체 승인</button>
     <span class="m" data-i18n="tab.pending.hint">7일 초과 시 자동 알림 · 상한 50</span>
   </div>
   <div class="pending-grid">
@@ -238,6 +241,14 @@ section.tabs #flint-tabs > .tab-bar{display:none}
       <div class="pending-meta">+{{.AgeDays}}d · {{.Origin}}</div>
       <div class="pending-actions">
         <span class="spacer"></span>
+        {{if .ClaimSet}}<span class="claim-chip" data-tip-title="claim" data-tip-meta="{{.Claim}} — 승급 주장 유형">{{.Claim}}</span>
+        {{else}}<select class="claim-select" data-claim-select aria-label="claim" data-i18n-aria-label="tab.pending.claim_select">
+        <option value="" selected>claim?</option>
+        <option value="decision">decision</option>
+        <option value="procedure">procedure</option>
+        <option value="lesson">lesson</option>
+        <option value="event">event</option>
+        </select>{{end}}
         <button type="button" class="pbtn pbtn--approve" data-action="approve"><span data-i18n="tab.pending.approve">승인</span></button>
         <button type="button" class="pbtn pbtn--hold" data-action="hold"><span data-i18n="tab.pending.hold_btn">보류</span></button>
       </div>

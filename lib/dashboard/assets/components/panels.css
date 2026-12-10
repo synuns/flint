@@ -555,6 +555,29 @@
   text-overflow: ellipsis;
 }
 
+.claim-chip {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--status-process-bg);
+  color: var(--text-warn);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.claim-select {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
 .pbtn {
   flex: none;
   padding: 5px 11px;

@@ -131,6 +131,14 @@ const panelsTmpl = `
 <div class="prow prow--meta">
 <span class="pending-row-meta"><span data-i18n="panel.pending.age_prefix">대기</span> +{{.AgeDays}}d · {{.Origin}}</span>
 <span class="panel-spacer"></span>
+{{if .ClaimSet}}<span class="claim-chip mono" data-tip-title="claim" data-tip-meta="{{.Claim}} — 승급 주장 유형">{{.Claim}}</span>
+{{else}}<select class="claim-select" data-claim-select aria-label="claim" data-i18n-aria-label="tab.pending.claim_select">
+<option value="" selected>claim?</option>
+<option value="decision">decision</option>
+<option value="procedure">procedure</option>
+<option value="lesson">lesson</option>
+<option value="event">event</option>
+</select>{{end}}
 <button type="button" class="pbtn pbtn--approve" data-action="approve" data-i18n="panel.pending.approve">승인</button>
 <button type="button" class="pbtn pbtn--hold" data-action="hold" data-i18n="panel.pending.hold">보류</button>
 </div>

@@ -58,6 +58,8 @@ type PendingItemCard struct {
 	Why          string
 	Origin       string
 	ExpiringSoon bool
+	Claim        string
+	ClaimSet     bool
 }
 
 type PendingTab struct {
@@ -240,6 +242,7 @@ type pendingJSONItem struct {
 	AgeDays int    `json:"age_days"`
 	Origin  string `json:"origin"`
 	Topic   string `json:"topic"`
+	Claim   string `json:"claim"`
 	Why     string `json:"why"`
 }
 
@@ -263,9 +266,11 @@ func tabsPending(ctx context.Context, st wire.Store) PendingTab {
 	for _, it := range doc.Items {
 		expiring := it.Verdict != "expire" && th.PendingAgeDays > 0 &&
 			it.AgeDays >= th.PendingAgeDays-pendingExpireSoonDays
+		claimSet := it.Claim != "" && it.Claim != "event"
 		tab.Items = append(tab.Items, PendingItemCard{
 			ID: it.ID, Verdict: it.Verdict, AgeDays: it.AgeDays,
 			Topic: it.Topic, Why: it.Why, Origin: it.Origin, ExpiringSoon: expiring,
+			Claim: it.Claim, ClaimSet: claimSet,
 		})
 	}
 	return tab
