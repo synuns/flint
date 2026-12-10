@@ -122,6 +122,7 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`>2.1KB<`,
 		`표본 충분`,
 		`프로젝트 요약 —`,
+		`data-i18n="panel.p95.brief_empty"`,
 		`표본 부족`,
 		`class="pending-card"`,
 		`#1047`,

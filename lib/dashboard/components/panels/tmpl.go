@@ -73,11 +73,11 @@ const panelsTmpl = `
 <div class="budget-title" data-i18n="panel.budget.p95">표면별 최대 주입 (p95)</div>
 <div class="p95-row">
 <div class="p95{{if not .PanelP95.ReadOK}} p95--empty{{end}}">
-<div class="p95-r"><span class="p95-v num">{{.PanelP95.Read}}</span><span class="p95-spacer"></span>{{if .PanelP95.ReadOK}}<span class="p95-badge" data-i18n="panel.p95.enough">표본 충분</span>{{else}}<span class="p95-badge" data-i18n="panel.p95.insufficient">표본 부족</span>{{end}}</div>
+<div class="p95-r"><span class="p95-v num"{{if not .PanelP95.ReadOK}} data-i18n="panel.p95.read_empty"{{end}}>{{.PanelP95.Read}}</span><span class="p95-spacer"></span>{{if .PanelP95.ReadOK}}<span class="p95-badge" data-i18n="panel.p95.enough">표본 충분</span>{{else}}<span class="p95-badge" data-i18n="panel.p95.insufficient">표본 부족</span>{{end}}</div>
 {{if .PanelP95.ReadOK}}<span class="p95-l" data-i18n="panel.p95.read_desc">조회 주입의 상위 5% 크기</span>{{else}}<span class="p95-l" data-i18n="panel.p95.need_samples">최근 표본 5건 미만 — 수집되면 표시</span>{{end}}
 </div>
 <div class="p95{{if not .PanelP95.BriefOK}} p95--empty{{end}}">
-<div class="p95-r"><span class="p95-v num">{{.PanelP95.Brief}}</span><span class="p95-spacer"></span>{{if .PanelP95.BriefOK}}<span class="p95-badge" data-i18n="panel.p95.enough">표본 충분</span>{{else}}<span class="p95-badge" data-i18n="panel.p95.insufficient">표본 부족</span>{{end}}</div>
+<div class="p95-r"><span class="p95-v num"{{if not .PanelP95.BriefOK}} data-i18n="panel.p95.brief_empty"{{end}}>{{.PanelP95.Brief}}</span><span class="p95-spacer"></span>{{if .PanelP95.BriefOK}}<span class="p95-badge" data-i18n="panel.p95.enough">표본 충분</span>{{else}}<span class="p95-badge" data-i18n="panel.p95.insufficient">표본 부족</span>{{end}}</div>
 {{if .PanelP95.BriefOK}}<span class="p95-l" data-i18n="panel.p95.brief_desc">프로젝트 요약의 상위 5% 크기</span>{{else}}<span class="p95-l" data-i18n="panel.p95.need_samples">최근 표본 5건 미만 — 수집되면 표시</span>{{end}}
 </div>
 </div>

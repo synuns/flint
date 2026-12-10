@@ -124,22 +124,25 @@ func buildServeTemplate() (*template.Template, error) {
 }
 
 type serveStatCard struct {
-	Key       string
-	Value     string
-	Unit      string
-	Def       string
-	Spark     string
-	SparkFill string
-	Delta     string
-	DeltaTone string
-	Note      string
-	Alert     bool
+	Key          string
+	Value        string
+	Def          string
+	Spark        string
+	SparkFill    string
+	DeltaTone    string
+	Alert        bool
+	Days         int
+	Days90       int
+	NeverRead    int
+	ZeroPct      int
+	Savings      string
+	MaxAge       int
+	ExpiringSoon int
 }
 
 type serveBanner struct {
-	Title string
-	Sub   string
-	Link  string
+	N        int
+	SubParts string
 }
 
 func serveBannerData(rep ReportOutput) serveBanner {
@@ -151,9 +154,8 @@ func serveBannerData(rep ReportOutput) serveBanner {
 		parts = append(parts, fmt.Sprintf("%s (%s)", d.Value, d.Signal))
 	}
 	return serveBanner{
-		Title: fmt.Sprintf("건강 신호 %d건 — 확인 필요", len(rep.Diagnosis)),
-		Sub:   strings.Join(parts, " · ") + " — 각 신호의 권고 조치는 행 클릭",
-		Link:  fmt.Sprintf("%d건 처리하기 →", len(rep.Diagnosis)),
+		N:        len(rep.Diagnosis),
+		SubParts: strings.Join(parts, " · "),
 	}
 }
 
@@ -228,19 +230,19 @@ func serveStats(rep ReportOutput, days int, tabs TabsData) []serveStatCard {
 		sparkVals = append(sparkVals, d.Read)
 	}
 	spark, sparkFill := sparkPaths(sparkVals)
-	savings := "—"
+	savings := ""
 	if rep.Effect.Cost.SavingsLowerBoundBytes > 0 {
-		savings = fmt.Sprintf("절약 ≈ %.1fKB", float64(rep.Effect.Cost.SavingsLowerBoundBytes)/1024)
+		savings = fmt.Sprintf("%.1fKB", float64(rep.Effect.Cost.SavingsLowerBoundBytes)/1024)
 	}
 	return []serveStatCard{
-		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Unit: "건", Def: "Active knowledge",
-			Note: fmt.Sprintf("90일 미접근 %d건 · 무독 %d건", rep.Stale.Days90, rep.Stale.NeverRead), Alert: sig["dead_knowledge"]},
-		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct), Unit: fmt.Sprintf("%% · %d일", days), Def: "Recall hit rate",
-			Spark: spark, SparkFill: sparkFill, Note: fmt.Sprintf("빈 검색 %d%%", rep.ZeroPct), Alert: sig["recall_led_below_goal"]},
-		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Unit: fmt.Sprintf("회 · %d일", days), Def: "Duplicates prevented",
-			Note: savings},
-		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Unit: "건", Def: "Pending approvals",
-			Delta: fmt.Sprintf("최고령 +%dd", maxAge), DeltaTone: "warn", Note: fmt.Sprintf("만료 임박 %d건", expiringSoon), Alert: sig["pending_backlog"]},
+		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Def: "Active knowledge",
+			Days90: rep.Stale.Days90, NeverRead: rep.Stale.NeverRead, Alert: sig["dead_knowledge"]},
+		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct), Def: "Recall hit rate",
+			Days: days, Spark: spark, SparkFill: sparkFill, ZeroPct: rep.ZeroPct, Alert: sig["recall_led_below_goal"]},
+		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Def: "Duplicates prevented",
+			Days: days, Savings: savings},
+		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Def: "Pending approvals",
+			DeltaTone: "warn", MaxAge: maxAge, ExpiringSoon: expiringSoon, Alert: sig["pending_backlog"]},
 	}
 }
 

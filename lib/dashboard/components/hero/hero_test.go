@@ -65,8 +65,8 @@ func TestHeroTemplateDefineExists(t *testing.T) {
 func TestHeroNormalStateOmitsBanner(t *testing.T) {
 	rep := heroReport()
 	data := newHeroData(rep, 7, heroTabs())
-	if data.Banner.Title != "" {
-		t.Fatalf("normal state banner title = %q, want empty", data.Banner.Title)
+	if data.Banner.N != 0 {
+		t.Fatalf("normal state banner N = %d, want 0", data.Banner.N)
 	}
 	html := renderHero(t, data)
 	if strings.Contains(html, "hero-banner") {
@@ -87,24 +87,25 @@ func TestHeroAlertStateRendersBanner(t *testing.T) {
 		{Signal: "recall_led_below_goal", Value: "31%"},
 	}
 	data := newHeroData(rep, 7, heroTabs())
-	if data.Banner.Title != "건강 신호 2건 — 확인 필요" {
-		t.Fatalf("banner title = %q", data.Banner.Title)
+	if data.Banner.N != 2 {
+		t.Fatalf("banner N = %d, want 2", data.Banner.N)
 	}
-	if !strings.Contains(data.Banner.Sub, "9건 (dead_knowledge) · 31% (recall_led_below_goal)") {
-		t.Fatalf("banner sub = %q", data.Banner.Sub)
-	}
-	if data.Banner.Link != "2건 처리하기 →" {
-		t.Fatalf("banner link = %q", data.Banner.Link)
+	if !strings.Contains(data.Banner.SubParts, "9건 (dead_knowledge) · 31% (recall_led_below_goal)") {
+		t.Fatalf("banner subParts = %q", data.Banner.SubParts)
 	}
 	html := renderHero(t, data)
-	if !strings.Contains(html, "hero-banner is-alert") {
-		t.Fatal("alert state must render hero-banner")
-	}
-	if !strings.Contains(html, "건강 신호 2건 — 확인 필요") {
-		t.Fatal("banner title not rendered")
-	}
-	if !strings.Contains(html, `href="#flint-tab-health"`) {
-		t.Fatal("banner link anchor missing")
+	for _, want := range []string{
+		"hero-banner is-alert",
+		`data-i18n-fmt="hero.banner.title" data-i18n-args="2"`,
+		`>건강 신호 2건 — 확인 필요<`,
+		`data-i18n="hero.banner.sub_suffix"`,
+		`data-i18n-fmt="hero.banner.link" data-i18n-args="2"`,
+		`>2건 처리하기 →<`,
+		`href="#flint-tab-health"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("banner html missing %s", want)
+		}
 	}
 }
 
@@ -121,27 +122,50 @@ func TestHeroStatsFields(t *testing.T) {
 		}
 	}
 	s := data.Stats
-	if s[0].Value != "42" || s[0].Unit != "건" || s[0].Note != "90일 미접근 4건 · 무독 9건" {
+	if s[0].Value != "42" || s[0].Days90 != 4 || s[0].NeverRead != 9 {
 		t.Fatalf("active stat = %+v", s[0])
 	}
-	if s[1].Value != "61" || s[1].Unit != "% · 7일" || s[1].Spark == "" || s[1].SparkFill == "" {
+	if s[1].Value != "61" || s[1].Days != 7 || s[1].Spark == "" || s[1].SparkFill == "" || s[1].ZeroPct != 12 {
 		t.Fatalf("hit_pct stat = %+v", s[1])
 	}
-	if s[1].Note != "빈 검색 12%" {
-		t.Fatalf("hit_pct note = %q", s[1].Note)
-	}
-	if s[2].Value != "23" || s[2].Unit != "회 · 7일" || s[2].Note != "—" {
+	if s[2].Value != "23" || s[2].Days != 7 || s[2].Savings != "" {
 		t.Fatalf("dup_prevented stat = %+v", s[2])
 	}
-	if s[3].Value != "7" || s[3].Delta != "최고령 +3d" || s[3].DeltaTone != "warn" || s[3].Note != "만료 임박 1건" {
+	if s[3].Value != "7" || s[3].DeltaTone != "warn" || s[3].MaxAge != 3 || s[3].ExpiringSoon != 1 {
 		t.Fatalf("pending stat = %+v", s[3])
 	}
 	html := renderHero(t, data)
-	if !strings.Contains(html, "delta-chip delta-chip--warn") {
-		t.Fatal("warn delta chip not rendered")
+	for _, want := range []string{
+		`data-i18n="hero.unit.count"`,
+		`data-i18n-fmt="hero.unit.pct_days" data-i18n-args="7"`,
+		`data-i18n-fmt="hero.unit.calls_days" data-i18n-args="7"`,
+		`data-i18n-fmt="hero.note.stale" data-i18n-args="4,9"`,
+		`>90일 미접근 4건 · 무독 9건<`,
+		`data-i18n-fmt="hero.note.zero" data-i18n-args="12"`,
+		`data-i18n-fmt="hero.note.expiring" data-i18n-args="1"`,
+		`data-i18n-fmt="hero.delta.oldest" data-i18n-args="3"`,
+		"delta-chip delta-chip--warn",
+		"spark-line",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("stats html missing %s", want)
+		}
 	}
-	if !strings.Contains(html, "spark-line") {
-		t.Fatal("spark svg not rendered")
+}
+
+func TestHeroSavingsNoteKey(t *testing.T) {
+	rep := heroReport()
+	rep.Effect.Cost.SavingsLowerBoundBytes = 40140
+	data := newHeroData(rep, 7, heroTabs())
+	if data.Stats[2].Savings != "39.2KB" {
+		t.Fatalf("savings = %q, want 39.2KB", data.Stats[2].Savings)
+	}
+	html := renderHero(t, data)
+	if !strings.Contains(html, `data-i18n-fmt="hero.note.savings" data-i18n-args="39.2KB"`) {
+		t.Fatal("savings note fmt key missing")
+	}
+	if !strings.Contains(html, ">절약 ≈ 39.2KB<") {
+		t.Fatal("savings note korean render missing")
 	}
 }
 
