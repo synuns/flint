@@ -65,7 +65,7 @@ func fullTabsData() Data {
 		Health: ops.HealthTab{
 			AllNormal:  false,
 			AlertCount: 2,
-			Signals: []ops.HealthSignalCard{{Key: "metering_silent", Present: true, Value: "미터링 침묵", Action: "계측 배선 점검"}},
+			Signals:    []ops.HealthSignalCard{{Key: "metering_silent", Present: true, Value: "미터링 침묵", Action: "계측 배선 점검"}},
 		},
 		Pending: ops.PendingTab{
 			Available: true,

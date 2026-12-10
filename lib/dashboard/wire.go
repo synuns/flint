@@ -27,8 +27,8 @@ type HeatBandData = ops.HeatBandData
 type ReportCollector func(ctx context.Context, st Store, days int) (ReportOutput, error)
 
 var (
-	collectReport  ReportCollector = ops.CollectReport
-	buildTabsData                  = ops.BuildTabsData
-	buildHeatBand                  = ops.BuildHeatBand
-	opsServeSlots                  = ops.RegisteredServeSlots
+	collectReport ReportCollector = ops.CollectReport
+	buildTabsData                 = ops.BuildTabsData
+	buildHeatBand                 = ops.BuildHeatBand
+	opsServeSlots                 = ops.RegisteredServeSlots
 )
