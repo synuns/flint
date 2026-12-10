@@ -71,9 +71,6 @@ func (s *ServeServer) Handler() http.Handler {
 	mux.HandleFunc("POST /api/maintain/supersede", s.handleMaintainSupersede)
 	mux.HandleFunc("POST /api/maintain/prune", s.handleMaintainPrune)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
-	mux.HandleFunc("GET /api/graph.json", func(w http.ResponseWriter, r *http.Request) {
-		serveGraphJSON(s.newStore, w, r)
-	})
 	mux.HandleFunc("GET /assets/", s.handleAsset)
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "unknown endpoint"})

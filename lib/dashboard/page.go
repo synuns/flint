@@ -292,9 +292,6 @@ func servePollSeconds(r *http.Request) int {
 func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/graph":
-			serveGraphPage(w, r)
-			return
 		case "/":
 		default:
 			http.NotFound(w, r)

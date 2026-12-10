@@ -231,7 +231,6 @@ func TestServePageCSSChain(t *testing.T) {
 		`<link rel="stylesheet" href="/assets/components/grass.css">`,
 		`<link rel="stylesheet" href="/assets/components/panels.css">`,
 		`<link rel="stylesheet" href="/assets/components/tabs.css">`,
-		`<link rel="stylesheet" href="/assets/components/graph.css">`,
 		`<link rel="stylesheet" href="/assets/components/settings.css">`,
 	}
 	last := strings.Index(body, `</head>`)
@@ -412,20 +411,14 @@ func TestServeGrassHeatScaleTokens(t *testing.T) {
 	}
 }
 
-func TestServeGraphRoute(t *testing.T) {
-	h := dashboardFixture(t)
-	rec := dashboardGet(t, h, "/graph")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
-		t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", ct)
-	}
-	if !strings.Contains(rec.Body.String(), "<title>flint</title>") {
-		t.Fatal("graph page body missing title — graph handler not wired")
-	}
-	if !strings.Contains(rec.Body.String(), `id="graph-svg"`) {
-		t.Fatal("graph page body missing graph canvas — component graph page not wired")
+func TestGraphPagesRemoved(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17606)
+	h := s.Handler()
+	for _, path := range []string{"/graph", "/api/graph.json", "/assets/graph.svg.js", "/assets/components/graph.css"} {
+		rec := dashboardGet(t, h, path)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s status = %d, want 404", path, rec.Code)
+		}
 	}
 }
 
@@ -505,32 +498,6 @@ func TestServeAppJsNoPanelTip(t *testing.T) {
 	for _, ban := range []string{"panel-tip", "hoverTipEl", "placePanelTip", "data-tip-title"} {
 		if strings.Contains(body, ban) {
 			t.Errorf("app.js에 패널 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
-		}
-	}
-}
-
-func TestServeGraphSvgHoverZoneNoTooltip(t *testing.T) {
-	s := newDashboardTestServer(t, 7, 17606)
-	h := s.Handler()
-
-	rec := dashboardGet(t, h, "/assets/graph.svg.js")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
-	}
-	body := rec.Body.String()
-	for _, want := range []string{
-		"'stroke-width': 8",
-		"'pointer-events': 'stroke'",
-		"graph.relation.",
-		"edges ' + links",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("graph.svg.js에 엣지 히트존/레일 코드 %q 없음", want)
-		}
-	}
-	for _, ban := range []string{"showTip", "placeTip", "hideTip", "showNodeTooltip", "showEdgeTooltip", "graph-tip"} {
-		if strings.Contains(body, ban) {
-			t.Errorf("graph.svg.js에 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
 }
@@ -892,23 +859,7 @@ func TestServeCustomTooltipsRemoved(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17636)
 	h := s.Handler()
 
-	rec := dashboardGet(t, h, "/assets/graph.svg.js")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
-	}
-	js := rec.Body.String()
-	for _, want := range []string{
-		"obs.observe(document.body, { childList: true })",
-	} {
-		if !strings.Contains(js, want) {
-			t.Errorf("graph.svg.js에 MutationObserver 재초기화 코드 %q 없음", want)
-		}
-	}
-	if strings.Contains(js, "subtree: true") {
-		t.Error("graph.svg.js MutationObserver가 body subtree 관찰 중 — 툴팁 append마다 init 재실행")
-	}
-
-	rec = dashboardGet(t, h, "/assets/app.js")
+	rec := dashboardGet(t, h, "/assets/app.js")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("app.js status = %d, want 200", rec.Code)
 	}
