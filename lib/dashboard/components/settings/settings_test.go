@@ -69,7 +69,7 @@ func TestSettingsInlineStylePreserved(t *testing.T) {
 		".settings-panel {",
 		".settings-panel[data-open=\"true\"] {",
 		".settings-row {",
-		".seg button.on {",
+		".seg-group button.on {",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("인라인 스타일 규칙 누락: %q", want)
