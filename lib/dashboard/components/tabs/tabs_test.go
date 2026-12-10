@@ -178,13 +178,13 @@ func TestTabsPencilValues(t *testing.T) {
 	html := renderTabsArea(t, data)
 	for _, want := range []string{
 		"모든 신호 문제 없음",
-		"min-height:44px;background:var(--dark-bg)",
-		"border-color:transparent;color:var(--ink);font-weight:600",
+		"min-height:44px;background:var(--surface-sunken)",
+		"border-color:transparent;color:var(--text-primary);font-weight:600",
 		"#flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px}",
 		"padding:16px;flex-direction:column;gap:14px",
 		"width:10px;height:10px;border-radius:5px",
 		"repeat(3,minmax(0,1fr));gap:10px",
-		"min-height:55px;padding:10px 12px;border-radius:8px;background:var(--dark-bg)",
+		"min-height:55px;padding:10px 12px;border-radius:8px;background:var(--surface-sunken)",
 		"width:162px;min-height:55px",
 		"margin-left:auto",
 		"border:1px dashed var(--line)",

@@ -8,27 +8,27 @@
 #flint-tabs>input:nth-of-type(3):checked~.tab-panel:nth-of-type(3){display:flex}
 #flint-tabs>input:nth-of-type(4):checked~.tab-panel:nth-of-type(4){display:flex}
 #flint-tabs>input:nth-of-type(5):checked~.tab-panel:nth-of-type(5){display:flex}
-section.tabs #flint-tabs > .tab-bar{display:flex;align-items:center;min-height:44px;background:var(--dark-bg);border-bottom:1px solid var(--line);padding:6px 8px;gap:2px}
-section.tabs #flint-tabs > .tab-bar label{cursor:pointer;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:500;color:var(--ink-2);background:transparent;border:1px solid transparent;margin-bottom:0}
-section.tabs #flint-tabs > .tab-bar label:hover{color:var(--ink)}
+section.tabs #flint-tabs > .tab-bar{display:flex;align-items:center;min-height:44px;background:var(--surface-sunken);border-bottom:1px solid var(--line);padding:6px 8px;gap:2px}
+section.tabs #flint-tabs > .tab-bar label{cursor:pointer;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:500;color:var(--text-secondary);background:transparent;border:1px solid transparent;margin-bottom:0}
+section.tabs #flint-tabs > .tab-bar label:hover{color:var(--text-primary)}
 section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
 section.tabs #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
 section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
 section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
-section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops]{background:var(--card);border-color:transparent;color:var(--ink);font-weight:600}
+section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops]{background:var(--card);border-color:transparent;color:var(--text-primary);font-weight:600}
 #flint-tabs>.tab-panel{padding:16px;flex-direction:column;gap:14px}
-#flint-tabs .health-banner{display:flex;align-items:center;gap:8px;background:transparent;padding:0;font-size:12px;font-weight:500;color:var(--ink-2)}
+#flint-tabs .health-banner{display:flex;align-items:center;gap:8px;background:transparent;padding:0;font-size:12px;font-weight:500;color:var(--text-secondary)}
 #flint-tabs .health-banner .dot{width:10px;height:10px;border-radius:5px;flex:none}
 #flint-tabs .dot--ok{background:var(--chart-green)}
 #flint-tabs .dot--warn{background:var(--chart-amber)}
 #flint-tabs .signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#flint-tabs .signal-card{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:55px;padding:10px 12px;border-radius:8px;background:var(--dark-bg)}
+#flint-tabs .signal-card{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:55px;padding:10px 12px;border-radius:8px;background:var(--surface-sunken)}
 #flint-tabs .signal-status{padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600}
 #flint-tabs .signal-status--ok{background:var(--accent-bg);color:var(--accent)}
 #flint-tabs .signal-status--warn{background:var(--process-bg);color:var(--process)}
 #flint-tabs .signal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #flint-tabs .signal-key{font-size:13px;font-weight:600;overflow-wrap:anywhere}
-#flint-tabs .signal-detail{margin:0;font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flint-tabs .signal-detail{margin:0;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #flint-tabs .pending-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #flint-tabs .suspect-list{display:flex;flex-direction:column;gap:8px}
 #flint-tabs .lineage-node{padding:4px 0}
@@ -39,10 +39,10 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .ops-chip{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:var(--radius-lg)}
 #flint-tabs .ops-doctor{display:flex;flex-direction:column;gap:10px}
 #flint-tabs .ops-doctor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#flint-tabs .ops-doctor-title{font-size:13px;font-weight:600;color:var(--ink)}
-#flint-tabs .ops-doctor-counts{margin-left:auto;font-size:10px;color:var(--ink-2)}
+#flint-tabs .ops-doctor-title{font-size:13px;font-weight:600;color:var(--text-primary)}
+#flint-tabs .ops-doctor-counts{margin-left:auto;font-size:10px;color:var(--text-secondary)}
 #flint-tabs .ops-grid{display:flex;flex-wrap:wrap;gap:8px}
-#flint-tabs .ops-tile{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:162px;min-height:55px;padding:9px 11px;border-radius:8px;background:var(--dark-bg)}
+#flint-tabs .ops-tile{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:162px;min-height:55px;padding:9px 11px;border-radius:8px;background:var(--surface-sunken)}
 #flint-tabs .ops-tile-head{display:flex;align-items:center;gap:6px;min-width:0}
 #flint-tabs .ops-dot{width:7px;height:7px;border-radius:4px;flex:none}
 #flint-tabs .ops-dot--ok{background:var(--chart-green)}
@@ -51,29 +51,29 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .ops-dot--skip{background:var(--chart-gray)}
 #flint-tabs .ops-tile-spacer{flex:1}
 #flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px}
-#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#flint-tabs .ops-more{margin:0;font-size:10px;color:var(--ink-3)}
-#flint-tabs .ops-div{height:1px;background:var(--dark-bg);border:none}
+#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .ops-more{margin:0;font-size:10px;color:var(--text-muted)}
+#flint-tabs .ops-div{height:1px;background:var(--surface-sunken);border:none}
 #flint-tabs .ops-engine{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--card);outline:1px solid var(--line)}
 #flint-tabs .ops-engine-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#flint-tabs .ops-engine-title{font-size:13px;font-weight:600;color:var(--ink)}
-#flint-tabs .ops-engine-mode{padding:3px 9px;border-radius:5px;background:var(--fill-muted);font-size:10px;font-weight:600;color:var(--ink-2)}
+#flint-tabs .ops-engine-title{font-size:13px;font-weight:600;color:var(--text-primary)}
+#flint-tabs .ops-engine-mode{padding:3px 9px;border-radius:5px;background:var(--fill-muted);font-size:10px;font-weight:600;color:var(--text-secondary)}
 #flint-tabs .ops-spacer{flex:1}
 #flint-tabs .ops-engine-open{color:var(--accent);font-size:12px;font-weight:600;text-decoration:none}
 #flint-tabs .ops-engine-open:hover{text-decoration:underline}
 #flint-tabs .ops-engine-stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #flint-tabs .ops-stat{display:flex;flex-direction:column;gap:2px}
-#flint-tabs .ops-stat-value{font-size:15px;font-weight:600;color:var(--ink)}
-#flint-tabs .ops-stat-label{font-size:10px;color:var(--ink-3)}
+#flint-tabs .ops-stat-value{font-size:15px;font-weight:600;color:var(--text-primary)}
+#flint-tabs .ops-stat-label{font-size:10px;color:var(--text-muted)}
 #flint-tabs .ops-mc-row{display:flex;gap:10px;flex-wrap:wrap}
-#flint-tabs .ops-mc{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:8px;background:var(--dark-bg);flex:1 1 0;min-width:0}
+#flint-tabs .ops-mc{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);flex:1 1 0;min-width:0}
 #flint-tabs .ops-mc-head{display:flex;align-items:center;gap:6px;min-width:0}
 #flint-tabs .ops-cnt-row{display:flex;gap:8px;flex-wrap:wrap}
-#flint-tabs .ops-cnt{display:flex;flex-direction:column;gap:1px;padding:9px 11px;border-radius:8px;background:var(--dark-bg);flex:1 1 90px;min-width:0}
-#flint-tabs .hidden-strip{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;font-size:11px;color:var(--ink-2)}
+#flint-tabs .ops-cnt{display:flex;flex-direction:column;gap:1px;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);flex:1 1 90px;min-width:0}
+#flint-tabs .hidden-strip{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;font-size:11px;color:var(--text-secondary)}
 #flint-tabs .hidden-strip .hidden-link{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:none}
-#flint-tabs .ops-cnt-value{font-size:16px;font-weight:600;color:var(--ink)}
-#flint-tabs .ops-cnt-label{font-size:10px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .ops-cnt-value{font-size:16px;font-weight:600;color:var(--text-primary)}
+#flint-tabs .ops-cnt-label{font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #flint-tabs .tab-foot{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 #flint-tabs .tabs-accordion{display:none}
 #flint-tabs .hidden-link--mobile{display:none}

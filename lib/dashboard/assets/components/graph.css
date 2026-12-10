@@ -1,6 +1,6 @@
 .tooltip {
   background: var(--tooltip-bg);
-  color: #ECEBE6;
+  color: var(--text-primary);
   border-radius: var(--radius-sm);
   padding: 8px 10px;
   font-size: 12px;

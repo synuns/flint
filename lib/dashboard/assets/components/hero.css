@@ -1,7 +1,7 @@
 .hero {
   background: var(--hero-bg);
   color: var(--text-primary);
-  border: 1px solid var(--dark-line-alt);
+  border: 1px solid var(--line-alt);
   border-radius: var(--radius-xl);
   padding: 22px;
   margin-bottom: 28px;
@@ -48,7 +48,7 @@
 .hero .banner-title {
   font-size: 14px;
   font-weight: 600;
-  color: #D8E4DE;
+  color: var(--banner-title);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -91,8 +91,8 @@
 }
 
 .hero .hero-stat {
-  background: var(--stat-bg);
-  border: 1px solid var(--stat-line);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-alt);
   border-radius: var(--radius-lg);
   padding: 14px;
   display: flex;
@@ -143,17 +143,17 @@
   flex-direction: row;
   gap: 10px;
   align-items: center;
-  background: var(--dark-deep);
+  background: var(--surface-deep);
   border-radius: var(--radius-lg);
   padding: 10px 14px;
-  border: 1px solid var(--dark-line-alt);
+  border: 1px solid var(--line-alt);
 }
 
 .hero-headline code {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: normal;
-  color: #C7D2CC;
+  color: var(--graph-pill-ink);
   line-height: normal;
 }
 
@@ -211,7 +211,7 @@
 .hero .help-btn {
   width: 14px;
   height: 14px;
-  background: #31423A;
+  background: var(--help-bg);
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
@@ -219,7 +219,7 @@
   flex: none;
   font-size: 9px;
   font-weight: 600;
-  color: #B9C4BF;
+  color: var(--text-soft);
   cursor: help;
 }
 
@@ -254,7 +254,7 @@
 }
 
 .hero .tag-chip {
-  background: #22302A;
+  background: var(--graph-pill);
   border-radius: var(--radius-xs);
   padding: 2px 7px;
   font-size: 10px;

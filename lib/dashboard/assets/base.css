@@ -13,7 +13,7 @@ html {
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text-primary);
   font-family: var(--font-label);
   font-size: 14px;
   line-height: 1.5;
@@ -44,7 +44,7 @@ main {
   font-size: 12px;
   font-family: var(--font-mono);
   background: var(--fill-muted);
-  color: var(--ink);
+  color: var(--text-primary);
   border: 1px solid var(--line);
 }
 
@@ -57,7 +57,7 @@ main {
   appearance: none;
   border: 1px solid rgba(236, 235, 230, 0.22);
   background: transparent;
-  color: #ECEBE6;
+  color: var(--text-primary);
   font-family: var(--font-label);
   font-size: 13px;
   padding: 5px 12px;
@@ -90,7 +90,7 @@ main {
 }
 
 .label {
-  color: var(--ink-2);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -104,7 +104,7 @@ main {
 .text-accent { color: var(--accent); }
 .text-process { color: var(--process); }
 .text-danger { color: var(--danger); }
-.text-muted { color: var(--ink-3); }
+.text-muted { color: var(--text-muted); }
 
 .is-alert .label,
 .is-alert .text-muted {

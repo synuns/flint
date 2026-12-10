@@ -12,8 +12,8 @@ html.modal-open {
   max-width: 92vw;
   max-height: 80vh;
   overflow: hidden;
-  background: var(--dark-card);
-  border: 1px solid var(--dark-line);
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
   z-index: 100;
@@ -48,7 +48,7 @@ html.modal-open {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--dark-line);
+  border-bottom: 1px solid var(--line);
   flex: none;
 }
 .settings-head h2 {
@@ -70,7 +70,7 @@ html.modal-open {
   cursor: pointer;
 }
 #settings-close:hover {
-  background: var(--dark-chip);
+  background: var(--fill-muted);
   color: var(--text-primary);
 }
 .settings-body {
@@ -98,7 +98,7 @@ html.modal-open {
   flex-direction: row;
   height: 42px;
   width: 100%;
-  border: 1px solid var(--dark-line);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
   flex: none;
@@ -117,19 +117,19 @@ html.modal-open {
   white-space: nowrap;
 }
 .seg-group button + button {
-  border-left: 1px solid var(--dark-line);
+  border-left: 1px solid var(--line);
 }
 .seg-group button:hover {
-  background: var(--dark-chip);
+  background: var(--fill-muted);
 }
 .seg-group button.on {
-  background: var(--dark-chip);
+  background: var(--fill-muted);
   color: var(--text-primary);
   font-weight: 600;
 }
 .settings-foot {
   padding: 14px 20px;
-  border-top: 1px solid var(--dark-line);
+  border-top: 1px solid var(--line);
   flex: none;
 }
 .settings-notice {
@@ -144,7 +144,7 @@ html.modal-open {
 .settings-utils button {
   flex: 1 1 0;
   appearance: none;
-  border: 1px solid var(--dark-line);
+  border: 1px solid var(--line);
   background: transparent;
   color: var(--text-primary);
   font-family: inherit;
@@ -154,7 +154,7 @@ html.modal-open {
   cursor: pointer;
 }
 .settings-utils button:hover {
-  background: var(--dark-chip);
+  background: var(--fill-muted);
 }
 </style>
 <div class="settings-backdrop" id="settings-backdrop" data-open="false" aria-hidden="true"></div>
