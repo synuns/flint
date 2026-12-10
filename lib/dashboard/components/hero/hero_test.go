@@ -101,7 +101,7 @@ func TestHeroAlertStateRendersBanner(t *testing.T) {
 		`data-i18n="hero.banner.sub_suffix"`,
 		`data-i18n-fmt="hero.banner.link" data-i18n-args="2"`,
 		`>2건 처리하기 →<`,
-		`href="#flint-tab-health"`,
+		`for="flint-tab-health"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("banner html missing %s", want)

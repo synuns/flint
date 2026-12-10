@@ -144,7 +144,6 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 		`>2</span>건`, `data-i18n="tab.ops.hidden"`,
 		"native", "mode",
 		`class="ops-cnt-value num">7<`,
-		`>300s<`, "2026-11-30T09:00:00Z",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("tabs_area 렌더 결과에 %q 없음", want)
@@ -262,15 +261,18 @@ func TestTabsTuningUnavailable(t *testing.T) {
 	}
 }
 
-func TestTabFootPollingOff(t *testing.T) {
+func TestTabFootRemoved(t *testing.T) {
 	data := tabsTestData()
 	data.PollOn = false
 	html := renderTabsArea(t, data)
-	if strings.Contains(html, `data-i18n="nav.auto_refresh_on"`) {
-		t.Error("폴링 꺼짐 상태에서 자동 갱신 안내가 렌더됨")
+	if strings.Contains(html, `tab-foot`) {
+		t.Error("tab-foot 마크업/CSS가 렌더됨")
 	}
-	if !strings.Contains(html, `data-i18n="common.as_of"`) {
-		t.Error("폴링 꺼짐 상태에서도 as_of 스탬프가 있어야 함")
+	if strings.Contains(html, `data-i18n="nav.auto_refresh_on"`) {
+		t.Error("탭 영역에서 자동 갱신 안내가 렌더됨")
+	}
+	if strings.Contains(html, `data-i18n="common.as_of"`) {
+		t.Error("탭 영역에서 as_of 스탬프가 렌더됨")
 	}
 }
 

@@ -216,7 +216,7 @@
 }
 
 .btn-refresh.spinning svg {
-  animation: topbar-rotate 1s linear infinite;
+  animation: topbar-rotate 0.5s linear;
 }
 
 @keyframes topbar-rotate {

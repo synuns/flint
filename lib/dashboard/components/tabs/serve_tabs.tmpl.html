@@ -74,7 +74,6 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .hidden-strip .hidden-link{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:none}
 #flint-tabs .ops-cnt-value{font-size:16px;font-weight:600;color:var(--text-primary)}
 #flint-tabs .ops-cnt-label{font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#flint-tabs .tab-foot{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 #flint-tabs .tabs-accordion{display:none}
 #flint-tabs .hidden-link--mobile{display:none}
 @media (max-width: 390px){
@@ -115,11 +114,6 @@ section.tabs #flint-tabs > .tab-bar{display:none}
     <summary class="tabs-accordion-summary"><span data-i18n="tab.maintenance">유지보수</span>{{if .Tabs.Maintain.Suspects}} <span class="badge">{{len .Tabs.Maintain.Suspects}}</span>{{end}}<span class="accordion-chevron" aria-hidden="true">▾</span></summary>
     {{template "tabs_maintain_body" .}}
   </details>
-</div>
-
-<div class="tab-foot">
-  {{if .PollOn}}<span><span data-i18n="nav.auto_refresh_on">자동 갱신 켬</span> · <span class="mono">{{.Poll}}s</span></span>{{end}}
-  <span><span data-i18n="common.as_of">기준 시각</span> <span class="mono">{{.GeneratedAt}}</span></span>
 </div>
 </div>
 {{end}}

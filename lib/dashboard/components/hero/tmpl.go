@@ -10,7 +10,7 @@ const heroTmpl = `{{define "hero"}}<section class="hero" data-hero="hero">
 <span class="banner-title" data-i18n-fmt="hero.banner.title" data-i18n-args="{{.Banner.N}}">건강 신호 {{.Banner.N}}건 — 확인 필요</span>
 <span class="banner-sub">{{.Banner.SubParts}} <span data-i18n="hero.banner.sub_suffix">— 각 신호의 권고 조치는 행 클릭</span></span>
 </div>
-<a class="banner-link" href="#flint-tab-health" data-i18n-fmt="hero.banner.link" data-i18n-args="{{.Banner.N}}">{{.Banner.N}}건 처리하기 →</a>
+<label for="flint-tab-health" class="banner-link" data-i18n-fmt="hero.banner.link" data-i18n-args="{{.Banner.N}}">{{.Banner.N}}건 처리하기 →</label>
 </div>
 {{end}}
 <div class="hero-stats">
