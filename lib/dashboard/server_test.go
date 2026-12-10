@@ -405,8 +405,6 @@ func TestServeGrassHeatScaleTokens(t *testing.T) {
 	for _, want := range []string{
 		"var(--grass-l0)",
 		"var(--grass-l4)",
-		"var(--tooltip-bg)",
-		"var(--tooltip-ink)",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("page missing grass scale token reference %q", want)
@@ -495,7 +493,7 @@ func TestServeAppJsTabScrollTracking(t *testing.T) {
 	}
 }
 
-func TestServeAppJsPanelTipBounds(t *testing.T) {
+func TestServeAppJsNoPanelTip(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17635)
 	h := s.Handler()
 
@@ -504,18 +502,14 @@ func TestServeAppJsPanelTipBounds(t *testing.T) {
 		t.Fatalf("app.js status = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{
-		"var hoverTipEl = null",
-		"hoverTipEl.matches(':hover')",
-		"hoverTipEl.closest('.card')",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("app.js에 패널 툴팁 영역 제한 코드 %q 없음", want)
+	for _, ban := range []string{"panel-tip", "hoverTipEl", "placePanelTip", "data-tip-title"} {
+		if strings.Contains(body, ban) {
+			t.Errorf("app.js에 패널 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
 }
 
-func TestServeGraphSvgEdgeTooltip(t *testing.T) {
+func TestServeGraphSvgHoverZoneNoTooltip(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17606)
 	h := s.Handler()
 
@@ -525,21 +519,23 @@ func TestServeGraphSvgEdgeTooltip(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"showEdgeTooltip",
 		"'stroke-width': 8",
 		"'pointer-events': 'stroke'",
 		"graph.relation.",
 		"edges ' + links",
-		"parts.push('pending')",
-		"parts.push('contradicted')",
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("graph.svg.js에 엣지/노드 툴팁 코드 %q 없음", want)
+			t.Errorf("graph.svg.js에 엣지 히트존/레일 코드 %q 없음", want)
+		}
+	}
+	for _, ban := range []string{"showTip", "placeTip", "hideTip", "showNodeTooltip", "showEdgeTooltip", "graph-tip"} {
+		if strings.Contains(body, ban) {
+			t.Errorf("graph.svg.js에 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
 }
 
-func TestServeChartTooltipTheme(t *testing.T) {
+func TestServeChartTooltipDisabled(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")
 	if rec.Code != http.StatusOK {
@@ -549,14 +545,14 @@ func TestServeChartTooltipTheme(t *testing.T) {
 	for _, want := range []string{
 		"mode: 'nearest'",
 		"intersect: false",
-		"backgroundColor: cssVar('--tooltip-bg'",
-		"titleColor: cssVar('--text-primary'",
-		"bodyColor: cssVar('--text-secondary'",
-		"cornerRadius: 6",
+		"tooltip: { enabled: false }",
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("인라인 차트 baseOpts에 툴팁 테마 %q 없음", want)
+			t.Errorf("인라인 차트 baseOpts에 툴팁 비활성 %q 없음", want)
 		}
+	}
+	if strings.Contains(body, "backgroundColor: cssVar('--tooltip-bg'") {
+		t.Error("인라인 차트에 툴팁 테마 잔재 — F38 제거 위반")
 	}
 }
 
@@ -892,7 +888,7 @@ func TestServeGrassHeatGridOffsetZero(t *testing.T) {
 	}
 }
 
-func TestServeGraphTooltipPerfContract(t *testing.T) {
+func TestServeCustomTooltipsRemoved(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17636)
 	h := s.Handler()
 
@@ -902,14 +898,10 @@ func TestServeGraphTooltipPerfContract(t *testing.T) {
 	}
 	js := rec.Body.String()
 	for _, want := range []string{
-		"requestAnimationFrame",
-		"addEventListener('mousemove', placeTip)",
-		"state.canvas.addEventListener('mouseleave', hideTip)",
-		"cancelAnimationFrame",
 		"obs.observe(document.body, { childList: true })",
 	} {
 		if !strings.Contains(js, want) {
-			t.Errorf("graph.svg.js에 툴팁 성능 코드 %q 없음", want)
+			t.Errorf("graph.svg.js에 MutationObserver 재초기화 코드 %q 없음", want)
 		}
 	}
 	if strings.Contains(js, "subtree: true") {
@@ -921,13 +913,9 @@ func TestServeGraphTooltipPerfContract(t *testing.T) {
 		t.Fatalf("app.js status = %d, want 200", rec.Code)
 	}
 	appjs := rec.Body.String()
-	for _, want := range []string{
-		"requestAnimationFrame(positionPanelTip)",
-		"capturePanelTipRects",
-		"cancelAnimationFrame(tipRafId)",
-	} {
-		if !strings.Contains(appjs, want) {
-			t.Errorf("app.js에 패널 툴팁 rAF 스로틀 코드 %q 없음", want)
+	for _, ban := range []string{"tipRafId", "positionPanelTip", "hidePanelTip"} {
+		if strings.Contains(appjs, ban) {
+			t.Errorf("app.js에 패널 툴팁 rAF 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
 }

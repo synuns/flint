@@ -68,7 +68,6 @@ var graphPageTmpl = template.Must(template.New("graph_page").Parse(`<!doctype ht
 <button type="button" class="graph-zoom-btn" id="graph-zoom-in"><span aria-hidden="true">+</span><span class="graph-sr" data-i18n="graph.zoom_in">확대</span></button>
 </div>
 <div class="graph-fold" id="graph-fold" hidden><span data-i18n="graph.fold_notice">노드가 많아 일부를 접었습니다</span></div>
-<div class="graph-tip" id="graph-tip" hidden></div>
 </div>
 <aside class="graph-rail" id="graph-rail">
 <div class="graph-rail-head">

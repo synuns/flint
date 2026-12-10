@@ -93,11 +93,6 @@ body.help-off .help-btn{display:none}
   function tickFont() {
     return { family: cssVar('--font-mono', 'monospace'), size: 10 };
   }
-  function tipBytes(n) {
-    if (n >= 1048576) return (n / 1048576).toFixed(1) + 'MB';
-    if (n >= 1024) return (n / 1024).toFixed(1) + 'KB';
-    return n + 'B';
-  }
   function baseOpts() {
     return {
       animation: false, responsive: true, maintainAspectRatio: false,
@@ -108,32 +103,7 @@ body.help-off .help-btn{display:none}
       },
       plugins: {
         legend: { labels: { boxWidth: 10 } },
-        tooltip: {
-          backgroundColor: cssVar('--tooltip-bg', '#26251F'),
-          titleColor: cssVar('--text-primary', '#ECEBE6'),
-          bodyColor: cssVar('--text-secondary', '#A6ABA3'),
-          titleFont: tickFont(),
-          bodyFont: tickFont(),
-          cornerRadius: 6,
-          padding: 8,
-          callbacks: {
-            title: function (items) { return items && items.length ? String(items[0].label) : ''; },
-            label: function (item) {
-              var ds = item.dataset || (this.chart && this.chart.data.datasets[item.datasetIndex]) || {};
-              var data = ds.data || [];
-              var unit = ds.unit || '';
-              var cur = data[item.dataIndex];
-              var out = (ds.label || '') + ' ' + (unit === 'B' ? tipBytes(cur) : cur + unit);
-              if (item.dataIndex > 0) {
-                var diff = cur - data[item.dataIndex - 1];
-                if (diff) {
-                  out += ' (' + (diff > 0 ? '+' : '−') + (unit === 'B' ? tipBytes(Math.abs(diff)) : Math.abs(diff)) + ')';
-                }
-              }
-              return out;
-            }
-          }
-        }
+        tooltip: { enabled: false }
       }
     };
   }
@@ -154,8 +124,8 @@ body.help-off .help-btn{display:none}
       new window.Chart(el, {
         type: 'line',
         data: { labels: d.dates, datasets: [
-          { label: 'reads', data: d.reads, unit: '회', borderColor: cssVar('--chart-green', '#2E7D5B'), backgroundColor: rgba('--chart-green', '#2E7D5B', '26'), fill: true, tension: 0.35 },
-          { label: 'zero-hit', data: d.zeros, unit: '회', borderColor: cssVar('--chart-red', '#B3402E'), backgroundColor: rgba('--chart-red', '#B3402E', '26'), fill: true, tension: 0.35 }
+          { label: 'reads', data: d.reads, borderColor: cssVar('--chart-green', '#2E7D5B'), backgroundColor: rgba('--chart-green', '#2E7D5B', '26'), fill: true, tension: 0.35 },
+          { label: 'zero-hit', data: d.zeros, borderColor: cssVar('--chart-red', '#B3402E'), backgroundColor: rgba('--chart-red', '#B3402E', '26'), fill: true, tension: 0.35 }
         ] },
         options: baseOpts()
       });
@@ -164,9 +134,9 @@ body.help-off .help-btn{display:none}
       new window.Chart(el, {
         type: 'bar',
         data: { labels: d.dates, datasets: [
-          { label: 'read', data: d.read_bytes, unit: 'B', backgroundColor: cssVar('--chart-green', '#2E7D5B'), borderRadius: 4 },
-          { label: 'hot', data: d.hot_bytes, unit: 'B', backgroundColor: cssVar('--chart-blue', '#4A6FA5'), borderRadius: 4 },
-          { label: 'brief', data: d.brief_bytes, unit: 'B', backgroundColor: cssVar('--chart-gray', '#8A877F'), borderRadius: 4 }
+          { label: 'read', data: d.read_bytes, backgroundColor: cssVar('--chart-green', '#2E7D5B'), borderRadius: 4 },
+          { label: 'hot', data: d.hot_bytes, backgroundColor: cssVar('--chart-blue', '#4A6FA5'), borderRadius: 4 },
+          { label: 'brief', data: d.brief_bytes, backgroundColor: cssVar('--chart-gray', '#8A877F'), borderRadius: 4 }
         ] },
         options: baseOpts()
       });

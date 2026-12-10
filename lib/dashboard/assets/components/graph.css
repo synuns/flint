@@ -237,7 +237,6 @@
 
 .graph-empty[hidden],
 .graph-list[hidden],
-.graph-tip[hidden],
 .graph-isolated[hidden],
 .graph-fold[hidden] {
   display: none;
@@ -403,37 +402,6 @@
   color: var(--process);
   font-family: var(--font-label);
   font-size: var(--fs-md);
-}
-
-.graph-tip {
-  position: absolute;
-  z-index: 6;
-  width: 200px;
-  max-width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  background: var(--tooltip-bg);
-  pointer-events: none;
-}
-
-.graph-tip .graph-tip-title {
-  font-family: var(--font-label);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--tooltip-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.graph-tip .graph-tip-meta {
-  font-family: var(--font-mono), monospace;
-  font-size: var(--fs-2xs);
-  color: var(--tooltip-sub);
-  white-space: nowrap;
 }
 
 .graph-rail {

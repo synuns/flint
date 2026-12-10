@@ -16,10 +16,6 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 .heat-legend{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--text-muted)}
 .heat-empty{margin:0;color:var(--text-muted);font-size:13px;display:flex;gap:8px;align-items:baseline}
 .heat-utc{background:var(--fill-muted);border-radius:5px;padding:2px 8px;font-size:9px;font-weight:600;color:var(--text-muted);white-space:nowrap}
-.heat-tip{position:absolute;left:0;top:0;background:var(--tooltip-bg);border-radius:8px;box-shadow:var(--shadow-tip);padding:7px 10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
-.heat-tip.on{opacity:1}
-.heat-tip-main{font-size:11px;font-weight:600;color:var(--tooltip-ink)}
-.heat-tip-sub{font-size:9px;color:var(--tooltip-sub)}
 </style>
 <header class="heat-head">
 <h2 data-i18n="grass.title">활동 잔디</h2>
@@ -42,24 +38,14 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 <span class="heat-legend"><span data-i18n="grass.legend.less">적음</span><span class="heat-sw heat-l0"></span><span class="heat-sw heat-l1"></span><span class="heat-sw heat-l2"></span><span class="heat-sw heat-l3"></span><span class="heat-sw heat-l4"></span><span data-i18n="grass.legend.more">많음</span></span>
 <span class="heat-utc" data-i18n="grass.utc_note">UTC 기준</span>
 </footer>
-<div class="tooltip heat-tip" data-heat-tip hidden aria-hidden="true"><span class="heat-tip-main" data-heat-tip-main></span><span class="heat-tip-sub" data-heat-tip-sub></span></div>
 <script>
 (function () {
   function metrics(band) {
     try { return JSON.parse(band.dataset.metrics || '{}'); } catch (e) { return null; }
   }
-  var SOURCES = { recall: 'recall_events', write: 'knowledge', pair: 'read_events' };
-  var WD = ['일', '월', '화', '수', '목', '금', '토'];
-  var WDK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   function t(key, fallback) {
     if (window.flint && window.flint.t) return window.flint.t(key, fallback);
     return fallback;
-  }
-  function tipDate(date) {
-    var p = date.split('-');
-    var d = new Date(date + 'T00:00:00Z');
-    var w = t('grass.wd.' + WDK[d.getUTCDay()], WD[d.getUTCDay()]);
-    return t('grass.tooltip_date', '{m}월 {d}일 ({w})').replace('{m}', parseInt(p[1], 10)).replace('{d}', parseInt(p[2], 10)).replace('{w}', w);
   }
   function syncMeta(band, button) {
     var win = button.querySelector('.heat-win');
@@ -90,38 +76,6 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
       if (on) syncMeta(band, b);
     });
   }
-  function showTip(band, cell) {
-    var tip = band.querySelector('[data-heat-tip]');
-    if (!tip) return;
-    var data = metrics(band);
-    if (!data) return;
-    var key = band.getAttribute('data-metric') || 'recall';
-    var m = data[key] || {};
-    var d = m.days ? m.days[cell.getAttribute('data-date')] : null;
-    var active = band.querySelector('.heat-controls button.active .heat-name');
-    var name = active ? active.textContent : key;
-    var main = tip.querySelector('[data-heat-tip-main]');
-    var sub = tip.querySelector('[data-heat-tip-sub]');
-    if (main) { main.textContent = tipDate(cell.getAttribute('data-date')) + ' · ' + name + ' ' + (d ? d.c : 0) + t('grass.count_unit', '회'); }
-    if (sub) { sub.textContent = name + ' · ' + (SOURCES[key] || 'recall_events'); }
-    tip.hidden = false;
-    tip.setAttribute('aria-hidden', 'false');
-    tip.classList.add('on');
-    var br = band.getBoundingClientRect(), cr = cell.getBoundingClientRect();
-    var left = cr.left - br.left + cr.width / 2 - tip.offsetWidth / 2;
-    left = Math.max(4, Math.min(left, br.width - tip.offsetWidth - 4));
-    var top = cr.top - br.top - tip.offsetHeight - 6;
-    if (top < 2) top = cr.top - br.top + cr.height + 6;
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
-  }
-  function hideTip(band) {
-    var tip = band.querySelector('[data-heat-tip]');
-    if (!tip) return;
-    tip.classList.remove('on');
-    tip.hidden = true;
-    tip.setAttribute('aria-hidden', 'true');
-  }
   document.addEventListener('click', function (ev) {
     if (!ev.target || !ev.target.closest) return;
     var band = ev.target.closest('[data-heat-band]');
@@ -133,22 +87,6 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
       band.querySelectorAll('.heat-c.heat-sel').forEach(function (s) { s.classList.remove('heat-sel'); });
       c.classList.add('heat-sel');
     }
-  });
-  document.addEventListener('mouseover', function (ev) {
-    if (!ev.target || !ev.target.closest) return;
-    var cell = ev.target.closest('.heat-c');
-    if (!cell) return;
-    var band = cell.closest('[data-heat-band]');
-    if (band) showTip(band, cell);
-  });
-  document.addEventListener('mouseout', function (ev) {
-    if (!ev.target || !ev.target.closest) return;
-    var cell = ev.target.closest('.heat-c');
-    if (!cell) return;
-    var to = ev.relatedTarget;
-    if (to && to.closest && to.closest('.heat-c') === cell) return;
-    var band = cell.closest('[data-heat-band]');
-    if (band) hideTip(band);
   });
 })();
 </script>

@@ -239,7 +239,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
       <div class="pending-meta">+{{.AgeDays}}d · {{.Origin}}</div>
       <div class="pending-actions">
         <span class="spacer"></span>
-        {{if .ClaimSet}}<span class="claim-chip" data-tip-title="claim" data-tip-meta="{{.Claim}} — 승급 주장 유형">{{.Claim}}</span>
+        {{if .ClaimSet}}<span class="claim-chip">{{.Claim}}</span>
         {{else}}<select class="claim-select" data-claim-select aria-label="claim" data-i18n-aria-label="tab.pending.claim_select">
         <option value="" selected>claim?</option>
         <option value="decision">decision</option>

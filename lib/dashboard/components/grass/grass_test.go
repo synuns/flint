@@ -425,7 +425,7 @@ func TestGrassHeadMetaComposition(t *testing.T) {
 	}
 }
 
-func TestGrassTooltipFidelity(t *testing.T) {
+func TestGrassNoCustomTooltip(t *testing.T) {
 	saved := grassNowFn
 	grassNowFn = grassTestNow
 	t.Cleanup(func() { grassNowFn = saved })
@@ -434,25 +434,18 @@ func TestGrassTooltipFidelity(t *testing.T) {
 		recallAt: []time.Time{grassTestNow().AddDate(0, 0, -1), grassTestNow()},
 	})
 	out := renderGrassCard(t, data)
-	if !strings.Contains(out, `class="tooltip heat-tip"`) || !strings.Contains(out, "data-heat-tip") {
-		t.Fatal("툴팁 요소(tooltip+heat-tip 조합) 없음 — 셀 호버 툴팁은 JS 포함 필수")
-	}
-	if !strings.Contains(out, `data-heat-tip-main`) || !strings.Contains(out, `data-heat-tip-sub`) {
-		t.Fatal("툴팁 2행(일자·건수 메인 + 지표·원천 서브) 없음")
-	}
-	for _, tok := range []string{"var(--grass-l0)", "var(--grass-l1)", "var(--grass-l2)", "var(--grass-l3)", "var(--grass-l4)", "var(--tooltip-bg)", "var(--tooltip-ink)", "var(--tooltip-sub)"} {
-		if !strings.Contains(out, tok) {
-			t.Errorf("내보낸 팔레트 토큰 %s 없음 — 5단계 빈·툴팁 색 불일치", tok)
+	for _, ban := range []string{"heat-tip", "data-heat-tip", "showTip", "hideTip", "tipDate"} {
+		if strings.Contains(out, ban) {
+			t.Errorf("잔디 카드에 커스텀 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
-	if !strings.Contains(out, "recall_events") || !strings.Contains(out, "knowledge") || !strings.Contains(out, "read_events") {
-		t.Error("툴팁 서브 라인 원천 테이블명(recall_events·knowledge·read_events) 없음")
+	if strings.Contains(out, "document.addEventListener('mouseover'") || strings.Contains(out, "document.addEventListener('mouseout'") {
+		t.Fatal("잔디 카드에 호버 툴팁 리스너 잔재 — F38 제거 위반")
 	}
-	if !strings.Contains(out, "document.addEventListener('mouseover'") || !strings.Contains(out, "document.addEventListener('mouseout'") {
-		t.Fatal("툴팁 호버 처리가 문서 위임이 아님 — main 교체 후 리스너 유실")
-	}
-	if strings.Contains(out, "addEventListener('mouseenter')") {
-		t.Fatal("mouseenter 직접 바인딩 — 위임으로 구현해야 함")
+	for _, tok := range []string{"var(--grass-l0)", "var(--grass-l1)", "var(--grass-l2)", "var(--grass-l3)", "var(--grass-l4)"} {
+		if !strings.Contains(out, tok) {
+			t.Errorf("내보낸 팔레트 토큰 %s 없음 — 5단계 빈 색 불일치", tok)
+		}
 	}
 }
 

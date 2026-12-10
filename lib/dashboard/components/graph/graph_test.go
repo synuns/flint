@@ -296,7 +296,6 @@ func TestGraphPageCanvasOverlays(t *testing.T) {
 		`id="graph-isolated"`,
 		`id="graph-zoom"`,
 		`id="graph-zoom-level"`,
-		`id="graph-tip"`,
 		`id="graph-empty"`,
 		`id="graph-list"`,
 		`id="graph-fold"`,
@@ -305,6 +304,9 @@ func TestGraphPageCanvasOverlays(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("/graph canvas missing %q", want)
 		}
+	}
+	if strings.Contains(body, "graph-tip") {
+		t.Fatal("/graph canvas must not export graph-tip — 커스텀 툴팁 제거(F38)")
 	}
 	if !strings.Contains(body, `>100%</span>`) {
 		t.Fatal("zoom level must default to 100%")

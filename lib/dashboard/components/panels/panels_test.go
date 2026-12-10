@@ -182,7 +182,7 @@ func TestPanelsPendingFooterLinkSwitchesTab(t *testing.T) {
 	}
 }
 
-func TestPanelsRecallMetricsAndHoverTooltips(t *testing.T) {
+func TestPanelsRecallMetricsNoTooltips(t *testing.T) {
 	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
 	for _, want := range []string{
 		`data-i18n="panel.metric.near_pct">근접률<`,
@@ -195,17 +195,17 @@ func TestPanelsRecallMetricsAndHoverTooltips(t *testing.T) {
 		`data-i18n="panel.metric.hot_read_chain_pct">주입→회상 연쇄</span> 64%`,
 		`data-i18n="panel.metric.read_events_n">검색 수</span> 57`,
 		`class="line-hover"`,
-		`<rect x="0.0" y="0" width="210.0" height="110" data-tip-title="2026-11-28" data-tip-meta="적중 31 · 빈 검색 9"/>`,
-		`data-tip-title="2026-11-29" data-tip-meta="적중 26 · 빈 검색 4"/>`,
-		`class="cause-seg cause-seg--owned" style="width:98.1%" data-tip-title="갖고 있지만 못 찾음" data-tip-meta="12건 · 98.1%"`,
-		`class="bar" data-tip-title="2026-11-28" data-tip-meta="조회 2.0KB · 시작 900B · 요약 300B"`,
-		`class="budget-track" data-tip-title="시작 요약 예산"`,
-		`data-tip-title="절약된 출력량"`,
-		`data-tip-title="조회 p95"`,
+		`<rect x="0.0" y="0" width="210.0" height="110"/>`,
+		`class="cause-seg cause-seg--owned" style="width:98.1%"`,
+		`class="bar"`,
+		`class="budget-track"`,
 	} {
 		if !strings.Contains(out, want) {
-			t.Errorf("F31 지표·호버 팁 렌더 결과에 %s 없음", want)
+			t.Errorf("F31 지표 렌더 결과에 %s 없음", want)
 		}
+	}
+	if got := strings.Count(out, `data-tip-title=`) + strings.Count(out, `data-tip-meta=`); got != 0 {
+		t.Errorf("data-tip-* 속성 수 = %d, want 0 — F38 커스텀 툴팁 제거 위반", got)
 	}
 	end := strings.Index(out, `data-area="approval"`)
 	if end < 0 {
@@ -214,9 +214,6 @@ func TestPanelsRecallMetricsAndHoverTooltips(t *testing.T) {
 	top := out[:end]
 	if got := strings.Count(top, `class="mini-stats"`); got != 2 {
 		t.Errorf("회상 품질 mini-stats 행 수 = %d, want 2", got)
-	}
-	if got := strings.Count(out, `data-tip-title=`); got < 20 {
-		t.Errorf("data-tip-title 수 = %d, want 20 이상", got)
 	}
 }
 
