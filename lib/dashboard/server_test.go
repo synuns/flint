@@ -495,6 +495,26 @@ func TestServeAppJsTabScrollTracking(t *testing.T) {
 	}
 }
 
+func TestServeAppJsPanelTipBounds(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17635)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"var hoverTipEl = null",
+		"hoverTipEl.matches(':hover')",
+		"hoverTipEl.closest('.card')",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("app.js에 패널 툴팁 영역 제한 코드 %q 없음", want)
+		}
+	}
+}
+
 func TestServeGraphSvgEdgeTooltip(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17606)
 	h := s.Handler()
