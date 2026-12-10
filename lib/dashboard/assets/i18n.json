@@ -177,7 +177,6 @@
   "loop.reinject": {"ko": "재주입 항목", "en": "Re-injected items"},
   "loop.fresh_store": {"ko": "신규 저장소", "en": "Fresh store"},
   "loop.metering_silent": {"ko": "계측 침묵 — metering이 관측되지 않습니다", "en": "Metering silent — no metering observed"},
-  "loop.detail_hint": {"ko": "단계를 클릭하면 지표 상세", "en": "Click a stage for metric detail"},
   "loop.sessions": {"ko": "세션", "en": "Sessions"},
   "loop.count_unit": {"ko": "개", "en": ""},
   "loop.window_days_unit": {"ko": "일 창", "en": "-day window"},
