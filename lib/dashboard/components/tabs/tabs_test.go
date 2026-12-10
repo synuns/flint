@@ -160,7 +160,7 @@ func TestTabsPencilValues(t *testing.T) {
 		"gap:7px;padding:10px 12px;border-radius:9px",
 		"repeat(2,minmax(0,1fr));gap:10px",
 		"font-size:12px;font-weight:600;color:var(--text-primary)",
-		"gap:4px;flex:1 1 0;min-width:0;padding:9px 11px;border-radius:8px",
+		"gap:4px;min-width:0;padding:9px 11px;border-radius:8px",
 		"border:1px dashed var(--line)",
 		"height:7px;border-radius:4px",
 		"padding:0px 4px",
@@ -310,6 +310,21 @@ func TestTabsOpsDoctorTiles(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Errorf("운영 탭에 %q 없음", want)
 		}
+	}
+}
+
+func TestTabsOpsDoctorGridCSS(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`#flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}`,
+		`#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;line-height:1.35;color:var(--text-primary);overflow-wrap:break-word}`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("자가진단 그리드 CSS에 %q 없음", want)
+		}
+	}
+	if strings.Contains(html, `#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`) {
+		t.Error("자가진단 타일 라벨에 ellipsis 잔존")
 	}
 }
 

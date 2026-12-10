@@ -89,8 +89,8 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .pred-arrow{font-size:13px;color:var(--text-muted)}
 #flint-tabs .pred-next{font-family:var(--font-mono),monospace;font-size:16px;font-weight:600;color:var(--accent-bright)}
 #flint-tabs .pred-effect{font-size:10px;color:var(--text-secondary)}
-#flint-tabs .ops-grid{display:flex;flex-wrap:wrap;gap:8px}
-#flint-tabs .ops-tile{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);outline:1px solid var(--line);outline-offset:-0.5px}
+#flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#flint-tabs .ops-tile{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px 11px;border-radius:8px;background:var(--surface-sunken);outline:1px solid var(--line);outline-offset:-0.5px}
 #flint-tabs .ops-tile--warn{outline-color:var(--banner-warn-line)}
 #flint-tabs .ops-tile--fail{outline-color:var(--alert-line)}
 #flint-tabs .ops-tile-head{display:flex;align-items:center;gap:6px;min-width:0}
@@ -101,7 +101,7 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .ops-dot--skip{background:var(--chart-gray)}
 #flint-tabs .ops-tile-spacer{flex:1}
 #flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px;flex:none}
-#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;line-height:1.35;color:var(--text-primary);overflow-wrap:break-word}
 #flint-tabs .ops-div{height:1px;background:var(--surface-sunken);border:none}
 #flint-tabs .ops-maintain-compact{display:flex;flex-direction:column;gap:8px}
 #flint-tabs .ops-maintain-compact .panel-head .chip{padding:2px 8px;border-radius:5px}
@@ -120,7 +120,11 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .ops-cnt-label{font-size:10px;line-height:1.3;color:var(--text-secondary);overflow-wrap:break-word}
 #flint-tabs .tabs-accordion{display:none}
 #flint-tabs .hidden-link--mobile{display:none}
+@media (max-width:1024px){
+#flint-tabs .ops-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media (max-width:768px){
+#flint-tabs .ops-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 #flint-tabs .signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #flint-tabs .suspect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #flint-tabs .tier-row{grid-template-columns:minmax(0,1fr)}
@@ -140,6 +144,7 @@ section.tabs #flint-tabs > .tab-bar{display:none}
 #flint-tabs .hidden-link--mobile{display:inline}
 #flint-tabs .signal-grid,#flint-tabs .suspect-grid,#flint-tabs .pending-grid,#flint-tabs .tuning-grid,#flint-tabs .tier-row,#flint-tabs .tl-grid{grid-template-columns:minmax(0,1fr)}
 #flint-tabs .ops-cnt-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+#flint-tabs .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 <input type="radio" name="flint-tab" id="flint-tab-health" checked>
