@@ -2,24 +2,13 @@ package mcp
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"strings"
 	"testing"
 
-	"github.com/synuns/flint/lib/cli"
+	"github.com/synuns/flint/lib/wire"
 )
-
-func lookupMCPHandler() (func(stdin io.Reader, stdout io.Writer) int, bool) {
-	h, ok := cli.Lookup("mcp")
-	if !ok {
-		return nil, false
-	}
-	return func(stdin io.Reader, stdout io.Writer) int {
-		return h(context.Background(), nil, nil, stdin, stdout)
-	}, true
-}
 
 func decodeLines(t *testing.T, out string) []map[string]any {
 	t.Helper()
@@ -181,16 +170,72 @@ func TestMCPCliWired(t *testing.T) {
 	if real {
 		t.Skip("real runFn: 실DB 경로는 tools_test/e2e 담당")
 	}
-	h, ok := lookupMCPHandler()
-	if !ok {
-		t.Fatal("cli registry에 mcp 미등록")
+	var registered func(stdin io.Reader, stdout io.Writer) int
+	Configure(Config{Register: func(fn func(stdin io.Reader, stdout io.Writer) int) {
+		registered = fn
+	}})
+	if registered == nil {
+		t.Fatal("주입된 Register로 RunMCPServer 미등록")
 	}
 	var in, out bytes.Buffer
 	in.WriteString(`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}` + "\n")
-	if code := h(&in, &out); code != 0 {
+	if code := registered(&in, &out); code != 0 {
 		t.Fatalf("handler exit = %d, want 0", code)
 	}
 	if !strings.Contains(out.String(), "flint_read") {
 		t.Errorf("핸들러 출력에 도구 목록 없음: %q", out.String())
+	}
+}
+
+func restoreDeps(t *testing.T) {
+	t.Helper()
+	prevRun, prevSupply, prevInfo := runWithStoreFn, storeSupply, serverInfoMeta
+	t.Cleanup(func() {
+		runWithStoreFn, storeSupply, serverInfoMeta = prevRun, prevSupply, prevInfo
+	})
+}
+
+func TestConfigureInjectsDeps(t *testing.T) {
+	restoreDeps(t)
+	resetStoreCache(t)
+	f := &reuseFake{}
+	supplied, ran := false, false
+	var gotSt wire.Store
+	Configure(Config{
+		RunWithStore: func(args []string, stdin io.Reader, stdout io.Writer, st wire.Store) int {
+			ran = true
+			gotSt = st
+			return 0
+		},
+		OpenStore: func() (wire.Store, error) {
+			supplied = true
+			return f, nil
+		},
+	})
+	DispatchTool("flint_hot", nil)
+	if !ran {
+		t.Fatal("주입 RunWithStore 미호출")
+	}
+	if !supplied {
+		t.Fatal("주입 OpenStore 미호출")
+	}
+	if gotSt != wire.Store(f) {
+		t.Fatalf("전달 store 불일치: %v", gotSt)
+	}
+}
+
+func TestConfigureVersionServerInfo(t *testing.T) {
+	restoreDeps(t)
+	Configure(Config{Version: `{"version":"9.9.9-rc1","commit":"deadbee"}`})
+	if v := serverInfoMeta["version"]; v != "9.9.9-rc1" {
+		t.Fatalf("serverInfoMeta.version = %v, want 9.9.9-rc1", v)
+	}
+	res, err := handleRPC("initialize", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	si, ok := res.(map[string]any)["serverInfo"].(map[string]any)
+	if !ok || si["version"] != "9.9.9-rc1" {
+		t.Fatalf("initialize serverInfo = %v", res.(map[string]any)["serverInfo"])
 	}
 }
