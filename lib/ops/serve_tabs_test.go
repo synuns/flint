@@ -11,13 +11,15 @@ import (
 
 type tabsFake struct {
 	fakeStore
-	dup         []db.DupGroup
-	conflict    []db.ConflictGroup
-	pendingRows [][]any
-	activeRows  [][]any
-	staleRows   [][]any
-	lineageRows [][]any
-	metaRows    [][]any
+	dup           []db.DupGroup
+	conflict      []db.ConflictGroup
+	pendingRows   [][]any
+	activeRows    [][]any
+	staleRows     [][]any
+	lineageRows   [][]any
+	metaRows      [][]any
+	snapshotRows  [][]any
+	predictionRows [][]any
 }
 
 func (f *tabsFake) DupGroups(ctx context.Context, limit int) ([]db.DupGroup, error) {
@@ -40,6 +42,10 @@ func newTabsFake() *tabsFake {
 			return f.pendingRows, nil
 		case strings.Contains(sql, "status = 'active'"):
 			return f.activeRows, nil
+		case strings.Contains(sql, "FROM threshold_snapshots"):
+			return f.snapshotRows, nil
+		case strings.Contains(sql, "FROM tuning_predictions"):
+			return f.predictionRows, nil
 		case strings.Contains(sql, "FROM meta"):
 			return f.metaRows, nil
 		}
@@ -227,6 +233,90 @@ func TestTuningTabRowsCurrentDefaultOverride(t *testing.T) {
 	hb, ok := byKey["hot_budget"]
 	if !ok || hb.Value != "2500" {
 		t.Errorf("hot_budget row = %+v, want value 2500", hb)
+	}
+}
+
+func TestTuningTabTierCaps(t *testing.T) {
+	f := newTabsFake()
+	f.metaRows = [][]any{{"tier_cap_hook", "0.7"}}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.TierCaps) != 3 {
+		t.Fatalf("tier caps = %d, want 3 (manual·hook·import)", len(data.Tuning.TierCaps))
+	}
+	byChannel := map[string]TuningTierCap{}
+	for _, c := range data.Tuning.TierCaps {
+		byChannel[c.Channel] = c
+	}
+	if c := byChannel["manual"]; c.Value != 1.0 || c.Default != 1.0 {
+		t.Errorf("manual cap = %+v, want 1.0/1.0 (default)", c)
+	}
+	if c := byChannel["hook"]; c.Value != 0.7 || c.Default != 0.9 {
+		t.Errorf("hook cap = %+v, want override 0.7 / default 0.9", c)
+	}
+	if c := byChannel["import"]; c.Value != 0.8 || c.Default != 0.8 {
+		t.Errorf("import cap = %+v, want 0.8/0.8 (default)", c)
+	}
+}
+
+func TestTuningTabThresholdChanges(t *testing.T) {
+	f := newTabsFake()
+	ts := time.Date(2026, 11, 27, 14, 2, 0, 0, time.UTC)
+	f.snapshotRows = [][]any{
+		{ts, "conf_floor", "0.80", "0.85", "auto", "zero_near_high", "빈 검색 근접 대응"},
+		{time.Date(2026, 11, 24, 9, 31, 0, 0, time.UTC), "stale_days", "90", "75", "manual", "", "저장 성장에 맞춰 조정"},
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.Changes) != 2 {
+		t.Fatalf("changes = %d, want 2", len(data.Tuning.Changes))
+	}
+	first := data.Tuning.Changes[0]
+	if first.Key != "conf_floor" || first.OldValue != "0.80" || first.NewValue != "0.85" {
+		t.Errorf("first change = %+v, want conf_floor 0.80 → 0.85", first)
+	}
+	if first.Origin != "auto" || first.Rationale != "빈 검색 근접 대응" {
+		t.Errorf("first change origin/rationale = %q/%q", first.Origin, first.Rationale)
+	}
+	if first.TS != "11-27 14:02" {
+		t.Errorf("first change TS = %q, want 11-27 14:02", first.TS)
+	}
+	if data.Tuning.Changes[1].Trigger != "" || data.Tuning.Changes[1].Origin != "manual" {
+		t.Errorf("second change trigger/origin wrong: %+v", data.Tuning.Changes[1])
+	}
+}
+
+func TestTuningTabShadowPredictions(t *testing.T) {
+	f := newTabsFake()
+	f.predictionRows = [][]any{
+		{"conf_floor", "0.80", "0.85", "빈 검색 근접 31% → 24% 예상", "zero_near_high"},
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.Predictions) != 1 {
+		t.Fatalf("predictions = %d, want 1", len(data.Tuning.Predictions))
+	}
+	p := data.Tuning.Predictions[0]
+	if p.Key != "conf_floor" || p.Cur != "0.80" || p.New != "0.85" {
+		t.Errorf("prediction = %+v, want conf_floor 0.80 → 0.85", p)
+	}
+	if p.Rationale != "빈 검색 근접 31% → 24% 예상" {
+		t.Errorf("prediction rationale = %q", p.Rationale)
+	}
+}
+
+func TestTuningTabMissingHistoryTablesDegrade(t *testing.T) {
+	f := newTabsFake()
+	f.queryErr = nil
+	f.queryFn = func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "FROM threshold_snapshots") || strings.Contains(sql, "FROM tuning_predictions") {
+			return nil, errFakeQuery
+		}
+		return nil, nil
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Tuning.Available {
+		t.Fatal("tuning tab should stay available when history tables are unsupported")
+	}
+	if data.Tuning.Changes != nil || data.Tuning.Predictions != nil {
+		t.Errorf("changes/predictions should be nil on store error: %+v", data.Tuning)
 	}
 }
 
