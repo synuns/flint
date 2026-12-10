@@ -21,6 +21,9 @@ var (
 		Approve(ctx context.Context, id int, claim string) error
 	} = injectedStore{}
 	_ interface {
+		HoldPending(ctx context.Context, id int) error
+	} = injectedStore{}
+	_ interface {
 		Supersede(ctx context.Context, oldID, newID int, at time.Time) (int64, error)
 	} = injectedStore{}
 	_ interface {
@@ -66,6 +69,15 @@ func (s injectedStore) Approve(ctx context.Context, id int, claim string) error 
 	}
 
 	return errors.New("approve: injected store does not implement Approve")
+}
+
+func (s injectedStore) HoldPending(ctx context.Context, id int) error {
+	if hs, ok := s.Store.(interface {
+		HoldPending(ctx context.Context, id int) error
+	}); ok {
+		return hs.HoldPending(ctx, id)
+	}
+	return errors.New("hold: injected store does not implement HoldPending")
 }
 
 func (s injectedStore) Supersede(ctx context.Context, oldID, newID int, at time.Time) (int64, error) {

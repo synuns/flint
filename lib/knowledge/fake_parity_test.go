@@ -16,6 +16,7 @@ import (
 
 var (
 	_ approveStore           = (*fakeApprove)(nil)
+	_ holdStore              = (*fakeApprove)(nil)
 	_ supersedeStore         = (*fakeApprove)(nil)
 	_ readBumper             = (*fakeApprove)(nil)
 	_ ReadEventStore         = (*fakeApprove)(nil)
@@ -124,6 +125,7 @@ func TestFakeParityKnowledgeCanned(t *testing.T) {
 		func() error { return f.LogPlaybookUse(ctx, 9, true) },
 		func() error { _, err := f.UpdateSessionSummary(ctx, 7, "요약", "[]"); return err },
 		func() error { return f.Approve(ctx, 5, "") },
+		func() error { return f.HoldPending(ctx, 5) },
 		func() error { return f.CommitTelemetry(ctx, "read") },
 	}
 	for i, call := range calls {
@@ -134,6 +136,9 @@ func TestFakeParityKnowledgeCanned(t *testing.T) {
 
 	if len(f.approveIDs) != 1 || f.approveIDs[0] != 5 {
 		t.Errorf("Approve 기록=%v, want [5]", f.approveIDs)
+	}
+	if len(f.heldIDs) != 1 || f.heldIDs[0] != 5 {
+		t.Errorf("HoldPending 기록=%v, want [5]", f.heldIDs)
 	}
 	if len(f.superseded) != 1 || f.superseded[0] != (supersedeCall{oldID: 3, newID: 4}) {
 		t.Errorf("Supersede 기록=%v, want [{3 4}]", f.superseded)

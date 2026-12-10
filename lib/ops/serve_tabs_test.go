@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -11,13 +12,15 @@ import (
 
 type tabsFake struct {
 	fakeStore
-	dup         []db.DupGroup
-	conflict    []db.ConflictGroup
-	pendingRows [][]any
-	activeRows  [][]any
-	staleRows   [][]any
-	lineageRows [][]any
-	metaRows    [][]any
+	dup            []db.DupGroup
+	conflict       []db.ConflictGroup
+	pendingRows    [][]any
+	activeRows     [][]any
+	staleRows      [][]any
+	lineageRows    [][]any
+	metaRows       [][]any
+	snapshotRows   [][]any
+	predictionRows [][]any
 }
 
 func (f *tabsFake) DupGroups(ctx context.Context, limit int) ([]db.DupGroup, error) {
@@ -40,6 +43,10 @@ func newTabsFake() *tabsFake {
 			return f.pendingRows, nil
 		case strings.Contains(sql, "status = 'active'"):
 			return f.activeRows, nil
+		case strings.Contains(sql, "FROM threshold_snapshots"):
+			return f.snapshotRows, nil
+		case strings.Contains(sql, "FROM tuning_predictions"):
+			return f.predictionRows, nil
 		case strings.Contains(sql, "FROM meta"):
 			return f.metaRows, nil
 		}
@@ -227,6 +234,159 @@ func TestTuningTabRowsCurrentDefaultOverride(t *testing.T) {
 	hb, ok := byKey["hot_budget"]
 	if !ok || hb.Value != "2500" {
 		t.Errorf("hot_budget row = %+v, want value 2500", hb)
+	}
+}
+
+func TestTuningTabAutoModeAndLastShadowAt(t *testing.T) {
+	f := newTabsFake()
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Tuning.Available {
+		t.Fatalf("tuning tab unavailable")
+	}
+	if data.Tuning.AutoMode != "off" {
+		t.Errorf("기본 AutoMode = %q, want off", data.Tuning.AutoMode)
+	}
+	if data.Tuning.LastShadowAt != "" {
+		t.Errorf("스탬프 없을 때 LastShadowAt = %q, want 빈 문자열", data.Tuning.LastShadowAt)
+	}
+
+	f.metaRows = [][]any{
+		{"auto_mode", "shadow"},
+		{"last_shadow_at", time.Now().UTC()},
+	}
+	data = BuildTabsData(context.Background(), f, ReportOutput{})
+	if data.Tuning.AutoMode != "shadow" {
+		t.Errorf("AutoMode = %q, want shadow", data.Tuning.AutoMode)
+	}
+	if !timeFmtRe.MatchString(data.Tuning.LastShadowAt) {
+		t.Errorf("LastShadowAt = %q, want MM-DD HH:MM 형식", data.Tuning.LastShadowAt)
+	}
+}
+
+var timeFmtRe = regexp.MustCompile(`^\d{2}-\d{2} \d{2}:\d{2}$`)
+
+func TestTuningTabTierCaps(t *testing.T) {
+	f := newTabsFake()
+	f.metaRows = [][]any{{"tier_cap_hook", "0.7"}}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.TierCaps) != 3 {
+		t.Fatalf("tier caps = %d, want 3 (manual·hook·import)", len(data.Tuning.TierCaps))
+	}
+	byChannel := map[string]TuningTierCap{}
+	for _, c := range data.Tuning.TierCaps {
+		byChannel[c.Channel] = c
+	}
+	if c := byChannel["manual"]; c.Value != 1.0 || c.Default != 1.0 {
+		t.Errorf("manual cap = %+v, want 1.0/1.0 (default)", c)
+	}
+	if c := byChannel["hook"]; c.Value != 0.7 || c.Default != 0.9 {
+		t.Errorf("hook cap = %+v, want override 0.7 / default 0.9", c)
+	}
+	if c := byChannel["import"]; c.Value != 0.8 || c.Default != 0.8 {
+		t.Errorf("import cap = %+v, want 0.8/0.8 (default)", c)
+	}
+}
+
+func TestTuningTabThresholdChanges(t *testing.T) {
+	f := newTabsFake()
+	ts := time.Date(2026, 11, 27, 14, 2, 0, 0, time.UTC)
+	f.snapshotRows = [][]any{
+		{ts, "conf_floor", "0.80", "0.85", "auto", "zero_near_high", "빈 검색 근접 대응"},
+		{time.Date(2026, 11, 24, 9, 31, 0, 0, time.UTC), "stale_days", "90", "75", "manual", "", "저장 성장에 맞춰 조정"},
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.Changes) != 2 {
+		t.Fatalf("changes = %d, want 2", len(data.Tuning.Changes))
+	}
+	first := data.Tuning.Changes[0]
+	if first.Key != "conf_floor" || first.OldValue != "0.80" || first.NewValue != "0.85" {
+		t.Errorf("first change = %+v, want conf_floor 0.80 → 0.85", first)
+	}
+	if first.Origin != "auto" || first.Rationale != "빈 검색 근접 대응" {
+		t.Errorf("first change origin/rationale = %q/%q", first.Origin, first.Rationale)
+	}
+	if first.TS != "11-27 14:02" {
+		t.Errorf("first change TS = %q, want 11-27 14:02", first.TS)
+	}
+	if data.Tuning.Changes[1].Trigger != "" || data.Tuning.Changes[1].Origin != "manual" {
+		t.Errorf("second change trigger/origin wrong: %+v", data.Tuning.Changes[1])
+	}
+}
+
+func TestTuningTabShadowPredictions(t *testing.T) {
+	f := newTabsFake()
+	f.predictionRows = [][]any{
+		{"conf_floor", "0.80", "0.85", "빈 검색 근접 31% → 24% 예상", "zero_near_high"},
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if len(data.Tuning.Predictions) != 1 {
+		t.Fatalf("predictions = %d, want 1", len(data.Tuning.Predictions))
+	}
+	p := data.Tuning.Predictions[0]
+	if p.Key != "conf_floor" || p.Cur != "0.80" || p.New != "0.85" {
+		t.Errorf("prediction = %+v, want conf_floor 0.80 → 0.85", p)
+	}
+	if p.Rationale != "빈 검색 근접 31% → 24% 예상" {
+		t.Errorf("prediction rationale = %q", p.Rationale)
+	}
+}
+
+func TestTuningTabMissingHistoryTablesDegrade(t *testing.T) {
+	f := newTabsFake()
+	f.queryErr = nil
+	f.queryFn = func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "FROM threshold_snapshots") || strings.Contains(sql, "FROM tuning_predictions") {
+			return nil, errFakeQuery
+		}
+		return nil, nil
+	}
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Tuning.Available {
+		t.Fatal("tuning tab should stay available when history tables are unsupported")
+	}
+	if data.Tuning.Changes != nil || data.Tuning.Predictions != nil {
+		t.Errorf("changes/predictions should be nil on store error: %+v", data.Tuning)
+	}
+}
+
+func TestPendingTabExpiresOverdueOnServe(t *testing.T) {
+	shortRetry(t)
+	cap := &counterCaptureV{}
+	base := &fakeStore{}
+	f := &fakeMaintStore{fakeStore: base}
+	base.queryFn = cap.wrap(func(sql string, args []any) ([][]any, error) {
+		switch {
+		case strings.Contains(sql, "status IN ('pending', 'hold')"):
+			return [][]any{{int64(201), "오래된 후보", "요약 본문", daysAgo(9)}}, nil
+		case strings.Contains(sql, "status = 'pending'"):
+			return [][]any{
+				{202, "session[b] 짧은 항목", "짧", "import:demo.jsonl", daysAgo(6)},
+			}, nil
+		}
+		return nil, nil
+	})
+	data := BuildTabsData(context.Background(), f, ReportOutput{})
+	if !data.Pending.Available {
+		t.Fatalf("pending tab unavailable: %s", data.Pending.Err)
+	}
+	if len(f.invalidatedIDs) != 1 || len(f.invalidatedIDs[0]) != 1 || f.invalidatedIDs[0][0] != 201 {
+		t.Fatalf("invalidatedIDs = %v, want [[201]] — 만료 경과 항목 미무효화", f.invalidatedIDs)
+	}
+	if !strings.Contains(strings.Join(f.commits, ";"), "expire-pending: invalidated 1 rows") {
+		t.Fatalf("expire 커밋 메시지 누락: %v", f.commits)
+	}
+	if got := cap.sum("daily:maintain_expire:" + counterToday()); got != 1 {
+		t.Fatalf("maintain_expire 카운터 증분=%d, want 1", got)
+	}
+	byID := map[int]PendingItemCard{}
+	for _, it := range data.Pending.Items {
+		byID[it.ID] = it
+	}
+	if _, ok := byID[201]; ok {
+		t.Error("만료된 항목 201이 리스트에 잔존")
+	}
+	if _, ok := byID[202]; !ok {
+		t.Error("미만료 항목 202가 리스트에서 누락")
 	}
 }
 

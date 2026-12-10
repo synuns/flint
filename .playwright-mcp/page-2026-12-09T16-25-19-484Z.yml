@@ -1,0 +1,726 @@
+- generic [active] [ref=f18e1]:
+  - banner [ref=f18e2]:
+    - generic [ref=f18e5]:
+      - generic [ref=f18e6]: flint
+      - generic [ref=f18e7]: 장기기억 계기판
+    - group [ref=f18e8]:
+      - generic "doltgres 15.5" [ref=f18e9] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f18e12]: ▾
+    - generic [ref=f18e13]:
+      - generic [ref=f18e14]: 기준
+      - time [ref=f18e15]: 26.12.10
+    - button "새로고침" [ref=f18e16] [cursor=pointer]
+    - button "설정" [ref=f18e22] [cursor=pointer]: ⚙︎
+  - main [ref=f18e23]:
+    - generic [ref=f18e24]:
+      - status [ref=f18e25]:
+        - generic [ref=f18e27]:
+          - generic [ref=f18e28]: 건강 신호 4건 — 확인 필요
+          - generic [ref=f18e29]: hot injection avg 45 bytes = 2% of budget 2000 bytes (hot_budget_slack) · hot bytes second half 5080 vs first half 3321 (+52%) (hot_bytes_trend) · dead_pct 10% (active but never recalled, long elapsed) (dead_knowledge) · 13 pending items awaiting approval (pending_backlog) — 각 신호의 권고 조치는 행 클릭
+        - link "4건 처리하기 →" [ref=f18e30] [cursor=pointer]:
+          - /url: "#flint-tab-health"
+      - generic [ref=f18e31]:
+        - generic [ref=f18e32]:
+          - generic [ref=f18e33]:
+            - generic [ref=f18e34]: 활성 지식
+            - generic "Active knowledge" [ref=f18e35]: "?"
+          - generic [ref=f18e37]:
+            - generic [ref=f18e38]: "167"
+            - generic [ref=f18e39]: 건
+          - generic [ref=f18e40]: 90일 미접근 0건 · 무독 0건
+        - generic [ref=f18e42]:
+          - generic [ref=f18e43]:
+            - generic [ref=f18e44]: 검색 성공률
+            - generic "Recall hit rate" [ref=f18e45]: "?"
+          - generic [ref=f18e47]:
+            - generic [ref=f18e48]: "74"
+            - generic [ref=f18e49]: "% · 7일"
+          - generic [ref=f18e53]: 빈 검색 25%
+        - generic [ref=f18e55]:
+          - generic [ref=f18e56]:
+            - generic [ref=f18e57]: 중복 차단
+            - generic "Duplicates prevented" [ref=f18e58]: "?"
+          - generic [ref=f18e60]:
+            - generic [ref=f18e61]: "192"
+            - generic [ref=f18e62]: 회 · 7일
+          - generic [ref=f18e63]: 절약 ≈ 39.2KB
+        - generic [ref=f18e65]:
+          - generic [ref=f18e66]:
+            - generic [ref=f18e67]: 승인 대기
+            - generic "Pending approvals" [ref=f18e68]: "?"
+          - generic [ref=f18e70]:
+            - generic [ref=f18e71]: "13"
+            - generic [ref=f18e72]: 건
+          - generic [ref=f18e73]:
+            - generic [ref=f18e74]: 최고령 +16d
+            - generic [ref=f18e75]: 만료 임박 4건
+      - generic [ref=f18e76]:
+        - generic [ref=f18e77]: 세션 시작 요약
+        - code [ref=f18e78]: "[flint] active 167 · pending 13 · recent decisions 0 — expand: flint hot --full"
+        - 'generic "[flint] active 167 · pending 13 · recent decisions 0 — expand: flint hot --full" [ref=f18e79]': "?"
+    - generic [ref=f18e81]:
+      - generic [ref=f18e82]:
+        - heading "기억 루프" [level=2] [ref=f18e83]
+        - generic "저장된 지식이 주입→회상→확장→증류·승인→재주입 순환으로 이어지는 정도" [ref=f18e84]: "?"
+        - generic [ref=f18e85]: 7일 창 · 세션 27개
+        - generic [ref=f18e86]: 단계를 클릭하면 지표 상세
+      - list [ref=f18e87]:
+        - listitem [ref=f18e88]:
+          - button "주입 핫 헤드라인 185" [ref=f18e89] [cursor=pointer]:
+            - generic [ref=f18e90]: 주입
+            - generic [ref=f18e93]: 핫 헤드라인 185
+        - listitem "주입→회상" [ref=f18e94]:
+          - button "2% 주입→회상" [ref=f18e95] [cursor=pointer]:
+            - generic [ref=f18e96]: 2%
+            - generic [ref=f18e97]: 주입→회상
+        - listitem [ref=f18e98]:
+          - button "회상 검색·조회 27" [ref=f18e99] [cursor=pointer]:
+            - generic [ref=f18e100]: 회상
+            - generic [ref=f18e103]: 검색·조회 27
+        - listitem "회상→쓰기" [ref=f18e104]:
+          - button "33% 회상→쓰기" [ref=f18e105] [cursor=pointer]:
+            - generic [ref=f18e106]: 33%
+            - generic [ref=f18e107]: 회상→쓰기
+        - listitem [ref=f18e108]:
+          - button "확장 새 지식 저장 53" [ref=f18e109] [cursor=pointer]:
+            - generic [ref=f18e110]: 확장
+            - generic [ref=f18e113]: 새 지식 저장 53
+        - listitem "승인" [ref=f18e114]:
+          - button "26% 승인" [ref=f18e115] [cursor=pointer]:
+            - generic [ref=f18e116]: 26%
+            - generic [ref=f18e117]: 승인
+        - listitem [ref=f18e118]:
+          - button "증류·승인 큐레이션 확정 14" [ref=f18e119] [cursor=pointer]:
+            - generic [ref=f18e120]: 증류·승인
+            - generic [ref=f18e123]: 큐레이션 확정 14
+        - listitem "회상 선행" [ref=f18e124]:
+          - button "100% 회상 선행" [ref=f18e125] [cursor=pointer]:
+            - generic [ref=f18e126]: 100%
+            - generic [ref=f18e127]: 회상 선행
+        - listitem [ref=f18e128]:
+          - button "재주입 다음 세션 시작 주입 185" [ref=f18e129] [cursor=pointer]:
+            - generic [ref=f18e130]: 재주입
+            - generic [ref=f18e133]: 다음 세션 시작 주입 185
+      - paragraph [ref=f18e134]:
+        - generic [ref=f18e135]:
+          - text: ↻
+          - generic [ref=f18e136]: 100%
+        - generic [ref=f18e137]: 재주입 항목
+        - generic [ref=f18e138]: → 다음 세션 시작 주입으로 이어져 루프 유지
+    - generic [ref=f18e140]:
+      - generic [ref=f18e141]:
+        - heading "활동 잔디" [level=2] [ref=f18e142]
+        - generic [ref=f18e144]: "?"
+        - group "지표 전환" [ref=f18e145]:
+          - button "회상 최근 90일" [pressed] [ref=f18e146] [cursor=pointer]:
+            - generic [ref=f18e147]: 회상
+            - generic [ref=f18e148]: 최근 90일
+          - button "쓰기 전체 기간" [ref=f18e149] [cursor=pointer]:
+            - generic [ref=f18e150]: 쓰기
+            - generic [ref=f18e151]: 전체 기간
+          - button "결합 최근 14일" [ref=f18e152] [cursor=pointer]:
+            - generic [ref=f18e153]: 결합
+            - generic [ref=f18e154]: 최근 14일
+      - img "활동 잔디 — 최근 53주 일별 활동" [ref=f18e155]:
+        - generic [ref=f18e156]: 12월
+        - generic [ref=f18e157]: 1월
+        - generic [ref=f18e158]: 2월
+        - generic [ref=f18e159]: 3월
+        - generic [ref=f18e160]: 4월
+        - generic [ref=f18e161]: 5월
+        - generic [ref=f18e162]: 6월
+        - generic [ref=f18e163]: 7월
+        - generic [ref=f18e164]: 8월
+        - generic [ref=f18e165]: 9월
+        - generic [ref=f18e166]: 10월
+        - generic [ref=f18e167]: 11월
+        - generic [ref=f18e168]: 12월
+        - generic [ref=f18e169]: 월
+        - generic [ref=f18e170]: 수
+        - generic [ref=f18e171]: 금
+        - generic "2025-12-08 · 0" [ref=f18e172] [cursor=pointer]
+        - generic "2025-12-09 · 0" [ref=f18e173] [cursor=pointer]
+        - generic "2025-12-10 · 0" [ref=f18e174] [cursor=pointer]
+        - generic "2025-12-11 · 0" [ref=f18e175] [cursor=pointer]
+        - generic "2025-12-12 · 0" [ref=f18e176] [cursor=pointer]
+        - generic "2025-12-13 · 0" [ref=f18e177] [cursor=pointer]
+        - generic "2025-12-14 · 0" [ref=f18e178] [cursor=pointer]
+        - generic "2025-12-15 · 0" [ref=f18e179] [cursor=pointer]
+        - generic "2025-12-16 · 0" [ref=f18e180] [cursor=pointer]
+        - generic "2025-12-17 · 0" [ref=f18e181] [cursor=pointer]
+        - generic "2025-12-18 · 0" [ref=f18e182] [cursor=pointer]
+        - generic "2025-12-19 · 0" [ref=f18e183] [cursor=pointer]
+        - generic "2025-12-20 · 0" [ref=f18e184] [cursor=pointer]
+        - generic "2025-12-21 · 0" [ref=f18e185] [cursor=pointer]
+        - generic "2025-12-22 · 0" [ref=f18e186] [cursor=pointer]
+        - generic "2025-12-23 · 0" [ref=f18e187] [cursor=pointer]
+        - generic "2025-12-24 · 0" [ref=f18e188] [cursor=pointer]
+        - generic "2025-12-25 · 0" [ref=f18e189] [cursor=pointer]
+        - generic "2025-12-26 · 0" [ref=f18e190] [cursor=pointer]
+        - generic "2025-12-27 · 0" [ref=f18e191] [cursor=pointer]
+        - generic "2025-12-28 · 0" [ref=f18e192] [cursor=pointer]
+        - generic "2025-12-29 · 0" [ref=f18e193] [cursor=pointer]
+        - generic "2025-12-30 · 0" [ref=f18e194] [cursor=pointer]
+        - generic "2025-12-31 · 0" [ref=f18e195] [cursor=pointer]
+        - generic "2026-01-01 · 0" [ref=f18e196] [cursor=pointer]
+        - generic "2026-01-02 · 0" [ref=f18e197] [cursor=pointer]
+        - generic "2026-01-03 · 0" [ref=f18e198] [cursor=pointer]
+        - generic "2026-01-04 · 0" [ref=f18e199] [cursor=pointer]
+        - generic "2026-01-05 · 0" [ref=f18e200] [cursor=pointer]
+        - generic "2026-01-06 · 0" [ref=f18e201] [cursor=pointer]
+        - generic "2026-01-07 · 0" [ref=f18e202] [cursor=pointer]
+        - generic "2026-01-08 · 0" [ref=f18e203] [cursor=pointer]
+        - generic "2026-01-09 · 0" [ref=f18e204] [cursor=pointer]
+        - generic "2026-01-10 · 0" [ref=f18e205] [cursor=pointer]
+        - generic "2026-01-11 · 0" [ref=f18e206] [cursor=pointer]
+        - generic "2026-01-12 · 0" [ref=f18e207] [cursor=pointer]
+        - generic "2026-01-13 · 0" [ref=f18e208] [cursor=pointer]
+        - generic "2026-01-14 · 0" [ref=f18e209] [cursor=pointer]
+        - generic "2026-01-15 · 0" [ref=f18e210] [cursor=pointer]
+        - generic "2026-01-16 · 0" [ref=f18e211] [cursor=pointer]
+        - generic "2026-01-17 · 0" [ref=f18e212] [cursor=pointer]
+        - generic "2026-01-18 · 0" [ref=f18e213] [cursor=pointer]
+        - generic "2026-01-19 · 0" [ref=f18e214] [cursor=pointer]
+        - generic "2026-01-20 · 0" [ref=f18e215] [cursor=pointer]
+        - generic "2026-01-21 · 0" [ref=f18e216] [cursor=pointer]
+        - generic "2026-01-22 · 0" [ref=f18e217] [cursor=pointer]
+        - generic "2026-01-23 · 0" [ref=f18e218] [cursor=pointer]
+        - generic "2026-01-24 · 0" [ref=f18e219] [cursor=pointer]
+        - generic "2026-01-25 · 0" [ref=f18e220] [cursor=pointer]
+        - generic "2026-01-26 · 0" [ref=f18e221] [cursor=pointer]
+        - generic "2026-01-27 · 0" [ref=f18e222] [cursor=pointer]
+        - generic "2026-01-28 · 0" [ref=f18e223] [cursor=pointer]
+        - generic "2026-01-29 · 0" [ref=f18e224] [cursor=pointer]
+        - generic "2026-01-30 · 0" [ref=f18e225] [cursor=pointer]
+        - generic "2026-01-31 · 0" [ref=f18e226] [cursor=pointer]
+        - generic "2026-02-01 · 0" [ref=f18e227] [cursor=pointer]
+        - generic "2026-02-02 · 0" [ref=f18e228] [cursor=pointer]
+        - generic "2026-02-03 · 0" [ref=f18e229] [cursor=pointer]
+        - generic "2026-02-04 · 0" [ref=f18e230] [cursor=pointer]
+        - generic "2026-02-05 · 0" [ref=f18e231] [cursor=pointer]
+        - generic "2026-02-06 · 0" [ref=f18e232] [cursor=pointer]
+        - generic "2026-02-07 · 0" [ref=f18e233] [cursor=pointer]
+        - generic "2026-02-08 · 0" [ref=f18e234] [cursor=pointer]
+        - generic "2026-02-09 · 0" [ref=f18e235] [cursor=pointer]
+        - generic "2026-02-10 · 0" [ref=f18e236] [cursor=pointer]
+        - generic "2026-02-11 · 0" [ref=f18e237] [cursor=pointer]
+        - generic "2026-02-12 · 0" [ref=f18e238] [cursor=pointer]
+        - generic "2026-02-13 · 0" [ref=f18e239] [cursor=pointer]
+        - generic "2026-02-14 · 0" [ref=f18e240] [cursor=pointer]
+        - generic "2026-02-15 · 0" [ref=f18e241] [cursor=pointer]
+        - generic "2026-02-16 · 0" [ref=f18e242] [cursor=pointer]
+        - generic "2026-02-17 · 0" [ref=f18e243] [cursor=pointer]
+        - generic "2026-02-18 · 0" [ref=f18e244] [cursor=pointer]
+        - generic "2026-02-19 · 0" [ref=f18e245] [cursor=pointer]
+        - generic "2026-02-20 · 0" [ref=f18e246] [cursor=pointer]
+        - generic "2026-02-21 · 0" [ref=f18e247] [cursor=pointer]
+        - generic "2026-02-22 · 0" [ref=f18e248] [cursor=pointer]
+        - generic "2026-02-23 · 0" [ref=f18e249] [cursor=pointer]
+        - generic "2026-02-24 · 0" [ref=f18e250] [cursor=pointer]
+        - generic "2026-02-25 · 0" [ref=f18e251] [cursor=pointer]
+        - generic "2026-02-26 · 0" [ref=f18e252] [cursor=pointer]
+        - generic "2026-02-27 · 0" [ref=f18e253] [cursor=pointer]
+        - generic "2026-02-28 · 0" [ref=f18e254] [cursor=pointer]
+        - generic "2026-03-01 · 0" [ref=f18e255] [cursor=pointer]
+        - generic "2026-03-02 · 0" [ref=f18e256] [cursor=pointer]
+        - generic "2026-03-03 · 0" [ref=f18e257] [cursor=pointer]
+        - generic "2026-03-04 · 0" [ref=f18e258] [cursor=pointer]
+        - generic "2026-03-05 · 0" [ref=f18e259] [cursor=pointer]
+        - generic "2026-03-06 · 0" [ref=f18e260] [cursor=pointer]
+        - generic "2026-03-07 · 0" [ref=f18e261] [cursor=pointer]
+        - generic "2026-03-08 · 0" [ref=f18e262] [cursor=pointer]
+        - generic "2026-03-09 · 0" [ref=f18e263] [cursor=pointer]
+        - generic "2026-03-10 · 0" [ref=f18e264] [cursor=pointer]
+        - generic "2026-03-11 · 0" [ref=f18e265] [cursor=pointer]
+        - generic "2026-03-12 · 0" [ref=f18e266] [cursor=pointer]
+        - generic "2026-03-13 · 0" [ref=f18e267] [cursor=pointer]
+        - generic "2026-03-14 · 0" [ref=f18e268] [cursor=pointer]
+        - generic "2026-03-15 · 0" [ref=f18e269] [cursor=pointer]
+        - generic "2026-03-16 · 0" [ref=f18e270] [cursor=pointer]
+        - generic "2026-03-17 · 0" [ref=f18e271] [cursor=pointer]
+        - generic "2026-03-18 · 0" [ref=f18e272] [cursor=pointer]
+        - generic "2026-03-19 · 0" [ref=f18e273] [cursor=pointer]
+        - generic "2026-03-20 · 0" [ref=f18e274] [cursor=pointer]
+        - generic "2026-03-21 · 0" [ref=f18e275] [cursor=pointer]
+        - generic "2026-03-22 · 0" [ref=f18e276] [cursor=pointer]
+        - generic "2026-03-23 · 0" [ref=f18e277] [cursor=pointer]
+        - generic "2026-03-24 · 0" [ref=f18e278] [cursor=pointer]
+        - generic "2026-03-25 · 0" [ref=f18e279] [cursor=pointer]
+        - generic "2026-03-26 · 0" [ref=f18e280] [cursor=pointer]
+        - generic "2026-03-27 · 0" [ref=f18e281] [cursor=pointer]
+        - generic "2026-03-28 · 0" [ref=f18e282] [cursor=pointer]
+        - generic "2026-03-29 · 0" [ref=f18e283] [cursor=pointer]
+        - generic "2026-03-30 · 0" [ref=f18e284] [cursor=pointer]
+        - generic "2026-03-31 · 0" [ref=f18e285] [cursor=pointer]
+        - generic "2026-04-01 · 0" [ref=f18e286] [cursor=pointer]
+        - generic "2026-04-02 · 0" [ref=f18e287] [cursor=pointer]
+        - generic "2026-04-03 · 0" [ref=f18e288] [cursor=pointer]
+        - generic "2026-04-04 · 0" [ref=f18e289] [cursor=pointer]
+        - generic "2026-04-05 · 0" [ref=f18e290] [cursor=pointer]
+        - generic "2026-04-06 · 0" [ref=f18e291] [cursor=pointer]
+        - generic "2026-04-07 · 0" [ref=f18e292] [cursor=pointer]
+        - generic "2026-04-08 · 0" [ref=f18e293] [cursor=pointer]
+        - generic "2026-04-09 · 0" [ref=f18e294] [cursor=pointer]
+        - generic "2026-04-10 · 0" [ref=f18e295] [cursor=pointer]
+        - generic "2026-04-11 · 0" [ref=f18e296] [cursor=pointer]
+        - generic "2026-04-12 · 0" [ref=f18e297] [cursor=pointer]
+        - generic "2026-04-13 · 0" [ref=f18e298] [cursor=pointer]
+        - generic "2026-04-14 · 0" [ref=f18e299] [cursor=pointer]
+        - generic "2026-04-15 · 0" [ref=f18e300] [cursor=pointer]
+        - generic "2026-04-16 · 0" [ref=f18e301] [cursor=pointer]
+        - generic "2026-04-17 · 0" [ref=f18e302] [cursor=pointer]
+        - generic "2026-04-18 · 0" [ref=f18e303] [cursor=pointer]
+        - generic "2026-04-19 · 0" [ref=f18e304] [cursor=pointer]
+        - generic "2026-04-20 · 0" [ref=f18e305] [cursor=pointer]
+        - generic "2026-04-21 · 0" [ref=f18e306] [cursor=pointer]
+        - generic "2026-04-22 · 0" [ref=f18e307] [cursor=pointer]
+        - generic "2026-04-23 · 0" [ref=f18e308] [cursor=pointer]
+        - generic "2026-04-24 · 0" [ref=f18e309] [cursor=pointer]
+        - generic "2026-04-25 · 0" [ref=f18e310] [cursor=pointer]
+        - generic "2026-04-26 · 0" [ref=f18e311] [cursor=pointer]
+        - generic "2026-04-27 · 0" [ref=f18e312] [cursor=pointer]
+        - generic "2026-04-28 · 0" [ref=f18e313] [cursor=pointer]
+        - generic "2026-04-29 · 0" [ref=f18e314] [cursor=pointer]
+        - generic "2026-04-30 · 0" [ref=f18e315] [cursor=pointer]
+        - generic "2026-05-01 · 0" [ref=f18e316] [cursor=pointer]
+        - generic "2026-05-02 · 0" [ref=f18e317] [cursor=pointer]
+        - generic "2026-05-03 · 0" [ref=f18e318] [cursor=pointer]
+        - generic "2026-05-04 · 0" [ref=f18e319] [cursor=pointer]
+        - generic "2026-05-05 · 0" [ref=f18e320] [cursor=pointer]
+        - generic "2026-05-06 · 0" [ref=f18e321] [cursor=pointer]
+        - generic "2026-05-07 · 0" [ref=f18e322] [cursor=pointer]
+        - generic "2026-05-08 · 0" [ref=f18e323] [cursor=pointer]
+        - generic "2026-05-09 · 0" [ref=f18e324] [cursor=pointer]
+        - generic "2026-05-10 · 0" [ref=f18e325] [cursor=pointer]
+        - generic "2026-05-11 · 0" [ref=f18e326] [cursor=pointer]
+        - generic "2026-05-12 · 0" [ref=f18e327] [cursor=pointer]
+        - generic "2026-05-13 · 0" [ref=f18e328] [cursor=pointer]
+        - generic "2026-05-14 · 0" [ref=f18e329] [cursor=pointer]
+        - generic "2026-05-15 · 0" [ref=f18e330] [cursor=pointer]
+        - generic "2026-05-16 · 0" [ref=f18e331] [cursor=pointer]
+        - generic "2026-05-17 · 0" [ref=f18e332] [cursor=pointer]
+        - generic "2026-05-18 · 0" [ref=f18e333] [cursor=pointer]
+        - generic "2026-05-19 · 0" [ref=f18e334] [cursor=pointer]
+        - generic "2026-05-20 · 0" [ref=f18e335] [cursor=pointer]
+        - generic "2026-05-21 · 0" [ref=f18e336] [cursor=pointer]
+        - generic "2026-05-22 · 0" [ref=f18e337] [cursor=pointer]
+        - generic "2026-05-23 · 0" [ref=f18e338] [cursor=pointer]
+        - generic "2026-05-24 · 0" [ref=f18e339] [cursor=pointer]
+        - generic "2026-05-25 · 0" [ref=f18e340] [cursor=pointer]
+        - generic "2026-05-26 · 0" [ref=f18e341] [cursor=pointer]
+        - generic "2026-05-27 · 0" [ref=f18e342] [cursor=pointer]
+        - generic "2026-05-28 · 0" [ref=f18e343] [cursor=pointer]
+        - generic "2026-05-29 · 0" [ref=f18e344] [cursor=pointer]
+        - generic "2026-05-30 · 0" [ref=f18e345] [cursor=pointer]
+        - generic "2026-05-31 · 0" [ref=f18e346] [cursor=pointer]
+        - generic "2026-06-01 · 0" [ref=f18e347] [cursor=pointer]
+        - generic "2026-06-02 · 0" [ref=f18e348] [cursor=pointer]
+        - generic "2026-06-03 · 0" [ref=f18e349] [cursor=pointer]
+        - generic "2026-06-04 · 0" [ref=f18e350] [cursor=pointer]
+        - generic "2026-06-05 · 0" [ref=f18e351] [cursor=pointer]
+        - generic "2026-06-06 · 0" [ref=f18e352] [cursor=pointer]
+        - generic "2026-06-07 · 0" [ref=f18e353] [cursor=pointer]
+        - generic "2026-06-08 · 0" [ref=f18e354] [cursor=pointer]
+        - generic "2026-06-09 · 0" [ref=f18e355] [cursor=pointer]
+        - generic "2026-06-10 · 0" [ref=f18e356] [cursor=pointer]
+        - generic "2026-06-11 · 0" [ref=f18e357] [cursor=pointer]
+        - generic "2026-06-12 · 0" [ref=f18e358] [cursor=pointer]
+        - generic "2026-06-13 · 0" [ref=f18e359] [cursor=pointer]
+        - generic "2026-06-14 · 0" [ref=f18e360] [cursor=pointer]
+        - generic "2026-06-15 · 0" [ref=f18e361] [cursor=pointer]
+        - generic "2026-06-16 · 0" [ref=f18e362] [cursor=pointer]
+        - generic "2026-06-17 · 0" [ref=f18e363] [cursor=pointer]
+        - generic "2026-06-18 · 0" [ref=f18e364] [cursor=pointer]
+        - generic "2026-06-19 · 0" [ref=f18e365] [cursor=pointer]
+        - generic "2026-06-20 · 0" [ref=f18e366] [cursor=pointer]
+        - generic "2026-06-21 · 0" [ref=f18e367] [cursor=pointer]
+        - generic "2026-06-22 · 0" [ref=f18e368] [cursor=pointer]
+        - generic "2026-06-23 · 0" [ref=f18e369] [cursor=pointer]
+        - generic "2026-06-24 · 0" [ref=f18e370] [cursor=pointer]
+        - generic "2026-06-25 · 0" [ref=f18e371] [cursor=pointer]
+        - generic "2026-06-26 · 0" [ref=f18e372] [cursor=pointer]
+        - generic "2026-06-27 · 0" [ref=f18e373] [cursor=pointer]
+        - generic "2026-06-28 · 0" [ref=f18e374] [cursor=pointer]
+        - generic "2026-06-29 · 0" [ref=f18e375] [cursor=pointer]
+        - generic "2026-06-30 · 0" [ref=f18e376] [cursor=pointer]
+        - generic "2026-07-01 · 0" [ref=f18e377] [cursor=pointer]
+        - generic "2026-07-02 · 0" [ref=f18e378] [cursor=pointer]
+        - generic "2026-07-03 · 0" [ref=f18e379] [cursor=pointer]
+        - generic "2026-07-04 · 0" [ref=f18e380] [cursor=pointer]
+        - generic "2026-07-05 · 0" [ref=f18e381] [cursor=pointer]
+        - generic "2026-07-06 · 0" [ref=f18e382] [cursor=pointer]
+        - generic "2026-07-07 · 0" [ref=f18e383] [cursor=pointer]
+        - generic "2026-07-08 · 0" [ref=f18e384] [cursor=pointer]
+        - generic "2026-07-09 · 0" [ref=f18e385] [cursor=pointer]
+        - generic "2026-07-10 · 0" [ref=f18e386] [cursor=pointer]
+        - generic "2026-07-11 · 0" [ref=f18e387] [cursor=pointer]
+        - generic "2026-07-12 · 0" [ref=f18e388] [cursor=pointer]
+        - generic "2026-07-13 · 0" [ref=f18e389] [cursor=pointer]
+        - generic "2026-07-14 · 0" [ref=f18e390] [cursor=pointer]
+        - generic "2026-07-15 · 0" [ref=f18e391] [cursor=pointer]
+        - generic "2026-07-16 · 0" [ref=f18e392] [cursor=pointer]
+        - generic "2026-07-17 · 0" [ref=f18e393] [cursor=pointer]
+        - generic "2026-07-18 · 0" [ref=f18e394] [cursor=pointer]
+        - generic "2026-07-19 · 0" [ref=f18e395] [cursor=pointer]
+        - generic "2026-07-20 · 0" [ref=f18e396] [cursor=pointer]
+        - generic "2026-07-21 · 0" [ref=f18e397] [cursor=pointer]
+        - generic "2026-07-22 · 0" [ref=f18e398] [cursor=pointer]
+        - generic "2026-07-23 · 0" [ref=f18e399] [cursor=pointer]
+        - generic "2026-07-24 · 0" [ref=f18e400] [cursor=pointer]
+        - generic "2026-07-25 · 0" [ref=f18e401] [cursor=pointer]
+        - generic "2026-07-26 · 0" [ref=f18e402] [cursor=pointer]
+        - generic "2026-07-27 · 0" [ref=f18e403] [cursor=pointer]
+        - generic "2026-07-28 · 0" [ref=f18e404] [cursor=pointer]
+        - generic "2026-07-29 · 0" [ref=f18e405] [cursor=pointer]
+        - generic "2026-07-30 · 0" [ref=f18e406] [cursor=pointer]
+        - generic "2026-07-31 · 0" [ref=f18e407] [cursor=pointer]
+        - generic "2026-08-01 · 0" [ref=f18e408] [cursor=pointer]
+        - generic "2026-08-02 · 0" [ref=f18e409] [cursor=pointer]
+        - generic "2026-08-03 · 0" [ref=f18e410] [cursor=pointer]
+        - generic "2026-08-04 · 0" [ref=f18e411] [cursor=pointer]
+        - generic "2026-08-05 · 0" [ref=f18e412] [cursor=pointer]
+        - generic "2026-08-06 · 0" [ref=f18e413] [cursor=pointer]
+        - generic "2026-08-07 · 0" [ref=f18e414] [cursor=pointer]
+        - generic "2026-08-08 · 0" [ref=f18e415] [cursor=pointer]
+        - generic "2026-08-09 · 0" [ref=f18e416] [cursor=pointer]
+        - generic "2026-08-10 · 0" [ref=f18e417] [cursor=pointer]
+        - generic "2026-08-11 · 0" [ref=f18e418] [cursor=pointer]
+        - generic "2026-08-12 · 0" [ref=f18e419] [cursor=pointer]
+        - generic "2026-08-13 · 0" [ref=f18e420] [cursor=pointer]
+        - generic "2026-08-14 · 0" [ref=f18e421] [cursor=pointer]
+        - generic "2026-08-15 · 0" [ref=f18e422] [cursor=pointer]
+        - generic "2026-08-16 · 0" [ref=f18e423] [cursor=pointer]
+        - generic "2026-08-17 · 0" [ref=f18e424] [cursor=pointer]
+        - generic "2026-08-18 · 0" [ref=f18e425] [cursor=pointer]
+        - generic "2026-08-19 · 0" [ref=f18e426] [cursor=pointer]
+        - generic "2026-08-20 · 0" [ref=f18e427] [cursor=pointer]
+        - generic "2026-08-21 · 0" [ref=f18e428] [cursor=pointer]
+        - generic "2026-08-22 · 0" [ref=f18e429] [cursor=pointer]
+        - generic "2026-08-23 · 0" [ref=f18e430] [cursor=pointer]
+        - generic "2026-08-24 · 0" [ref=f18e431] [cursor=pointer]
+        - generic "2026-08-25 · 0" [ref=f18e432] [cursor=pointer]
+        - generic "2026-08-26 · 0" [ref=f18e433] [cursor=pointer]
+        - generic "2026-08-27 · 0" [ref=f18e434] [cursor=pointer]
+        - generic "2026-08-28 · 0" [ref=f18e435] [cursor=pointer]
+        - generic "2026-08-29 · 0" [ref=f18e436] [cursor=pointer]
+        - generic "2026-08-30 · 0" [ref=f18e437] [cursor=pointer]
+        - generic "2026-08-31 · 0" [ref=f18e438] [cursor=pointer]
+        - generic "2026-09-01 · 0" [ref=f18e439] [cursor=pointer]
+        - generic "2026-09-02 · 0" [ref=f18e440] [cursor=pointer]
+        - generic "2026-09-03 · 0" [ref=f18e441] [cursor=pointer]
+        - generic "2026-09-04 · 0" [ref=f18e442] [cursor=pointer]
+        - generic "2026-09-05 · 0" [ref=f18e443] [cursor=pointer]
+        - generic "2026-09-06 · 0" [ref=f18e444] [cursor=pointer]
+        - generic "2026-09-07 · 0" [ref=f18e445] [cursor=pointer]
+        - generic "2026-09-08 · 0" [ref=f18e446] [cursor=pointer]
+        - generic "2026-09-09 · 0" [ref=f18e447] [cursor=pointer]
+        - generic "2026-09-10 · 0" [ref=f18e448] [cursor=pointer]
+        - generic "2026-09-11 · 0" [ref=f18e449] [cursor=pointer]
+        - generic "2026-09-12 · 0" [ref=f18e450] [cursor=pointer]
+        - generic "2026-09-13 · 0" [ref=f18e451] [cursor=pointer]
+        - generic "2026-09-14 · 0" [ref=f18e452] [cursor=pointer]
+        - generic "2026-09-15 · 0" [ref=f18e453] [cursor=pointer]
+        - generic "2026-09-16 · 0" [ref=f18e454] [cursor=pointer]
+        - generic "2026-09-17 · 0" [ref=f18e455] [cursor=pointer]
+        - generic "2026-09-18 · 0" [ref=f18e456] [cursor=pointer]
+        - generic "2026-09-19 · 0" [ref=f18e457] [cursor=pointer]
+        - generic "2026-09-20 · 0" [ref=f18e458] [cursor=pointer]
+        - generic "2026-09-21 · 0" [ref=f18e459] [cursor=pointer]
+        - generic "2026-09-22 · 0" [ref=f18e460] [cursor=pointer]
+        - generic "2026-09-23 · 0" [ref=f18e461] [cursor=pointer]
+        - generic "2026-09-24 · 0" [ref=f18e462] [cursor=pointer]
+        - generic "2026-09-25 · 0" [ref=f18e463] [cursor=pointer]
+        - generic "2026-09-26 · 0" [ref=f18e464] [cursor=pointer]
+        - generic "2026-09-27 · 0" [ref=f18e465] [cursor=pointer]
+        - generic "2026-09-28 · 0" [ref=f18e466] [cursor=pointer]
+        - generic "2026-09-29 · 0" [ref=f18e467] [cursor=pointer]
+        - generic "2026-09-30 · 0" [ref=f18e468] [cursor=pointer]
+        - generic "2026-10-01 · 0" [ref=f18e469] [cursor=pointer]
+        - generic "2026-10-02 · 0" [ref=f18e470] [cursor=pointer]
+        - generic "2026-10-03 · 0" [ref=f18e471] [cursor=pointer]
+        - generic "2026-10-04 · 0" [ref=f18e472] [cursor=pointer]
+        - generic "2026-10-05 · 0" [ref=f18e473] [cursor=pointer]
+        - generic "2026-10-06 · 0" [ref=f18e474] [cursor=pointer]
+        - generic "2026-10-07 · 0" [ref=f18e475] [cursor=pointer]
+        - generic "2026-10-08 · 0" [ref=f18e476] [cursor=pointer]
+        - generic "2026-10-09 · 0" [ref=f18e477] [cursor=pointer]
+        - generic "2026-10-10 · 0" [ref=f18e478] [cursor=pointer]
+        - generic "2026-10-11 · 0" [ref=f18e479] [cursor=pointer]
+        - generic "2026-10-12 · 0" [ref=f18e480] [cursor=pointer]
+        - generic "2026-10-13 · 0" [ref=f18e481] [cursor=pointer]
+        - generic "2026-10-14 · 0" [ref=f18e482] [cursor=pointer]
+        - generic "2026-10-15 · 0" [ref=f18e483] [cursor=pointer]
+        - generic "2026-10-16 · 0" [ref=f18e484] [cursor=pointer]
+        - generic "2026-10-17 · 0" [ref=f18e485] [cursor=pointer]
+        - generic "2026-10-18 · 0" [ref=f18e486] [cursor=pointer]
+        - generic "2026-10-19 · 0" [ref=f18e487] [cursor=pointer]
+        - generic "2026-10-20 · 0" [ref=f18e488] [cursor=pointer]
+        - generic "2026-10-21 · 0" [ref=f18e489] [cursor=pointer]
+        - generic "2026-10-22 · 0" [ref=f18e490] [cursor=pointer]
+        - generic "2026-10-23 · 0" [ref=f18e491] [cursor=pointer]
+        - generic "2026-10-24 · 0" [ref=f18e492] [cursor=pointer]
+        - generic "2026-10-25 · 0" [ref=f18e493] [cursor=pointer]
+        - generic "2026-10-26 · 0" [ref=f18e494] [cursor=pointer]
+        - generic "2026-10-27 · 0" [ref=f18e495] [cursor=pointer]
+        - generic "2026-10-28 · 0" [ref=f18e496] [cursor=pointer]
+        - generic "2026-10-29 · 0" [ref=f18e497] [cursor=pointer]
+        - generic "2026-10-30 · 0" [ref=f18e498] [cursor=pointer]
+        - generic "2026-10-31 · 0" [ref=f18e499] [cursor=pointer]
+        - generic "2026-11-01 · 0" [ref=f18e500] [cursor=pointer]
+        - generic "2026-11-02 · 0" [ref=f18e501] [cursor=pointer]
+        - generic "2026-11-03 · 0" [ref=f18e502] [cursor=pointer]
+        - generic "2026-11-04 · 0" [ref=f18e503] [cursor=pointer]
+        - generic "2026-11-05 · 0" [ref=f18e504] [cursor=pointer]
+        - generic "2026-11-06 · 0" [ref=f18e505] [cursor=pointer]
+        - generic "2026-11-07 · 0" [ref=f18e506] [cursor=pointer]
+        - generic "2026-11-08 · 0" [ref=f18e507] [cursor=pointer]
+        - generic "2026-11-09 · 0" [ref=f18e508] [cursor=pointer]
+        - generic "2026-11-10 · 0" [ref=f18e509] [cursor=pointer]
+        - generic "2026-11-11 · 0" [ref=f18e510] [cursor=pointer]
+        - generic "2026-11-12 · 0" [ref=f18e511] [cursor=pointer]
+        - generic "2026-11-13 · 0" [ref=f18e512] [cursor=pointer]
+        - generic "2026-11-14 · 0" [ref=f18e513] [cursor=pointer]
+        - generic "2026-11-15 · 0" [ref=f18e514] [cursor=pointer]
+        - generic "2026-11-16 · 0" [ref=f18e515] [cursor=pointer]
+        - generic "2026-11-17 · 0" [ref=f18e516] [cursor=pointer]
+        - generic "2026-11-18 · 0" [ref=f18e517] [cursor=pointer]
+        - generic "2026-11-19 · 0" [ref=f18e518] [cursor=pointer]
+        - generic "2026-11-20 · 0" [ref=f18e519] [cursor=pointer]
+        - generic "2026-11-21 · 6" [ref=f18e520] [cursor=pointer]
+        - generic "2026-11-22 · 2" [ref=f18e521] [cursor=pointer]
+        - generic "2026-11-23 · 66" [ref=f18e522] [cursor=pointer]
+        - generic "2026-11-24 · 15" [ref=f18e523] [cursor=pointer]
+        - generic "2026-11-25 · 108" [ref=f18e524] [cursor=pointer]
+        - generic "2026-11-26 · 22" [ref=f18e525] [cursor=pointer]
+        - generic "2026-11-27 · 14" [ref=f18e526] [cursor=pointer]
+        - generic "2026-11-28 · 20" [ref=f18e527] [cursor=pointer]
+        - generic "2026-11-29 · 0" [ref=f18e528] [cursor=pointer]
+        - generic "2026-11-30 · 0" [ref=f18e529] [cursor=pointer]
+        - generic "2026-12-01 · 0" [ref=f18e530] [cursor=pointer]
+        - generic "2026-12-02 · 0" [ref=f18e531] [cursor=pointer]
+        - generic "2026-12-03 · 30" [ref=f18e532] [cursor=pointer]
+        - generic "2026-12-04 · 0" [ref=f18e533] [cursor=pointer]
+        - generic "2026-12-05 · 0" [ref=f18e534] [cursor=pointer]
+        - generic "2026-12-06 · 8" [ref=f18e535] [cursor=pointer]
+        - generic "2026-12-07 · 1" [ref=f18e536] [cursor=pointer]
+        - generic "2026-12-08 · 14" [ref=f18e537] [cursor=pointer]
+        - generic "2026-12-09 · 10" [ref=f18e538] [cursor=pointer]
+        - generic "2026-12-10 · 0" [ref=f18e539] [cursor=pointer]
+        - generic "2026-12-11 · 0" [ref=f18e540] [cursor=pointer]
+        - generic "2026-12-12 · 0" [ref=f18e541] [cursor=pointer]
+        - generic "2026-12-13 · 0" [ref=f18e542] [cursor=pointer]
+      - generic [ref=f18e543]:
+        - generic [ref=f18e544]:
+          - text: 최근 90일 총 회상
+          - strong [ref=f18e545]: "316"
+          - text: 회
+        - generic [ref=f18e546]:
+          - generic [ref=f18e547]: 적음
+          - generic [ref=f18e553]: 많음
+        - generic [ref=f18e554]: UTC 기준
+    - generic [ref=f18e556]:
+      - generic [ref=f18e557]:
+        - generic [ref=f18e558]:
+          - heading "회상 품질" [level=2] [ref=f18e559]
+          - generic [aria-hidden] [ref=f18e560]: "?"
+          - generic [ref=f18e562]: 7일
+        - generic [ref=f18e570]:
+          - generic [ref=f18e571]: 12-03
+          - generic [ref=f18e572]: 12-06
+          - generic [ref=f18e573]: 12-09
+        - generic [ref=f18e574]:
+          - generic [ref=f18e575]: 검색 적중률
+          - generic [ref=f18e578]: 빈 검색
+        - generic [ref=f18e582]: 빈 검색 원인 분해 · 7건
+        - generic [ref=f18e585]:
+          - generic [ref=f18e586]: 갖고 있지만 못 찾음 7건 · 100.0%
+          - generic [ref=f18e588]:
+            - generic [ref=f18e590]: 제로 기권률
+            - text: 0건 · 0.0%
+        - generic [ref=f18e591]:
+          - generic [ref=f18e592]:
+            - generic [ref=f18e593]: 0%
+            - generic [ref=f18e594]: 완전 일치
+          - generic [ref=f18e595]:
+            - generic [ref=f18e596]: 0%
+            - generic [ref=f18e597]: 1위 적중
+          - generic [ref=f18e598]:
+            - generic [ref=f18e599]: "0.000"
+            - generic [ref=f18e600]: 평균 순위 점수
+      - generic [ref=f18e601]:
+        - generic [ref=f18e602]:
+          - heading "토큰 경제" [level=2] [ref=f18e603]
+          - generic [aria-hidden] [ref=f18e604]: "?"
+          - generic [ref=f18e606]: 7일 · 런→토큰 ±30%
+        - generic [ref=f18e636]:
+          - generic [ref=f18e637]: 12-03
+          - generic [ref=f18e638]: 12-06
+          - generic [ref=f18e639]: 12-09
+        - generic [ref=f18e640]:
+          - generic [ref=f18e641]: 조회 주입 (호출 시)
+          - generic [ref=f18e644]: 시작 요약 (상시)
+          - generic [ref=f18e647]: 프로젝트 요약
+        - generic [ref=f18e651]: 시작 요약 예산
+        - generic [ref=f18e652]: 185 / 2000 런 · 9%
+        - generic [ref=f18e656]: 프로젝트 요약 예산
+        - generic [ref=f18e657]: 0 / 3000 런 · 0%
+        - generic [ref=f18e660]:
+          - generic [ref=f18e661]:
+            - generic [ref=f18e662]: 39.2KB
+            - generic [ref=f18e663]: 절약된 출력량 · 중복 차단 하한
+          - generic [ref=f18e664]:
+            - generic [ref=f18e665]: 12.9KB
+            - generic [ref=f18e666]: 회상 주입 비용 · 적중 지식 총량
+        - generic [ref=f18e668]: 표면별 최대 주입 (p95)
+        - generic [ref=f18e669]:
+          - generic [ref=f18e670]:
+            - generic [ref=f18e671]:
+              - generic [ref=f18e672]: 1.1KB
+              - generic [ref=f18e674]: 표본 충분
+            - generic [ref=f18e675]: 조회 주입의 상위 5% 크기
+          - generic [ref=f18e676]:
+            - generic [ref=f18e677]:
+              - generic [ref=f18e678]: 프로젝트 요약 —
+              - generic [ref=f18e680]: 표본 부족
+            - generic [ref=f18e681]: 최근 표본 5건 미만 — 수집되면 표시
+      - generic [ref=f18e682]:
+        - generic [ref=f18e683]:
+          - heading "승인 대기" [level=2] [ref=f18e684]
+          - generic [aria-hidden] [ref=f18e685]: "?"
+          - generic [ref=f18e687]: 13건
+        - generic [ref=f18e688]:
+          - generic [ref=f18e689]:
+            - generic [ref=f18e690]: "#910658"
+            - generic [ref=f18e691]: session[claude]
+            - generic [ref=f18e693]: 만료
+          - generic [ref=f18e694]:
+            - generic [ref=f18e695]: 대기 +16d · hook
+            - button "승인" [ref=f18e697] [cursor=pointer]
+            - button "보류" [ref=f18e698] [cursor=pointer]
+        - generic [ref=f18e699]:
+          - generic [ref=f18e700]:
+            - generic [ref=f18e701]: "#910660"
+            - generic [ref=f18e702]: session[claude]
+            - generic [ref=f18e704]: 만료
+          - generic [ref=f18e705]:
+            - generic [ref=f18e706]: 대기 +15d · hook
+            - button "승인" [ref=f18e708] [cursor=pointer]
+            - button "보류" [ref=f18e709] [cursor=pointer]
+        - generic [ref=f18e710]:
+          - generic [ref=f18e711]:
+            - generic [ref=f18e712]: "#910668"
+            - generic [ref=f18e713]: session[claude]
+            - generic [ref=f18e715]: 만료
+          - generic [ref=f18e716]:
+            - generic [ref=f18e717]: 대기 +14d · hook
+            - button "승인" [ref=f18e719] [cursor=pointer]
+            - button "보류" [ref=f18e720] [cursor=pointer]
+        - generic [ref=f18e721]:
+          - generic [ref=f18e723]: 전체 13건 보기 →
+          - generic [ref=f18e724]: 오늘 승인 14 · 만료 0
+    - generic [ref=f18e726]:
+      - radio "건강 신호 4" [checked]
+      - radio "승인 대기 13"
+      - radio "유지보수 7 유지보수 탭에서 전체 보기 → 유지보수 탭에서 전체 보기 →"
+      - radio "튜닝·자동조정"
+      - radio "운영 상태 6"
+      - navigation [ref=f18e727]:
+        - generic [ref=f18e728] [cursor=pointer]:
+          - text: 건강 신호
+          - generic [ref=f18e729]: "4"
+        - generic [ref=f18e730] [cursor=pointer]:
+          - text: 승인 대기
+          - generic [ref=f18e731]: "13"
+        - generic [ref=f18e732] [cursor=pointer]:
+          - text: 유지보수
+          - generic [ref=f18e733]: "7"
+        - generic [ref=f18e734] [cursor=pointer]: 튜닝·자동조정
+        - generic [ref=f18e735] [cursor=pointer]:
+          - text: 운영 상태
+          - generic [ref=f18e736]: "6"
+      - generic [ref=f18e737]:
+        - generic [ref=f18e738]: 4개 신호 주의
+        - generic [ref=f18e739]:
+          - generic [ref=f18e741]:
+            - generic [ref=f18e742]: hot_budget_saturation
+            - generic [ref=f18e743]: 정상
+          - generic [ref=f18e744]:
+            - generic [ref=f18e745]:
+              - generic [ref=f18e746]: hot_budget_slack
+              - generic [ref=f18e747]: 주의
+            - paragraph [ref=f18e748]: hot injection avg 45 bytes = 2% of budget 2000 bytes → informational — ample budget headroom (lowering hot_budget could save injection bytes)
+          - generic [ref=f18e749]:
+            - generic [ref=f18e750]:
+              - generic [ref=f18e751]: hot_bytes_trend
+              - generic [ref=f18e752]: 주의
+            - paragraph [ref=f18e753]: hot bytes second half 5080 vs first half 3321 (+52%) → sudden injection size change — check hot composition and provisioning changes
+          - generic [ref=f18e755]:
+            - generic [ref=f18e756]: hit_cost_exceeds_savings
+            - generic [ref=f18e757]: 정상
+          - generic [ref=f18e759]:
+            - generic [ref=f18e760]: zero_near_high
+            - generic [ref=f18e761]: 정상
+          - generic [ref=f18e762]:
+            - generic [ref=f18e763]:
+              - generic [ref=f18e764]: dead_knowledge
+              - generic [ref=f18e765]: 주의
+            - paragraph [ref=f18e766]: dead_pct 10% (active but never recalled, long elapsed) → consider cleanup with maintain --stale and --prune-invalidated
+          - generic [ref=f18e767]:
+            - generic [ref=f18e768]:
+              - generic [ref=f18e769]: pending_backlog
+              - generic [ref=f18e770]: 주의
+            - paragraph [ref=f18e771]: 13 pending items awaiting approval → review via approve or clean up with maintain --expire-pending
+          - generic [ref=f18e773]:
+            - generic [ref=f18e774]: recall_led_below_goal
+            - generic [ref=f18e775]: 정상
+          - generic [ref=f18e777]:
+            - generic [ref=f18e778]: metering_silent
+            - generic [ref=f18e779]: 정상
+      - generic [ref=f18e780]: 기준 26.12.10
+  - contentinfo [ref=f18e782]:
+    - generic [ref=f18e783]:
+      - text: 기준
+      - time [ref=f18e784]: 26.12.10
+      - text: · 7d
+    - link "지식 그래프" [ref=f18e785] [cursor=pointer]:
+      - /url: /graph
+  - dialog [aria-hidden] [ref=f18e786]:
+    - generic [ref=f18e787]:
+      - heading [level=2] [ref=f18e788]: 설정
+      - button [ref=f18e789] [cursor=pointer]: ✕
+    - generic [ref=f18e790]:
+      - generic [ref=f18e791]:
+        - generic [ref=f18e792]: 언어
+        - group [ref=f18e793]:
+          - button [ref=f18e794] [cursor=pointer]: 시스템
+          - button [pressed] [ref=f18e795] [cursor=pointer]: 한국어
+          - button [ref=f18e796] [cursor=pointer]: English
+      - generic [ref=f18e797]:
+        - generic [ref=f18e798]: 테마
+        - group [ref=f18e799]:
+          - button [ref=f18e800] [cursor=pointer]: 시스템
+          - button [pressed] [ref=f18e801] [cursor=pointer]: 다크
+          - button [ref=f18e802] [cursor=pointer]: 라이트
+      - generic [ref=f18e803]:
+        - generic [ref=f18e804]: 시간대
+        - group [ref=f18e805]:
+          - button [pressed] [ref=f18e806] [cursor=pointer]: 로컬
+          - button [ref=f18e807] [cursor=pointer]: UTC
+      - generic [ref=f18e808]:
+        - generic [ref=f18e809]: 리포트 창
+        - group [ref=f18e810]:
+          - button [ref=f18e811] [cursor=pointer]: 7일
+          - button [pressed] [ref=f18e812] [cursor=pointer]: 14일
+      - generic [ref=f18e813]:
+        - generic [ref=f18e814]: 자동 갱신
+        - group [ref=f18e815]:
+          - button [pressed] [ref=f18e816] [cursor=pointer]: 끔
+          - button [ref=f18e817] [cursor=pointer]: 30초
+          - button [ref=f18e818] [cursor=pointer]: 60초
+          - button [ref=f18e819] [cursor=pointer]: 5분
+          - button [ref=f18e820] [cursor=pointer]: 15분
+    - generic [ref=f18e821]:
+      - paragraph [ref=f18e822]: 이 브라우저에만 저장됩니다
+      - generic [ref=f18e823]:
+        - button [ref=f18e824] [cursor=pointer]: URL 복사
+        - button [ref=f18e825] [cursor=pointer]: 기본값으로 초기화

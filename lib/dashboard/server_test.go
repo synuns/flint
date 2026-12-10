@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,25 @@ func init() {
 
 type fakeStore struct {
 	wire.HistoryStubs
+	approveErr     error
+	approvedIDs    []int
+	approvedClaims []string
+	holdErr        error
+	heldIDs        []int
+	superseded     [][2]int
+	invalidated    [][]int
+	queryFn        func(sql string, args ...any) ([][]any, error)
+}
+
+func (f *fakeStore) Approve(ctx context.Context, id int, claim string) error {
+	f.approvedIDs = append(f.approvedIDs, id)
+	f.approvedClaims = append(f.approvedClaims, claim)
+	return f.approveErr
+}
+
+func (f *fakeStore) HoldPending(ctx context.Context, id int) error {
+	f.heldIDs = append(f.heldIDs, id)
+	return f.holdErr
 }
 
 func (f *fakeStore) Migrate(ctx context.Context) error { return nil }
@@ -56,6 +76,9 @@ func (f *fakeStore) Commit(ctx context.Context, msg string) (string, error) {
 }
 func (f *fakeStore) Ping(ctx context.Context) error { return nil }
 func (f *fakeStore) Query(ctx context.Context, sql string, args ...any) ([][]any, error) {
+	if f.queryFn != nil {
+		return f.queryFn(sql, args...)
+	}
 	return nil, nil
 }
 func (f *fakeStore) Close() {}
@@ -177,6 +200,21 @@ func TestServePageRendersStructure(t *testing.T) {
 	}
 }
 
+func TestServePageFooterRemoved(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "page-footer") {
+		t.Fatal("페이지 푸터가 여전히 렌더됨 — 제거 완료 여부 회귀")
+	}
+	if !strings.Contains(body, `id="settings-panel"`) {
+		t.Fatal("푸터 제거 후 settings_panel 누락 — main 뒤 조립 깨짐")
+	}
+}
+
 func TestServePageCSSChain(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")
@@ -193,7 +231,6 @@ func TestServePageCSSChain(t *testing.T) {
 		`<link rel="stylesheet" href="/assets/components/grass.css">`,
 		`<link rel="stylesheet" href="/assets/components/panels.css">`,
 		`<link rel="stylesheet" href="/assets/components/tabs.css">`,
-		`<link rel="stylesheet" href="/assets/components/graph.css">`,
 		`<link rel="stylesheet" href="/assets/components/settings.css">`,
 	}
 	last := strings.Index(body, `</head>`)
@@ -207,20 +244,181 @@ func TestServePageCSSChain(t *testing.T) {
 	}
 }
 
-func TestServeGraphRoute(t *testing.T) {
+func TestServePageFaviconAndBrandMark(t *testing.T) {
 	h := dashboardFixture(t)
-	rec := dashboardGet(t, h, "/graph")
+	rec := dashboardGet(t, h, "/")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
-		t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", ct)
+	body := rec.Body.String()
+	head := body[:strings.Index(body, `</head>`)]
+	for _, link := range []string{
+		`<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">`,
+		`<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">`,
+	} {
+		if !strings.Contains(head, link) {
+			t.Fatalf("head missing favicon link: %s", link)
+		}
 	}
-	if !strings.Contains(rec.Body.String(), "<title>flint</title>") {
-		t.Fatal("graph page body missing title — graph handler not wired")
+	mark := `<span class="brand-mark" aria-hidden="true"><img src="/assets/mark.svg" alt="" width="16" height="16"></span>`
+	if !strings.Contains(body, mark) {
+		t.Fatal("topbar brand mark missing SVG img — fell back to text")
 	}
-	if !strings.Contains(rec.Body.String(), `id="graph-svg"`) {
-		t.Fatal("graph page body missing graph canvas — component graph page not wired")
+
+	s := newDashboardTestServer(t, 7, 17602)
+	sh := s.Handler()
+	rec = dashboardGet(t, sh, "/assets/favicon.png")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("favicon.png status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("favicon.png Content-Type = %q", ct)
+	}
+	rec = dashboardGet(t, sh, "/assets/mark.svg")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mark.svg status = %d, want 200", rec.Code)
+	}
+}
+
+func TestServeGrassCSSPencilValues(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17601)
+	h := s.Handler()
+	rec := dashboardGet(t, h, "/assets/components/grass.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grass.css status = %d, want 200", rec.Code)
+	}
+	css := rec.Body.String()
+	for _, want := range []string{
+		"flex-direction: row",
+		"gap: 8px",
+		"width: 100%",
+		"font-weight: 600",
+		"box-shadow: inset 0 0 0 1px var(--line)",
+		"color: var(--text-primary)",
+		"font-size: 11px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("grass.css missing pencil value %q", want)
+		}
+	}
+}
+
+func TestServeResponsiveCSSPencilValues(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17609)
+	h := s.Handler()
+	cases := []struct {
+		path  string
+		wants []string
+	}{
+		{"/assets/base.css", []string{
+			"@media (max-width: 768px)",
+			"padding: 20px",
+			"gap: 14px",
+			"@media (max-width: 390px)",
+			"padding: 14px",
+			"gap: 12px",
+		}},
+		{"/assets/components/topbar.css", []string{
+			"margin: 0 20px",
+			"padding: 10px 14px",
+			"gap: 12px",
+			"border-radius: var(--radius-lg)",
+			"padding: 10px 12px",
+			"gap: 10px",
+		}},
+		{"/assets/components/hero.css", []string{
+			"grid-template-columns: repeat(2, 1fr)",
+			"gap: 10px",
+			"padding: 18px",
+			"font-size: 24px",
+			"gap: 8px",
+			"padding: 14px",
+			"font-size: 20px",
+		}},
+		{"/assets/components/panels.css", []string{
+			`"recall token"`,
+			`"approval approval"`,
+			"gap: 14px",
+			"max-width: 322px",
+			`"recall"`,
+			"max-width: 314px",
+			"height: 92px",
+			"padding: 12px",
+			"gap: 9px",
+		}},
+		{"/assets/components/loop-band.css", []string{
+			"padding: 14px",
+			"gap: 10px",
+			"flex-direction: column",
+			"padding: 12px",
+			"gap: 9px",
+		}},
+		{"/assets/components/tabs.css", []string{
+			"padding: 8px 12px",
+			"gap: 6px",
+			"padding: 5px 10px",
+			"font-size: 11px",
+		}},
+	}
+	for _, tc := range cases {
+		rec := dashboardGet(t, h, tc.path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want 200", tc.path, rec.Code)
+		}
+		css := rec.Body.String()
+		for _, want := range tc.wants {
+			if !strings.Contains(css, want) {
+				t.Errorf("%s missing responsive pencil value %q", tc.path, want)
+			}
+		}
+	}
+}
+
+func TestServeTabsAccordionMobileStructure(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`class="tabs-accordion-body"`,
+		`#flint-tabs .tabs-accordion-item{background:var(--card);outline:1px solid var(--line);outline-offset:-0.5px;border-radius:10px;overflow:hidden}`,
+		`#flint-tabs .tabs-accordion-summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:11px 12px;font-weight:600;color:var(--text-primary)}`,
+		`#flint-tabs .tabs-accordion-body{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}`,
+		`padding: 12px 16px`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("mobile accordion/modal markup missing %q", want)
+		}
+	}
+}
+
+func TestServeGrassHeatScaleTokens(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"var(--grass-l0)",
+		"var(--grass-l4)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("page missing grass scale token reference %q", want)
+		}
+	}
+}
+
+func TestGraphPagesRemoved(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17606)
+	h := s.Handler()
+	for _, path := range []string{"/graph", "/api/graph.json", "/assets/graph.svg.js", "/assets/components/graph.css"} {
+		rec := dashboardGet(t, h, path)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s status = %d, want 404", path, rec.Code)
+		}
 	}
 }
 
@@ -248,6 +446,9 @@ func TestServeAssetEmbedded(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("base.css status = %d, want 200 — embed path broken", rec.Code)
 	}
+	if b := rec.Body.String(); !strings.Contains(b, "scrollbar-gutter: stable") {
+		t.Fatalf("base.css missing html scrollbar-gutter: stable — modal-open overflow shift regression")
+	}
 
 	rec = dashboardGet(t, h, "/assets/components/loop-band.css")
 	if rec.Code != http.StatusOK {
@@ -260,6 +461,65 @@ func TestServeAssetEmbedded(t *testing.T) {
 	rec = dashboardGet(t, h, "/assets/missing.js")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("missing asset status = %d, want 404", rec.Code)
+	}
+}
+
+func TestServeAppJsTabScrollTracking(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17605)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"flint-tabs",
+		"doc.scrollHeight - doc.clientHeight - window.scrollY <= 8",
+		"requestAnimationFrame",
+		"behavior: 'smooth'",
+		"var wasAtEnd = atDocEnd()",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("app.js에 탭 전환 스크롤 추적 코드 %q 없음", want)
+		}
+	}
+}
+
+func TestServeAppJsNoPanelTip(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17635)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, ban := range []string{"panel-tip", "hoverTipEl", "placePanelTip", "data-tip-title"} {
+		if strings.Contains(body, ban) {
+			t.Errorf("app.js에 패널 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
+		}
+	}
+}
+
+func TestServeChartTooltipDisabled(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"mode: 'nearest'",
+		"intersect: false",
+		"tooltip: { enabled: false }",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("인라인 차트 baseOpts에 툴팁 비활성 %q 없음", want)
+		}
+	}
+	if strings.Contains(body, "backgroundColor: cssVar('--tooltip-bg'") {
+		t.Error("인라인 차트에 툴팁 테마 잔재 — F38 제거 위반")
 	}
 }
 
@@ -330,5 +590,283 @@ func TestServeLocalOnly(t *testing.T) {
 	}
 	if host != "127.0.0.1" {
 		t.Fatalf("listener host = %q, want 127.0.0.1", host)
+	}
+}
+
+func TestServePendingApproveHandler(t *testing.T) {
+	fs := &fakeStore{}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17607)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	post := func(path, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		var rd *strings.Reader
+		if body != "" {
+			rd = strings.NewReader(body)
+		}
+		var req *http.Request
+		if rd != nil {
+			req = httptest.NewRequest(http.MethodPost, path, rd)
+		} else {
+			req = httptest.NewRequest(http.MethodPost, path, nil)
+		}
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	rec := post("/api/pending/42/approve", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("approve status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("approve body not JSON: %v", err)
+	}
+	if payload["ok"] != true || payload["id"] != float64(42) {
+		t.Fatalf("approve payload = %v, want ok:true id:42", payload)
+	}
+	if len(fs.approvedIDs) != 1 || fs.approvedIDs[0] != 42 {
+		t.Fatalf("approvedIDs = %v, want [42] — store Approve not called", fs.approvedIDs)
+	}
+
+	if rec := post("/api/pending/abc/approve", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/0/approve", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("zero id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/7/approve", `{"claim":"bogus"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid claim status = %d, want 400", rec.Code)
+	}
+
+	fs.approveErr = errors.New("boom")
+	if rec := post("/api/pending/9/approve", ""); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("store error status = %d, want 500", rec.Code)
+	}
+
+	fs.approveErr = db.ErrNotFound
+	if rec := post("/api/pending/11/approve", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("not found status = %d, want 404", rec.Code)
+	}
+
+	fs.approveErr = nil
+	if rec := post("/api/pending/13/approve", `{"claim":"lesson"}`); rec.Code != http.StatusOK {
+		t.Fatalf("valid claim status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	if n := len(fs.approvedClaims); n < 1 || fs.approvedClaims[n-1] != "lesson" {
+		t.Fatalf("approvedClaims[-1] = %v, want lesson — claim body not forwarded", fs.approvedClaims)
+	}
+}
+
+func TestServePendingApproveAllHandler(t *testing.T) {
+	claims := map[int]string{51: "decision", 52: "", 53: "event", 54: "lesson"}
+	fs := &fakeStore{queryFn: func(sql string, args ...any) ([][]any, error) {
+		if strings.Contains(sql, "status = 'pending'") {
+			return [][]any{
+				{int32(51), "decision"}, {int32(52), ""},
+				{int32(53), "event"}, {int32(54), "lesson"},
+			}, nil
+		}
+		if strings.Contains(sql, "SELECT claim FROM knowledge") {
+			if len(args) > 0 {
+				if id, ok := args[0].(int); ok {
+					return [][]any{{claims[id]}}, nil
+				}
+			}
+			return nil, nil
+		}
+		return nil, nil
+	}}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17611)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/pending/approve-all", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("approve-all status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		OK       bool  `json:"ok"`
+		Approved []int `json:"approved"`
+		Skipped  []int `json:"skipped"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("approve-all body not JSON: %v", err)
+	}
+	if !payload.OK || !reflect.DeepEqual(payload.Approved, []int{51, 54}) || !reflect.DeepEqual(payload.Skipped, []int{52, 53}) {
+		t.Fatalf("approve-all payload = %+v — want approved [51 54] skipped [52 53]", payload)
+	}
+	if !reflect.DeepEqual(fs.approvedIDs, []int{51, 54}) {
+		t.Fatalf("approvedIDs = %v — claim 미설정 행이 승인됨", fs.approvedIDs)
+	}
+}
+
+func TestServePendingHoldHandler(t *testing.T) {
+	fs := &fakeStore{}
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) { return fs, nil }, 7, 17609)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	t.Cleanup(s.Close)
+	h := s.Handler()
+
+	post := func(path string) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		return rec
+	}
+
+	rec := post("/api/pending/42/hold")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("hold status = %d, want 200 — body %s", rec.Code, rec.Body.String())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("hold body not JSON: %v", err)
+	}
+	if payload["ok"] != true || payload["id"] != float64(42) {
+		t.Fatalf("hold payload = %v, want ok:true id:42", payload)
+	}
+	if len(fs.heldIDs) != 1 || fs.heldIDs[0] != 42 {
+		t.Fatalf("heldIDs = %v, want [42] — store HoldPending not called", fs.heldIDs)
+	}
+
+	if rec := post("/api/pending/abc/hold"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid id status = %d, want 400", rec.Code)
+	}
+	if rec := post("/api/pending/0/hold"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("zero id status = %d, want 400", rec.Code)
+	}
+
+	fs.holdErr = errors.New("boom")
+	if rec := post("/api/pending/9/hold"); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("store error status = %d, want 500", rec.Code)
+	}
+
+	fs.holdErr = db.ErrNotFound
+	if rec := post("/api/pending/11/hold"); rec.Code != http.StatusNotFound {
+		t.Fatalf("not found status = %d, want 404", rec.Code)
+	}
+}
+
+func TestServePendingCardActionMarkup(t *testing.T) {
+	savedTabs := buildTabsData
+	t.Cleanup(func() { buildTabsData = savedTabs })
+	buildTabsData = func(ctx context.Context, st wire.Store, rep ReportOutput) TabsData {
+		var td TabsData
+		td.Pending.Available = true
+		td.Pending.Items = []ops.PendingItemCard{
+			{ID: 31, Topic: "demo-topic", Verdict: "promote", AgeDays: 2, Origin: "observe"},
+			{ID: 32, Topic: "demo-claimed", Verdict: "promote", AgeDays: 1, Origin: "observe", Claim: "lesson", ClaimSet: true},
+		}
+		return td
+	}
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("page status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`data-id="31"`,
+		`data-action="approve"`,
+		`data-action="hold"`,
+		`data-action="approve-all"`,
+		`data-claim-select`,
+		`claim-chip`,
+		`<option value="decision">decision</option>`,
+		`<option value="event">event</option>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("pending 카드 마크업에 %q 없음 — 액션 위임 앵커 누락", want)
+		}
+	}
+
+	s := newDashboardTestServer(t, 7, 17608)
+	sh := s.Handler()
+	rec = dashboardGet(t, sh, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	js := rec.Body.String()
+	for _, want := range []string{
+		"/api/pending/",
+		"/hold'",
+		"data-action",
+		"flint hold failed",
+		"pbtn--error",
+		"btn.disabled = true",
+		"showToast",
+		"/api/pending/approve-all",
+		"toast-action",
+		"onAction",
+		"APPROVE_UNDO_MS",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("app.js에 pending 액션 코드 %q 없음", want)
+		}
+	}
+
+	rec = dashboardGet(t, sh, "/assets/components/toast.css")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("toast.css status = %d, want 200", rec.Code)
+	}
+	css := rec.Body.String()
+	for _, want := range []string{
+		".toast-stack",
+		".toast--error",
+		".toast-action",
+		".toast-close",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("toast.css에 %q 없음", want)
+		}
+	}
+}
+
+func TestServeGrassHeatGridOffsetZero(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `viewBox="0 0 739 125"`) {
+		t.Fatal("heat-grid viewBox mismatch")
+	}
+	if !strings.Contains(body, `x="0" y="24"`) {
+		t.Fatal("heat-grid first cell must start at x=0")
+	}
+	if !strings.Contains(body, `x="728" y="24"`) {
+		t.Fatal("heat-grid last column must be at x=728")
+	}
+	if strings.Contains(body, `x="758"`) || strings.Contains(body, `x="30" y="24"`) {
+		t.Fatal("heat-grid cells contain stale +30 offset")
+	}
+}
+
+func TestServeCustomTooltipsRemoved(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17636)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	appjs := rec.Body.String()
+	for _, ban := range []string{"tipRafId", "positionPanelTip", "hidePanelTip"} {
+		if strings.Contains(appjs, ban) {
+			t.Errorf("app.js에 패널 툴팁 rAF 잔재 %q 존재 — F38 제거 위반", ban)
+		}
 	}
 }

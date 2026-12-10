@@ -124,22 +124,27 @@ func buildServeTemplate() (*template.Template, error) {
 }
 
 type serveStatCard struct {
-	Key       string
-	Value     string
-	Unit      string
-	Def       string
-	Spark     string
-	SparkFill string
-	Delta     string
-	DeltaTone string
-	Note      string
-	Alert     bool
+	Key          string
+	Value        string
+	Def          string
+	HelpKey      string
+	Help         string
+	Spark        string
+	SparkFill    string
+	DeltaTone    string
+	Alert        bool
+	Days         int
+	Days90       int
+	NeverRead    int
+	ZeroPct      int
+	Savings      string
+	MaxAge       int
+	ExpiringSoon int
 }
 
 type serveBanner struct {
-	Title string
-	Sub   string
-	Link  string
+	N        int
+	SubParts string
 }
 
 func serveBannerData(rep ReportOutput) serveBanner {
@@ -151,9 +156,8 @@ func serveBannerData(rep ReportOutput) serveBanner {
 		parts = append(parts, fmt.Sprintf("%s (%s)", d.Value, d.Signal))
 	}
 	return serveBanner{
-		Title: fmt.Sprintf("건강 신호 %d건 — 확인 필요", len(rep.Diagnosis)),
-		Sub:   strings.Join(parts, " · ") + " — 각 신호의 권고 조치는 행 클릭",
-		Link:  fmt.Sprintf("%d건 처리하기 →", len(rep.Diagnosis)),
+		N:        len(rep.Diagnosis),
+		SubParts: strings.Join(parts, " · "),
 	}
 }
 
@@ -199,7 +203,9 @@ type servePageData struct {
 	EngineOK    bool
 	DBs         []serveDBEntry
 	Topbar      *serveTopbarData
-	Headline    string
+	Active      int
+	Pending     int
+	Decisions   int
 	Banner      serveBanner
 	Stats       []serveStatCard
 	Charts      template.JS
@@ -228,19 +234,23 @@ func serveStats(rep ReportOutput, days int, tabs TabsData) []serveStatCard {
 		sparkVals = append(sparkVals, d.Read)
 	}
 	spark, sparkFill := sparkPaths(sparkVals)
-	savings := "—"
+	savings := ""
 	if rep.Effect.Cost.SavingsLowerBoundBytes > 0 {
-		savings = fmt.Sprintf("절약 ≈ %.1fKB", float64(rep.Effect.Cost.SavingsLowerBoundBytes)/1024)
+		savings = fmt.Sprintf("%.1fKB", float64(rep.Effect.Cost.SavingsLowerBoundBytes)/1024)
 	}
 	return []serveStatCard{
-		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Unit: "건", Def: "Active knowledge",
-			Note: fmt.Sprintf("90일 미접근 %d건 · 무독 %d건", rep.Stale.Days90, rep.Stale.NeverRead), Alert: sig["dead_knowledge"]},
-		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct), Unit: fmt.Sprintf("%% · %d일", days), Def: "Recall hit rate",
-			Spark: spark, SparkFill: sparkFill, Note: fmt.Sprintf("빈 검색 %d%%", rep.ZeroPct), Alert: sig["recall_led_below_goal"]},
-		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Unit: fmt.Sprintf("회 · %d일", days), Def: "Duplicates prevented",
-			Note: savings},
-		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Unit: "건", Def: "Pending approvals",
-			Delta: fmt.Sprintf("최고령 +%dd", maxAge), DeltaTone: "warn", Note: fmt.Sprintf("만료 임박 %d건", expiringSoon), Alert: sig["pending_backlog"]},
+		{Key: "hero.stat.active", Value: strconv.Itoa(rep.Counts.Active), Def: "Active knowledge",
+			HelpKey: "hero.help.active", Help: "활성 지식 수 — status가 active인 지식 행, 무효화·pending·만료 제외. 90일 미접근·무독은 보조 지표로 별도 집계",
+			Days90: rep.Stale.Days90, NeverRead: rep.Stale.NeverRead, Alert: sig["dead_knowledge"]},
+		{Key: "hero.stat.hit_pct", Value: strconv.Itoa(rep.Effect.HitPct), Def: "Recall hit rate",
+			HelpKey: "hero.help.hit_pct", Help: "검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 회상 reads · 리포트 기간 일별 합산 기준",
+			Days: days, Spark: spark, SparkFill: sparkFill, ZeroPct: rep.ZeroPct, Alert: sig["recall_led_below_goal"]},
+		{Key: "hero.stat.dup_prevented", Value: strconv.Itoa(rep.Effect.DupPrevented), Def: "Duplicates prevented",
+			HelpKey: "hero.help.dup_prevented", Help: "리포트 기간 동안 content_hash가 기존 지식과 같아 저장을 건너뛴 중복 쓰기 수 — 절약 하한은 차단 건수 × 요약 평균 바이트",
+			Days: days, Savings: savings},
+		{Key: "hero.stat.pending", Value: strconv.Itoa(rep.Counts.Pending), Def: "Pending approvals",
+			HelpKey: "hero.help.pending", Help: "status가 pending인 승인 대기 지식 수 — 승급·병합·만료 판정 대기. 최고령 대기 일수와 만료 임박 건수 표기",
+			DeltaTone: "warn", MaxAge: maxAge, ExpiringSoon: expiringSoon, Alert: sig["pending_backlog"]},
 	}
 }
 
@@ -282,9 +292,6 @@ func servePollSeconds(r *http.Request) int {
 func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/graph":
-			serveGraphPage(w, r)
-			return
 		case "/":
 		default:
 			http.NotFound(w, r)
@@ -332,7 +339,8 @@ func HTMLHandler(newStore func(context.Context) (wire.Store, error), days int) h
 			EngineOK:    herr == nil,
 			DBs:         dbs,
 			Topbar:      newTopbarData(engine, herr == nil, dbs, days, poll, generatedAt),
-			Headline:    knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
+			Active:      rep.Counts.Active,
+			Pending:     rep.Counts.Pending,
 			Banner:      serveBannerData(rep),
 			Stats:       serveStats(rep, days, tabs),
 			Charts:      template.JS(charts),
@@ -463,22 +471,41 @@ func sparkPaths(vals []int) (line, area string) {
 	return line, area
 }
 
-var timeNowUTC = func() string { return time.Now().Format("Jan 2") }
+var timeNowUTC = func() string { return time.Now().Format("06.01.02") }
 
 const (
-	panelsPendingPreviewLimit = 3
+	panelsPendingPreviewLimit = 6
 	panelsChartHeight         = 75
 )
 
 type panelSpecs struct {
-	ExactPct      string
-	Top1Pct       string
-	MRR           string
-	Savings       string
-	InjectionCost string
+	ExactPct        string
+	Top1Pct         string
+	MRR             string
+	NearPct         string
+	FallbackPct     string
+	ChainPct        string
+	HotReadChainPct string
+	ReadEventsN     string
+	Savings         string
+	InjectionCost   string
 }
 
-type panelBar struct{ Read, Hot, Brief int }
+type panelBar struct {
+	Read, Hot, Brief int
+	Date             string
+	ReadS            string
+	HotS             string
+	BriefS           string
+}
+
+type panelDayTip struct {
+	Date string
+	X    string
+	W    string
+	Hit  int
+	Zero int
+}
 
 type panelLines struct{ Hit, Zero string }
 
@@ -538,11 +565,16 @@ func panelsBudgetKV(string, string) (string, error) { return "", errPanelsBudget
 func (d servePageData) PanelSpecs() panelSpecs {
 	e := d.Report.Effect
 	return panelSpecs{
-		ExactPct:      strconv.Itoa(e.ExactPct) + "%",
-		Top1Pct:       strconv.Itoa(e.Top1Pct) + "%",
-		MRR:           strconv.FormatFloat(e.MRR, 'f', 3, 64),
-		Savings:       panelsHumanBytes(e.Cost.SavingsLowerBoundBytes),
-		InjectionCost: panelsHumanBytes(e.Cost.HitInjectionCostBytes),
+		ExactPct:        strconv.Itoa(e.ExactPct) + "%",
+		Top1Pct:         strconv.Itoa(e.Top1Pct) + "%",
+		MRR:             strconv.FormatFloat(e.MRR, 'f', 3, 64),
+		NearPct:         strconv.Itoa(e.NearPct) + "%",
+		FallbackPct:     strconv.Itoa(e.FallbackPct) + "%",
+		ChainPct:        strconv.Itoa(e.ChainPct) + "%",
+		HotReadChainPct: strconv.Itoa(e.HotReadChainPct) + "%",
+		ReadEventsN:     strconv.Itoa(e.ReadEventsN),
+		Savings:         panelsHumanBytes(e.Cost.SavingsLowerBoundBytes),
+		InjectionCost:   panelsHumanBytes(e.Cost.HitInjectionCostBytes),
 	}
 }
 
@@ -609,12 +641,35 @@ func (d servePageData) PanelBars() []panelBar {
 	bars := make([]panelBar, 0, len(d.Report.Days))
 	for _, day := range d.Report.Days {
 		bars = append(bars, panelBar{
-			Read:  day.ReadBytes * panelsChartHeight / maxTotal,
-			Hot:   day.HotBytes * panelsChartHeight / maxTotal,
-			Brief: day.BriefBytes * panelsChartHeight / maxTotal,
+			Read:   day.ReadBytes * panelsChartHeight / maxTotal,
+			Hot:    day.HotBytes * panelsChartHeight / maxTotal,
+			Brief:  day.BriefBytes * panelsChartHeight / maxTotal,
+			Date:   day.Date,
+			ReadS:  panelsHumanBytes(day.ReadBytes),
+			HotS:   panelsHumanBytes(day.HotBytes),
+			BriefS: panelsHumanBytes(day.BriefBytes),
 		})
 	}
 	return bars
+}
+
+func (d servePageData) PanelLineDays() []panelDayTip {
+	days := d.Report.Days
+	if len(days) == 0 {
+		return nil
+	}
+	tips := make([]panelDayTip, 0, len(days))
+	w := 420.0 / float64(len(days))
+	for i, day := range days {
+		tips = append(tips, panelDayTip{
+			Date: day.Date,
+			X:    strconv.FormatFloat(float64(i)*w, 'f', 1, 64),
+			W:    strconv.FormatFloat(w, 'f', 1, 64),
+			Hit:  day.Read - day.ReadZero,
+			Zero: day.ReadZero,
+		})
+	}
+	return tips
 }
 
 func (d servePageData) PanelCause() panelCause {
@@ -670,6 +725,10 @@ func (d servePageData) PanelP95() panelP95 {
 		brief = panelsHumanBytes(e.Cost.Brief.P95Bytes)
 	}
 	return panelP95{Read: read, Brief: brief, ReadOK: readOK, BriefOK: briefOK}
+}
+
+func (d servePageData) PendingPreviewLimit() int {
+	return panelsPendingPreviewLimit
 }
 
 func (d servePageData) PendingMore() int {

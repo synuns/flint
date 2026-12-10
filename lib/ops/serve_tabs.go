@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,6 +58,8 @@ type PendingItemCard struct {
 	Why          string
 	Origin       string
 	ExpiringSoon bool
+	Claim        string
+	ClaimSet     bool
 }
 
 type PendingTab struct {
@@ -94,9 +99,40 @@ type TuningRow struct {
 	Override bool
 }
 
+type TuningTierCap struct {
+	Channel   string
+	Value     float64
+	Default   float64
+	ValueText string
+	WidthPct  int
+}
+
+type TuningChange struct {
+	Key       string
+	OldValue  string
+	NewValue  string
+	Origin    string
+	Trigger   string
+	Rationale string
+	TS        string
+}
+
+type TuningPrediction struct {
+	Key       string
+	Cur       string
+	New       string
+	Trigger   string
+	Rationale string
+}
+
 type TuningTab struct {
-	Available bool
-	Rows      []TuningRow
+	Available    bool
+	Rows         []TuningRow
+	TierCaps     []TuningTierCap
+	Changes      []TuningChange
+	Predictions  []TuningPrediction
+	AutoMode     string
+	LastShadowAt string
 }
 
 type OpsCheckChip struct {
@@ -112,6 +148,7 @@ type OpsTab struct {
 	CountsFail      int
 	CountsSkip      int
 	SuspectsPreview []MaintainSuspect
+	SuspectsTotal   int
 	HiddenCount     int
 	EngineStats     []OpsStat
 }
@@ -205,6 +242,7 @@ type pendingJSONItem struct {
 	AgeDays int    `json:"age_days"`
 	Origin  string `json:"origin"`
 	Topic   string `json:"topic"`
+	Claim   string `json:"claim"`
 	Why     string `json:"why"`
 }
 
@@ -214,6 +252,7 @@ type pendingJSONDoc struct {
 }
 
 func tabsPending(ctx context.Context, st wire.Store) PendingTab {
+	expireOverduePending(ctx, st)
 	var buf bytes.Buffer
 	if code := knowledge.RunPending(ctx, st, []string{"--json"}, strings.NewReader(""), &buf); code != 0 {
 		return PendingTab{Err: "pending unavailable"}
@@ -227,9 +266,11 @@ func tabsPending(ctx context.Context, st wire.Store) PendingTab {
 	for _, it := range doc.Items {
 		expiring := it.Verdict != "expire" && th.PendingAgeDays > 0 &&
 			it.AgeDays >= th.PendingAgeDays-pendingExpireSoonDays
+		claimSet := it.Claim != "" && it.Claim != "event"
 		tab.Items = append(tab.Items, PendingItemCard{
 			ID: it.ID, Verdict: it.Verdict, AgeDays: it.AgeDays,
 			Topic: it.Topic, Why: it.Why, Origin: it.Origin, ExpiringSoon: expiring,
+			Claim: it.Claim, ClaimSet: claimSet,
 		})
 	}
 	return tab
@@ -395,7 +436,119 @@ func tabsTuning(ctx context.Context, st wire.Store) TuningTab {
 		}
 		rows = append(rows, TuningRow{Key: mk.Key, Value: value, Default: mk.Default, Override: overridden})
 	}
-	return TuningTab{Available: true, Rows: rows}
+	autoMode := "off"
+	if v := raw["auto_mode"]; v != "" {
+		autoMode = v
+	}
+	return TuningTab{
+		Available:    true,
+		Rows:         rows,
+		TierCaps:     tabsTierCaps(ctx, st),
+		Changes:      tabsThresholdChanges(ctx, st),
+		Predictions:  tabsTuningPredictions(ctx, st),
+		AutoMode:     autoMode,
+		LastShadowAt: tabsLastShadowAt(ctx, st),
+	}
+}
+
+func tabsLastShadowAt(ctx context.Context, st wire.Store) string {
+	rows, err := wire.QueryOnce(ctx, st, `SELECT key, value FROM meta WHERE key = 'last_shadow_at'`, nil)
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if len(r) < 2 || fmt.Sprint(r[0]) != "last_shadow_at" {
+			continue
+		}
+		if t, ok := AnyToTimeFn(r[1]); ok && !t.IsZero() {
+			return t.Format("01-02 15:04")
+		}
+		return ""
+	}
+	return ""
+}
+
+func tabsTierCaps(ctx context.Context, st wire.Store) []TuningTierCap {
+	rows, err := wire.QueryOnce(ctx, st, `SELECT key, value FROM meta WHERE key LIKE 'tier_cap_%'`, nil)
+	if err != nil {
+		return nil
+	}
+	pairs := make([][2]any, 0, len(rows))
+	for _, r := range rows {
+		if len(r) >= 2 {
+			pairs = append(pairs, [2]any{r[0], r[1]})
+		}
+	}
+	caps := store.ParseTierCaps(pairs)
+	defaults := store.DefaultTierCaps()
+	out := make([]TuningTierCap, 0, len(tierCapChannelOrder))
+	for _, ch := range tierCapChannelOrder {
+		v := caps[ch]
+		pct := int(math.Round(v * 100))
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
+		}
+		out = append(out, TuningTierCap{
+			Channel: ch, Value: v, Default: defaults[ch],
+			ValueText: strconv.FormatFloat(v, 'f', -1, 64), WidthPct: pct,
+		})
+	}
+	return out
+}
+
+var tierCapChannelOrder = []string{"manual", "hook", "import"}
+
+func tabsThresholdChanges(ctx context.Context, st wire.Store) []TuningChange {
+	rows, err := wire.QueryOnce(ctx, st, `
+		SELECT ts, key, old_value, new_value,
+		       COALESCE(origin, ''), COALESCE(trigger, ''), COALESCE(rationale, '')
+		FROM threshold_snapshots
+		ORDER BY ts DESC LIMIT 3`, nil)
+	if err != nil {
+		return nil
+	}
+	out := make([]TuningChange, 0, len(rows))
+	for _, r := range rows {
+		if len(r) < 7 {
+			continue
+		}
+		ts := render.Text(fmt.Sprint(r[0]))
+		if t, ok := AnyToTimeFn(r[0]); ok && !t.IsZero() {
+			ts = t.Format("01-02 15:04")
+		}
+		out = append(out, TuningChange{
+			TS: ts, Key: render.Text(fmt.Sprint(r[1])),
+			OldValue: render.Text(fmt.Sprint(r[2])), NewValue: render.Text(fmt.Sprint(r[3])),
+			Origin: render.Text(fmt.Sprint(r[4])), Trigger: render.Text(fmt.Sprint(r[5])),
+			Rationale: render.Text(fmt.Sprint(r[6])),
+		})
+	}
+	return out
+}
+
+func tabsTuningPredictions(ctx context.Context, st wire.Store) []TuningPrediction {
+	rows, err := wire.QueryOnce(ctx, st, `
+		SELECT key, cur, new, COALESCE(rationale, ''), COALESCE(trigger, '')
+		FROM tuning_predictions
+		ORDER BY ts DESC LIMIT 2`, nil)
+	if err != nil {
+		return nil
+	}
+	out := make([]TuningPrediction, 0, len(rows))
+	for _, r := range rows {
+		if len(r) < 5 {
+			continue
+		}
+		out = append(out, TuningPrediction{
+			Key: render.Text(fmt.Sprint(r[0])), Cur: render.Text(fmt.Sprint(r[1])),
+			New: render.Text(fmt.Sprint(r[2])), Rationale: render.Text(fmt.Sprint(r[3])),
+			Trigger: render.Text(fmt.Sprint(r[4])),
+		})
+	}
+	return out
 }
 
 func opsSuspectPreview(suspects []MaintainSuspect) ([]MaintainSuspect, int) {
@@ -406,7 +559,7 @@ func opsSuspectPreview(suspects []MaintainSuspect) ([]MaintainSuspect, int) {
 }
 
 func tabsOps(ctx context.Context, st wire.Store, preview []MaintainSuspect, hidden int) OpsTab {
-	tab := OpsTab{SuspectsPreview: preview, HiddenCount: hidden}
+	tab := OpsTab{SuspectsPreview: preview, SuspectsTotal: len(preview) + hidden, HiddenCount: hidden}
 	th := doctorThresholds(ctx, st)
 	for _, spec := range doctorChecks() {
 		c := runCheckSpec(ctx, st, th, spec)

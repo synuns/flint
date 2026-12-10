@@ -3,6 +3,8 @@ package topbar
 import (
 	"bytes"
 	"html/template"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -67,16 +69,132 @@ func TestTopbarBindsFields(t *testing.T) {
 		`id="topbar"`,
 		`<span class="brand-name">flint</span>`,
 		"doltgres 0.9.4",
-		"demo_db",
-		"is-current",
-		`<time class="mono">Dec 1</time>`,
+		`<time class="mono">`,
 		`<span class="mono poll-secs">30s</span>`,
 		`id="refresh"`,
 		`id="gear-btn"`,
-		`id="help-toggle"`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("render missing %q", want)
+		}
+	}
+}
+
+func TestTopbarHelpSwitchRemoved(t *testing.T) {
+	for _, forbidden := range []string{"help-toggle", "switch-pill", "switch-knob", "switch-label", "role=\"switch\"", "설명 보기"} {
+		if strings.Contains(topbarTmpl, forbidden) {
+			t.Errorf("topbarTmpl must not contain %q after help switch removal", forbidden)
+		}
+	}
+}
+
+func TestTopbarRefreshIconButton(t *testing.T) {
+	tmpl := parseTopbarTmpl(t)
+	data := struct {
+		Topbar *TopbarData
+	}{Topbar: NewTopbarDataForTest()}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "topbar", data); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	got := buf.String()
+	if !strings.Contains(got, `class="btn btn--icon btn-refresh" id="refresh"`) {
+		t.Error("refresh button must use btn--icon with id refresh")
+	}
+	if !strings.Contains(got, `aria-label="새로고침"`) {
+		t.Error("refresh icon button must carry aria-label")
+	}
+	if !strings.Contains(got, "<svg") || !strings.Contains(got, "M21 3v5h-5") {
+		t.Error("refresh button must inline the refresh-cw svg")
+	}
+	if strings.Contains(got, ">새로고침</button>") {
+		t.Error("refresh button must not render a text label")
+	}
+}
+
+func TestTopbarGeneratedAtShortDate(t *testing.T) {
+	d := NewTopbarDataForTest()
+	if !regexp.MustCompile(`^\d{2}\.\d{2}\.\d{2}$`).MatchString(d.GeneratedAt) {
+		t.Errorf("GeneratedAt must be yy.mm.dd, got %q", d.GeneratedAt)
+	}
+}
+
+func TestTopbarPopoverLinkSwitchesTab(t *testing.T) {
+	tmpl := parseTopbarTmpl(t)
+	data := struct {
+		Topbar *TopbarData
+	}{Topbar: NewTopbarDataForTest()}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "topbar", data); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	got := buf.String()
+	if !strings.Contains(got, `<label for="flint-tab-ops" class="pf-link"`) {
+		t.Error(`popover link must be <label for="flint-tab-ops" class="pf-link">`)
+	}
+	css, err := os.ReadFile("../../assets/components/topbar.css")
+	if err != nil {
+		t.Fatalf("read topbar.css: %v", err)
+	}
+	if !strings.Contains(string(css), ".pf-link {") || !strings.Contains(string(css), "cursor: pointer") {
+		t.Error("topbar.css .pf-link must declare cursor: pointer")
+	}
+}
+
+func TestTopbarPopoverStructure(t *testing.T) {
+	tmpl := parseTopbarTmpl(t)
+	data := struct {
+		Topbar *TopbarData
+	}{Topbar: NewTopbarDataForTest()}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "topbar", data); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	got := buf.String()
+	for _, want := range []string{
+		`class="popover-head"`,
+		"flint DB · 정상",
+		"v19 · <span data-i18n=\"nav.db.version_note\">기준 정합</span>",
+		`class="popover-div"`,
+		`class="popover-foot"`,
+		"doctor: 정상 — 5체크 통과",
+		"테이블 보기 →",
+		">47.2MB<",
+		">1,204<",
+		">17 + <span data-i18n=\"nav.pop.views_unit\">뷰</span> 5<",
+		">9<span data-i18n=\"nav.pop.hours_ago\">시간 전</span><",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("popover missing %q", want)
+		}
+	}
+	if n := strings.Count(got, `class="pr-row"`); n != 4 {
+		t.Errorf("popover must render 4 stat rows, got %d", n)
+	}
+}
+
+func TestTopbarCssStickyIconNoSwitch(t *testing.T) {
+	b, err := os.ReadFile("../../assets/components/topbar.css")
+	if err != nil {
+		t.Fatalf("read topbar.css: %v", err)
+	}
+	css := string(b)
+	for _, want := range []string{
+		"position: sticky",
+		"top: 0",
+		"z-index: 100",
+		".btn-refresh svg",
+		".btn-refresh.spinning svg",
+		"@keyframes topbar-rotate",
+		"width: 330px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("topbar.css missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{".switch", "border-radius: 10px"} {
+		if strings.Contains(css, forbidden) {
+			t.Errorf("topbar.css must not contain %q", forbidden)
 		}
 	}
 }
@@ -145,8 +263,11 @@ func TestNewTopbarData(t *testing.T) {
 	if d.EngineKind != "postgres" || d.EngineVersion != "16.2" || !d.EngineOK {
 		t.Errorf("engine fields mismatch: %+v", d)
 	}
-	if d.Days != 7 || d.Poll != 45 || !d.PollOn || d.GeneratedAt != "Dec 1" {
+	if d.Days != 7 || d.Poll != 45 || !d.PollOn {
 		t.Errorf("scalar fields mismatch: %+v", d)
+	}
+	if !regexp.MustCompile(`^\d{2}\.\d{2}\.\d{2}$`).MatchString(d.GeneratedAt) {
+		t.Errorf("GeneratedAt must be yy.mm.dd, got %q", d.GeneratedAt)
 	}
 	if len(d.DBs) != 2 || d.DBs[0] != (TopbarDB{Name: "alpha", Current: true}) {
 		t.Errorf("dbs mismatch: %+v", d.DBs)

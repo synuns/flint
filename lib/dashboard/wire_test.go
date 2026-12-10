@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/synuns/flint/lib/dashboard/components/graph"
 	_ "github.com/synuns/flint/lib/dashboard/components/grass"
 	_ "github.com/synuns/flint/lib/dashboard/components/hero"
 	_ "github.com/synuns/flint/lib/dashboard/components/loopband"

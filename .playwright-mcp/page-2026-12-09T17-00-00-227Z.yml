@@ -1,0 +1,1459 @@
+- generic [ref=f24e1]:
+  - banner [ref=f24e2]:
+    - generic [ref=f24e5]:
+      - generic [ref=f24e6]: flint
+      - generic [ref=f24e7]: 장기기억 계기판
+    - group [ref=f24e8]:
+      - generic "doltgres 15.5" [ref=f24e9] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f24e12]: ▾
+    - generic [ref=f24e13]:
+      - generic [ref=f24e14]: 기준
+      - time [ref=f24e15]: 26.12.10
+    - button "새로고침" [ref=f24e16] [cursor=pointer]
+    - button "설정" [ref=f24e22] [cursor=pointer]: ⚙︎
+  - main [ref=f24e23]:
+    - generic [ref=f24e24]:
+      - status [ref=f24e25]:
+        - generic [ref=f24e27]:
+          - generic [ref=f24e28]: 건강 신호 4건 — 확인 필요
+          - generic [ref=f24e29]: hot injection avg 45 bytes = 2% of budget 2000 bytes (hot_budget_slack) · hot bytes second half 5080 vs first half 3321 (+52%) (hot_bytes_trend) · dead_pct 10% (active but never recalled, long elapsed) (dead_knowledge) · 13 pending items awaiting approval (pending_backlog) — 각 신호의 권고 조치는 행 클릭
+        - link "4건 처리하기 →" [ref=f24e30] [cursor=pointer]:
+          - /url: "#flint-tab-health"
+      - generic [ref=f24e31]:
+        - generic [ref=f24e32]:
+          - generic [ref=f24e33]:
+            - generic [ref=f24e34]: 활성 지식
+            - generic "Active knowledge" [ref=f24e35]: "?"
+          - generic [ref=f24e37]:
+            - generic [ref=f24e38]: "167"
+            - generic [ref=f24e39]: 건
+          - generic [ref=f24e40]: 90일 미접근 0건 · 무독 0건
+        - generic [ref=f24e42]:
+          - generic [ref=f24e43]:
+            - generic [ref=f24e44]: 검색 성공률
+            - generic "Recall hit rate" [ref=f24e45]: "?"
+          - generic [ref=f24e47]:
+            - generic [ref=f24e48]: "74"
+            - generic [ref=f24e49]: "% · 7일"
+          - generic [ref=f24e53]: 빈 검색 25%
+        - generic [ref=f24e55]:
+          - generic [ref=f24e56]:
+            - generic [ref=f24e57]: 중복 차단
+            - generic "Duplicates prevented" [ref=f24e58]: "?"
+          - generic [ref=f24e60]:
+            - generic [ref=f24e61]: "192"
+            - generic [ref=f24e62]: 회 · 7일
+          - generic [ref=f24e63]: 절약 ≈ 39.2KB
+        - generic [ref=f24e65]:
+          - generic [ref=f24e66]:
+            - generic [ref=f24e67]: 승인 대기
+            - generic "Pending approvals" [ref=f24e68]: "?"
+          - generic [ref=f24e70]:
+            - generic [ref=f24e71]: "13"
+            - generic [ref=f24e72]: 건
+          - generic [ref=f24e73]:
+            - generic [ref=f24e74]: 최고령 +16d
+            - generic [ref=f24e75]: 만료 임박 4건
+      - generic [ref=f24e76]:
+        - generic [ref=f24e77]: 세션 시작 요약
+        - code [ref=f24e78]: "[flint] active 167 · pending 13 · recent decisions 0 — expand: flint hot --full"
+        - 'generic "[flint] active 167 · pending 13 · recent decisions 0 — expand: flint hot --full" [ref=f24e79]': "?"
+    - generic [ref=f24e81]:
+      - generic [ref=f24e82]:
+        - heading "기억 루프" [level=2] [ref=f24e83]
+        - generic "저장된 지식이 주입→회상→확장→증류·승인→재주입 순환으로 이어지는 정도" [ref=f24e84]: "?"
+        - generic [ref=f24e85]: 7일 창 · 세션 27개
+        - generic [ref=f24e86]: 단계를 클릭하면 지표 상세
+      - list [ref=f24e87]:
+        - listitem [ref=f24e88]:
+          - button "주입 핫 헤드라인 185" [ref=f24e89] [cursor=pointer]:
+            - generic [ref=f24e90]: 주입
+            - generic [ref=f24e93]: 핫 헤드라인 185
+        - listitem "주입→회상" [ref=f24e94]:
+          - button "2% 주입→회상" [ref=f24e95] [cursor=pointer]:
+            - generic [ref=f24e96]: 2%
+            - generic [ref=f24e97]: 주입→회상
+        - listitem [ref=f24e98]:
+          - button "회상 검색·조회 27" [ref=f24e99] [cursor=pointer]:
+            - generic [ref=f24e100]: 회상
+            - generic [ref=f24e103]: 검색·조회 27
+        - listitem "회상→쓰기" [ref=f24e104]:
+          - button "33% 회상→쓰기" [ref=f24e105] [cursor=pointer]:
+            - generic [ref=f24e106]: 33%
+            - generic [ref=f24e107]: 회상→쓰기
+        - listitem [ref=f24e108]:
+          - button "확장 새 지식 저장 53" [ref=f24e109] [cursor=pointer]:
+            - generic [ref=f24e110]: 확장
+            - generic [ref=f24e113]: 새 지식 저장 53
+        - listitem "승인" [ref=f24e114]:
+          - button "26% 승인" [ref=f24e115] [cursor=pointer]:
+            - generic [ref=f24e116]: 26%
+            - generic [ref=f24e117]: 승인
+        - listitem [ref=f24e118]:
+          - button "증류·승인 큐레이션 확정 14" [ref=f24e119] [cursor=pointer]:
+            - generic [ref=f24e120]: 증류·승인
+            - generic [ref=f24e123]: 큐레이션 확정 14
+        - listitem "회상 선행" [ref=f24e124]:
+          - button "100% 회상 선행" [ref=f24e125] [cursor=pointer]:
+            - generic [ref=f24e126]: 100%
+            - generic [ref=f24e127]: 회상 선행
+        - listitem [ref=f24e128]:
+          - button "재주입 다음 세션 시작 주입 185" [ref=f24e129] [cursor=pointer]:
+            - generic [ref=f24e130]: 재주입
+            - generic [ref=f24e133]: 다음 세션 시작 주입 185
+      - paragraph [ref=f24e134]:
+        - generic [ref=f24e135]:
+          - text: ↻
+          - generic [ref=f24e136]: 100%
+        - generic [ref=f24e137]: 재주입 항목
+        - generic [ref=f24e138]: → 다음 세션 시작 주입으로 이어져 루프 유지
+    - generic [ref=f24e140]:
+      - generic [ref=f24e141]:
+        - heading "활동 잔디" [level=2] [ref=f24e142]
+        - generic [ref=f24e144]: "?"
+        - group "지표 전환" [ref=f24e145]:
+          - button "회상 최근 90일" [pressed] [ref=f24e146] [cursor=pointer]:
+            - generic [ref=f24e147]: 회상
+            - generic [ref=f24e148]: 최근 90일
+          - button "쓰기 전체 기간" [ref=f24e149] [cursor=pointer]:
+            - generic [ref=f24e150]: 쓰기
+            - generic [ref=f24e151]: 전체 기간
+          - button "결합 최근 14일" [ref=f24e152] [cursor=pointer]:
+            - generic [ref=f24e153]: 결합
+            - generic [ref=f24e154]: 최근 14일
+      - img "활동 잔디 — 최근 53주 일별 활동" [ref=f24e155]:
+        - generic [ref=f24e156]: 12월
+        - generic [ref=f24e157]: 1월
+        - generic [ref=f24e158]: 2월
+        - generic [ref=f24e159]: 3월
+        - generic [ref=f24e160]: 4월
+        - generic [ref=f24e161]: 5월
+        - generic [ref=f24e162]: 6월
+        - generic [ref=f24e163]: 7월
+        - generic [ref=f24e164]: 8월
+        - generic [ref=f24e165]: 9월
+        - generic [ref=f24e166]: 10월
+        - generic [ref=f24e167]: 11월
+        - generic [ref=f24e168]: 12월
+        - generic [ref=f24e169]: 월
+        - generic [ref=f24e170]: 수
+        - generic [ref=f24e171]: 금
+        - generic "2025-12-08 · 0" [ref=f24e172] [cursor=pointer]
+        - generic "2025-12-09 · 0" [ref=f24e173] [cursor=pointer]
+        - generic "2025-12-10 · 0" [ref=f24e174] [cursor=pointer]
+        - generic "2025-12-11 · 0" [ref=f24e175] [cursor=pointer]
+        - generic "2025-12-12 · 0" [ref=f24e176] [cursor=pointer]
+        - generic "2025-12-13 · 0" [ref=f24e177] [cursor=pointer]
+        - generic "2025-12-14 · 0" [ref=f24e178] [cursor=pointer]
+        - generic "2025-12-15 · 0" [ref=f24e179] [cursor=pointer]
+        - generic "2025-12-16 · 0" [ref=f24e180] [cursor=pointer]
+        - generic "2025-12-17 · 0" [ref=f24e181] [cursor=pointer]
+        - generic "2025-12-18 · 0" [ref=f24e182] [cursor=pointer]
+        - generic "2025-12-19 · 0" [ref=f24e183] [cursor=pointer]
+        - generic "2025-12-20 · 0" [ref=f24e184] [cursor=pointer]
+        - generic "2025-12-21 · 0" [ref=f24e185] [cursor=pointer]
+        - generic "2025-12-22 · 0" [ref=f24e186] [cursor=pointer]
+        - generic "2025-12-23 · 0" [ref=f24e187] [cursor=pointer]
+        - generic "2025-12-24 · 0" [ref=f24e188] [cursor=pointer]
+        - generic "2025-12-25 · 0" [ref=f24e189] [cursor=pointer]
+        - generic "2025-12-26 · 0" [ref=f24e190] [cursor=pointer]
+        - generic "2025-12-27 · 0" [ref=f24e191] [cursor=pointer]
+        - generic "2025-12-28 · 0" [ref=f24e192] [cursor=pointer]
+        - generic "2025-12-29 · 0" [ref=f24e193] [cursor=pointer]
+        - generic "2025-12-30 · 0" [ref=f24e194] [cursor=pointer]
+        - generic "2025-12-31 · 0" [ref=f24e195] [cursor=pointer]
+        - generic "2026-01-01 · 0" [ref=f24e196] [cursor=pointer]
+        - generic "2026-01-02 · 0" [ref=f24e197] [cursor=pointer]
+        - generic "2026-01-03 · 0" [ref=f24e198] [cursor=pointer]
+        - generic "2026-01-04 · 0" [ref=f24e199] [cursor=pointer]
+        - generic "2026-01-05 · 0" [ref=f24e200] [cursor=pointer]
+        - generic "2026-01-06 · 0" [ref=f24e201] [cursor=pointer]
+        - generic "2026-01-07 · 0" [ref=f24e202] [cursor=pointer]
+        - generic "2026-01-08 · 0" [ref=f24e203] [cursor=pointer]
+        - generic "2026-01-09 · 0" [ref=f24e204] [cursor=pointer]
+        - generic "2026-01-10 · 0" [ref=f24e205] [cursor=pointer]
+        - generic "2026-01-11 · 0" [ref=f24e206] [cursor=pointer]
+        - generic "2026-01-12 · 0" [ref=f24e207] [cursor=pointer]
+        - generic "2026-01-13 · 0" [ref=f24e208] [cursor=pointer]
+        - generic "2026-01-14 · 0" [ref=f24e209] [cursor=pointer]
+        - generic "2026-01-15 · 0" [ref=f24e210] [cursor=pointer]
+        - generic "2026-01-16 · 0" [ref=f24e211] [cursor=pointer]
+        - generic "2026-01-17 · 0" [ref=f24e212] [cursor=pointer]
+        - generic "2026-01-18 · 0" [ref=f24e213] [cursor=pointer]
+        - generic "2026-01-19 · 0" [ref=f24e214] [cursor=pointer]
+        - generic "2026-01-20 · 0" [ref=f24e215] [cursor=pointer]
+        - generic "2026-01-21 · 0" [ref=f24e216] [cursor=pointer]
+        - generic "2026-01-22 · 0" [ref=f24e217] [cursor=pointer]
+        - generic "2026-01-23 · 0" [ref=f24e218] [cursor=pointer]
+        - generic "2026-01-24 · 0" [ref=f24e219] [cursor=pointer]
+        - generic "2026-01-25 · 0" [ref=f24e220] [cursor=pointer]
+        - generic "2026-01-26 · 0" [ref=f24e221] [cursor=pointer]
+        - generic "2026-01-27 · 0" [ref=f24e222] [cursor=pointer]
+        - generic "2026-01-28 · 0" [ref=f24e223] [cursor=pointer]
+        - generic "2026-01-29 · 0" [ref=f24e224] [cursor=pointer]
+        - generic "2026-01-30 · 0" [ref=f24e225] [cursor=pointer]
+        - generic "2026-01-31 · 0" [ref=f24e226] [cursor=pointer]
+        - generic "2026-02-01 · 0" [ref=f24e227] [cursor=pointer]
+        - generic "2026-02-02 · 0" [ref=f24e228] [cursor=pointer]
+        - generic "2026-02-03 · 0" [ref=f24e229] [cursor=pointer]
+        - generic "2026-02-04 · 0" [ref=f24e230] [cursor=pointer]
+        - generic "2026-02-05 · 0" [ref=f24e231] [cursor=pointer]
+        - generic "2026-02-06 · 0" [ref=f24e232] [cursor=pointer]
+        - generic "2026-02-07 · 0" [ref=f24e233] [cursor=pointer]
+        - generic "2026-02-08 · 0" [ref=f24e234] [cursor=pointer]
+        - generic "2026-02-09 · 0" [ref=f24e235] [cursor=pointer]
+        - generic "2026-02-10 · 0" [ref=f24e236] [cursor=pointer]
+        - generic "2026-02-11 · 0" [ref=f24e237] [cursor=pointer]
+        - generic "2026-02-12 · 0" [ref=f24e238] [cursor=pointer]
+        - generic "2026-02-13 · 0" [ref=f24e239] [cursor=pointer]
+        - generic "2026-02-14 · 0" [ref=f24e240] [cursor=pointer]
+        - generic "2026-02-15 · 0" [ref=f24e241] [cursor=pointer]
+        - generic "2026-02-16 · 0" [ref=f24e242] [cursor=pointer]
+        - generic "2026-02-17 · 0" [ref=f24e243] [cursor=pointer]
+        - generic "2026-02-18 · 0" [ref=f24e244] [cursor=pointer]
+        - generic "2026-02-19 · 0" [ref=f24e245] [cursor=pointer]
+        - generic "2026-02-20 · 0" [ref=f24e246] [cursor=pointer]
+        - generic "2026-02-21 · 0" [ref=f24e247] [cursor=pointer]
+        - generic "2026-02-22 · 0" [ref=f24e248] [cursor=pointer]
+        - generic "2026-02-23 · 0" [ref=f24e249] [cursor=pointer]
+        - generic "2026-02-24 · 0" [ref=f24e250] [cursor=pointer]
+        - generic "2026-02-25 · 0" [ref=f24e251] [cursor=pointer]
+        - generic "2026-02-26 · 0" [ref=f24e252] [cursor=pointer]
+        - generic "2026-02-27 · 0" [ref=f24e253] [cursor=pointer]
+        - generic "2026-02-28 · 0" [ref=f24e254] [cursor=pointer]
+        - generic "2026-03-01 · 0" [ref=f24e255] [cursor=pointer]
+        - generic "2026-03-02 · 0" [ref=f24e256] [cursor=pointer]
+        - generic "2026-03-03 · 0" [ref=f24e257] [cursor=pointer]
+        - generic "2026-03-04 · 0" [ref=f24e258] [cursor=pointer]
+        - generic "2026-03-05 · 0" [ref=f24e259] [cursor=pointer]
+        - generic "2026-03-06 · 0" [ref=f24e260] [cursor=pointer]
+        - generic "2026-03-07 · 0" [ref=f24e261] [cursor=pointer]
+        - generic "2026-03-08 · 0" [ref=f24e262] [cursor=pointer]
+        - generic "2026-03-09 · 0" [ref=f24e263] [cursor=pointer]
+        - generic "2026-03-10 · 0" [ref=f24e264] [cursor=pointer]
+        - generic "2026-03-11 · 0" [ref=f24e265] [cursor=pointer]
+        - generic "2026-03-12 · 0" [ref=f24e266] [cursor=pointer]
+        - generic "2026-03-13 · 0" [ref=f24e267] [cursor=pointer]
+        - generic "2026-03-14 · 0" [ref=f24e268] [cursor=pointer]
+        - generic "2026-03-15 · 0" [ref=f24e269] [cursor=pointer]
+        - generic "2026-03-16 · 0" [ref=f24e270] [cursor=pointer]
+        - generic "2026-03-17 · 0" [ref=f24e271] [cursor=pointer]
+        - generic "2026-03-18 · 0" [ref=f24e272] [cursor=pointer]
+        - generic "2026-03-19 · 0" [ref=f24e273] [cursor=pointer]
+        - generic "2026-03-20 · 0" [ref=f24e274] [cursor=pointer]
+        - generic "2026-03-21 · 0" [ref=f24e275] [cursor=pointer]
+        - generic "2026-03-22 · 0" [ref=f24e276] [cursor=pointer]
+        - generic "2026-03-23 · 0" [ref=f24e277] [cursor=pointer]
+        - generic "2026-03-24 · 0" [ref=f24e278] [cursor=pointer]
+        - generic "2026-03-25 · 0" [ref=f24e279] [cursor=pointer]
+        - generic "2026-03-26 · 0" [ref=f24e280] [cursor=pointer]
+        - generic "2026-03-27 · 0" [ref=f24e281] [cursor=pointer]
+        - generic "2026-03-28 · 0" [ref=f24e282] [cursor=pointer]
+        - generic "2026-03-29 · 0" [ref=f24e283] [cursor=pointer]
+        - generic "2026-03-30 · 0" [ref=f24e284] [cursor=pointer]
+        - generic "2026-03-31 · 0" [ref=f24e285] [cursor=pointer]
+        - generic "2026-04-01 · 0" [ref=f24e286] [cursor=pointer]
+        - generic "2026-04-02 · 0" [ref=f24e287] [cursor=pointer]
+        - generic "2026-04-03 · 0" [ref=f24e288] [cursor=pointer]
+        - generic "2026-04-04 · 0" [ref=f24e289] [cursor=pointer]
+        - generic "2026-04-05 · 0" [ref=f24e290] [cursor=pointer]
+        - generic "2026-04-06 · 0" [ref=f24e291] [cursor=pointer]
+        - generic "2026-04-07 · 0" [ref=f24e292] [cursor=pointer]
+        - generic "2026-04-08 · 0" [ref=f24e293] [cursor=pointer]
+        - generic "2026-04-09 · 0" [ref=f24e294] [cursor=pointer]
+        - generic "2026-04-10 · 0" [ref=f24e295] [cursor=pointer]
+        - generic "2026-04-11 · 0" [ref=f24e296] [cursor=pointer]
+        - generic "2026-04-12 · 0" [ref=f24e297] [cursor=pointer]
+        - generic "2026-04-13 · 0" [ref=f24e298] [cursor=pointer]
+        - generic "2026-04-14 · 0" [ref=f24e299] [cursor=pointer]
+        - generic "2026-04-15 · 0" [ref=f24e300] [cursor=pointer]
+        - generic "2026-04-16 · 0" [ref=f24e301] [cursor=pointer]
+        - generic "2026-04-17 · 0" [ref=f24e302] [cursor=pointer]
+        - generic "2026-04-18 · 0" [ref=f24e303] [cursor=pointer]
+        - generic "2026-04-19 · 0" [ref=f24e304] [cursor=pointer]
+        - generic "2026-04-20 · 0" [ref=f24e305] [cursor=pointer]
+        - generic "2026-04-21 · 0" [ref=f24e306] [cursor=pointer]
+        - generic "2026-04-22 · 0" [ref=f24e307] [cursor=pointer]
+        - generic "2026-04-23 · 0" [ref=f24e308] [cursor=pointer]
+        - generic "2026-04-24 · 0" [ref=f24e309] [cursor=pointer]
+        - generic "2026-04-25 · 0" [ref=f24e310] [cursor=pointer]
+        - generic "2026-04-26 · 0" [ref=f24e311] [cursor=pointer]
+        - generic "2026-04-27 · 0" [ref=f24e312] [cursor=pointer]
+        - generic "2026-04-28 · 0" [ref=f24e313] [cursor=pointer]
+        - generic "2026-04-29 · 0" [ref=f24e314] [cursor=pointer]
+        - generic "2026-04-30 · 0" [ref=f24e315] [cursor=pointer]
+        - generic "2026-05-01 · 0" [ref=f24e316] [cursor=pointer]
+        - generic "2026-05-02 · 0" [ref=f24e317] [cursor=pointer]
+        - generic "2026-05-03 · 0" [ref=f24e318] [cursor=pointer]
+        - generic "2026-05-04 · 0" [ref=f24e319] [cursor=pointer]
+        - generic "2026-05-05 · 0" [ref=f24e320] [cursor=pointer]
+        - generic "2026-05-06 · 0" [ref=f24e321] [cursor=pointer]
+        - generic "2026-05-07 · 0" [ref=f24e322] [cursor=pointer]
+        - generic "2026-05-08 · 0" [ref=f24e323] [cursor=pointer]
+        - generic "2026-05-09 · 0" [ref=f24e324] [cursor=pointer]
+        - generic "2026-05-10 · 0" [ref=f24e325] [cursor=pointer]
+        - generic "2026-05-11 · 0" [ref=f24e326] [cursor=pointer]
+        - generic "2026-05-12 · 0" [ref=f24e327] [cursor=pointer]
+        - generic "2026-05-13 · 0" [ref=f24e328] [cursor=pointer]
+        - generic "2026-05-14 · 0" [ref=f24e329] [cursor=pointer]
+        - generic "2026-05-15 · 0" [ref=f24e330] [cursor=pointer]
+        - generic "2026-05-16 · 0" [ref=f24e331] [cursor=pointer]
+        - generic "2026-05-17 · 0" [ref=f24e332] [cursor=pointer]
+        - generic "2026-05-18 · 0" [ref=f24e333] [cursor=pointer]
+        - generic "2026-05-19 · 0" [ref=f24e334] [cursor=pointer]
+        - generic "2026-05-20 · 0" [ref=f24e335] [cursor=pointer]
+        - generic "2026-05-21 · 0" [ref=f24e336] [cursor=pointer]
+        - generic "2026-05-22 · 0" [ref=f24e337] [cursor=pointer]
+        - generic "2026-05-23 · 0" [ref=f24e338] [cursor=pointer]
+        - generic "2026-05-24 · 0" [ref=f24e339] [cursor=pointer]
+        - generic "2026-05-25 · 0" [ref=f24e340] [cursor=pointer]
+        - generic "2026-05-26 · 0" [ref=f24e341] [cursor=pointer]
+        - generic "2026-05-27 · 0" [ref=f24e342] [cursor=pointer]
+        - generic "2026-05-28 · 0" [ref=f24e343] [cursor=pointer]
+        - generic "2026-05-29 · 0" [ref=f24e344] [cursor=pointer]
+        - generic "2026-05-30 · 0" [ref=f24e345] [cursor=pointer]
+        - generic "2026-05-31 · 0" [ref=f24e346] [cursor=pointer]
+        - generic "2026-06-01 · 0" [ref=f24e347] [cursor=pointer]
+        - generic "2026-06-02 · 0" [ref=f24e348] [cursor=pointer]
+        - generic "2026-06-03 · 0" [ref=f24e349] [cursor=pointer]
+        - generic "2026-06-04 · 0" [ref=f24e350] [cursor=pointer]
+        - generic "2026-06-05 · 0" [ref=f24e351] [cursor=pointer]
+        - generic "2026-06-06 · 0" [ref=f24e352] [cursor=pointer]
+        - generic "2026-06-07 · 0" [ref=f24e353] [cursor=pointer]
+        - generic "2026-06-08 · 0" [ref=f24e354] [cursor=pointer]
+        - generic "2026-06-09 · 0" [ref=f24e355] [cursor=pointer]
+        - generic "2026-06-10 · 0" [ref=f24e356] [cursor=pointer]
+        - generic "2026-06-11 · 0" [ref=f24e357] [cursor=pointer]
+        - generic "2026-06-12 · 0" [ref=f24e358] [cursor=pointer]
+        - generic "2026-06-13 · 0" [ref=f24e359] [cursor=pointer]
+        - generic "2026-06-14 · 0" [ref=f24e360] [cursor=pointer]
+        - generic "2026-06-15 · 0" [ref=f24e361] [cursor=pointer]
+        - generic "2026-06-16 · 0" [ref=f24e362] [cursor=pointer]
+        - generic "2026-06-17 · 0" [ref=f24e363] [cursor=pointer]
+        - generic "2026-06-18 · 0" [ref=f24e364] [cursor=pointer]
+        - generic "2026-06-19 · 0" [ref=f24e365] [cursor=pointer]
+        - generic "2026-06-20 · 0" [ref=f24e366] [cursor=pointer]
+        - generic "2026-06-21 · 0" [ref=f24e367] [cursor=pointer]
+        - generic "2026-06-22 · 0" [ref=f24e368] [cursor=pointer]
+        - generic "2026-06-23 · 0" [ref=f24e369] [cursor=pointer]
+        - generic "2026-06-24 · 0" [ref=f24e370] [cursor=pointer]
+        - generic "2026-06-25 · 0" [ref=f24e371] [cursor=pointer]
+        - generic "2026-06-26 · 0" [ref=f24e372] [cursor=pointer]
+        - generic "2026-06-27 · 0" [ref=f24e373] [cursor=pointer]
+        - generic "2026-06-28 · 0" [ref=f24e374] [cursor=pointer]
+        - generic "2026-06-29 · 0" [ref=f24e375] [cursor=pointer]
+        - generic "2026-06-30 · 0" [ref=f24e376] [cursor=pointer]
+        - generic "2026-07-01 · 0" [ref=f24e377] [cursor=pointer]
+        - generic "2026-07-02 · 0" [ref=f24e378] [cursor=pointer]
+        - generic "2026-07-03 · 0" [ref=f24e379] [cursor=pointer]
+        - generic "2026-07-04 · 0" [ref=f24e380] [cursor=pointer]
+        - generic "2026-07-05 · 0" [ref=f24e381] [cursor=pointer]
+        - generic "2026-07-06 · 0" [ref=f24e382] [cursor=pointer]
+        - generic "2026-07-07 · 0" [ref=f24e383] [cursor=pointer]
+        - generic "2026-07-08 · 0" [ref=f24e384] [cursor=pointer]
+        - generic "2026-07-09 · 0" [ref=f24e385] [cursor=pointer]
+        - generic "2026-07-10 · 0" [ref=f24e386] [cursor=pointer]
+        - generic "2026-07-11 · 0" [ref=f24e387] [cursor=pointer]
+        - generic "2026-07-12 · 0" [ref=f24e388] [cursor=pointer]
+        - generic "2026-07-13 · 0" [ref=f24e389] [cursor=pointer]
+        - generic "2026-07-14 · 0" [ref=f24e390] [cursor=pointer]
+        - generic "2026-07-15 · 0" [ref=f24e391] [cursor=pointer]
+        - generic "2026-07-16 · 0" [ref=f24e392] [cursor=pointer]
+        - generic "2026-07-17 · 0" [ref=f24e393] [cursor=pointer]
+        - generic "2026-07-18 · 0" [ref=f24e394] [cursor=pointer]
+        - generic "2026-07-19 · 0" [ref=f24e395] [cursor=pointer]
+        - generic "2026-07-20 · 0" [ref=f24e396] [cursor=pointer]
+        - generic "2026-07-21 · 0" [ref=f24e397] [cursor=pointer]
+        - generic "2026-07-22 · 0" [ref=f24e398] [cursor=pointer]
+        - generic "2026-07-23 · 0" [ref=f24e399] [cursor=pointer]
+        - generic "2026-07-24 · 0" [ref=f24e400] [cursor=pointer]
+        - generic "2026-07-25 · 0" [ref=f24e401] [cursor=pointer]
+        - generic "2026-07-26 · 0" [ref=f24e402] [cursor=pointer]
+        - generic "2026-07-27 · 0" [ref=f24e403] [cursor=pointer]
+        - generic "2026-07-28 · 0" [ref=f24e404] [cursor=pointer]
+        - generic "2026-07-29 · 0" [ref=f24e405] [cursor=pointer]
+        - generic "2026-07-30 · 0" [ref=f24e406] [cursor=pointer]
+        - generic "2026-07-31 · 0" [ref=f24e407] [cursor=pointer]
+        - generic "2026-08-01 · 0" [ref=f24e408] [cursor=pointer]
+        - generic "2026-08-02 · 0" [ref=f24e409] [cursor=pointer]
+        - generic "2026-08-03 · 0" [ref=f24e410] [cursor=pointer]
+        - generic "2026-08-04 · 0" [ref=f24e411] [cursor=pointer]
+        - generic "2026-08-05 · 0" [ref=f24e412] [cursor=pointer]
+        - generic "2026-08-06 · 0" [ref=f24e413] [cursor=pointer]
+        - generic "2026-08-07 · 0" [ref=f24e414] [cursor=pointer]
+        - generic "2026-08-08 · 0" [ref=f24e415] [cursor=pointer]
+        - generic "2026-08-09 · 0" [ref=f24e416] [cursor=pointer]
+        - generic "2026-08-10 · 0" [ref=f24e417] [cursor=pointer]
+        - generic "2026-08-11 · 0" [ref=f24e418] [cursor=pointer]
+        - generic "2026-08-12 · 0" [ref=f24e419] [cursor=pointer]
+        - generic "2026-08-13 · 0" [ref=f24e420] [cursor=pointer]
+        - generic "2026-08-14 · 0" [ref=f24e421] [cursor=pointer]
+        - generic "2026-08-15 · 0" [ref=f24e422] [cursor=pointer]
+        - generic "2026-08-16 · 0" [ref=f24e423] [cursor=pointer]
+        - generic "2026-08-17 · 0" [ref=f24e424] [cursor=pointer]
+        - generic "2026-08-18 · 0" [ref=f24e425] [cursor=pointer]
+        - generic "2026-08-19 · 0" [ref=f24e426] [cursor=pointer]
+        - generic "2026-08-20 · 0" [ref=f24e427] [cursor=pointer]
+        - generic "2026-08-21 · 0" [ref=f24e428] [cursor=pointer]
+        - generic "2026-08-22 · 0" [ref=f24e429] [cursor=pointer]
+        - generic "2026-08-23 · 0" [ref=f24e430] [cursor=pointer]
+        - generic "2026-08-24 · 0" [ref=f24e431] [cursor=pointer]
+        - generic "2026-08-25 · 0" [ref=f24e432] [cursor=pointer]
+        - generic "2026-08-26 · 0" [ref=f24e433] [cursor=pointer]
+        - generic "2026-08-27 · 0" [ref=f24e434] [cursor=pointer]
+        - generic "2026-08-28 · 0" [ref=f24e435] [cursor=pointer]
+        - generic "2026-08-29 · 0" [ref=f24e436] [cursor=pointer]
+        - generic "2026-08-30 · 0" [ref=f24e437] [cursor=pointer]
+        - generic "2026-08-31 · 0" [ref=f24e438] [cursor=pointer]
+        - generic "2026-09-01 · 0" [ref=f24e439] [cursor=pointer]
+        - generic "2026-09-02 · 0" [ref=f24e440] [cursor=pointer]
+        - generic "2026-09-03 · 0" [ref=f24e441] [cursor=pointer]
+        - generic "2026-09-04 · 0" [ref=f24e442] [cursor=pointer]
+        - generic "2026-09-05 · 0" [ref=f24e443] [cursor=pointer]
+        - generic "2026-09-06 · 0" [ref=f24e444] [cursor=pointer]
+        - generic "2026-09-07 · 0" [ref=f24e445] [cursor=pointer]
+        - generic "2026-09-08 · 0" [ref=f24e446] [cursor=pointer]
+        - generic "2026-09-09 · 0" [ref=f24e447] [cursor=pointer]
+        - generic "2026-09-10 · 0" [ref=f24e448] [cursor=pointer]
+        - generic "2026-09-11 · 0" [ref=f24e449] [cursor=pointer]
+        - generic "2026-09-12 · 0" [ref=f24e450] [cursor=pointer]
+        - generic "2026-09-13 · 0" [ref=f24e451] [cursor=pointer]
+        - generic "2026-09-14 · 0" [ref=f24e452] [cursor=pointer]
+        - generic "2026-09-15 · 0" [ref=f24e453] [cursor=pointer]
+        - generic "2026-09-16 · 0" [ref=f24e454] [cursor=pointer]
+        - generic "2026-09-17 · 0" [ref=f24e455] [cursor=pointer]
+        - generic "2026-09-18 · 0" [ref=f24e456] [cursor=pointer]
+        - generic "2026-09-19 · 0" [ref=f24e457] [cursor=pointer]
+        - generic "2026-09-20 · 0" [ref=f24e458] [cursor=pointer]
+        - generic "2026-09-21 · 0" [ref=f24e459] [cursor=pointer]
+        - generic "2026-09-22 · 0" [ref=f24e460] [cursor=pointer]
+        - generic "2026-09-23 · 0" [ref=f24e461] [cursor=pointer]
+        - generic "2026-09-24 · 0" [ref=f24e462] [cursor=pointer]
+        - generic "2026-09-25 · 0" [ref=f24e463] [cursor=pointer]
+        - generic "2026-09-26 · 0" [ref=f24e464] [cursor=pointer]
+        - generic "2026-09-27 · 0" [ref=f24e465] [cursor=pointer]
+        - generic "2026-09-28 · 0" [ref=f24e466] [cursor=pointer]
+        - generic "2026-09-29 · 0" [ref=f24e467] [cursor=pointer]
+        - generic "2026-09-30 · 0" [ref=f24e468] [cursor=pointer]
+        - generic "2026-10-01 · 0" [ref=f24e469] [cursor=pointer]
+        - generic "2026-10-02 · 0" [ref=f24e470] [cursor=pointer]
+        - generic "2026-10-03 · 0" [ref=f24e471] [cursor=pointer]
+        - generic "2026-10-04 · 0" [ref=f24e472] [cursor=pointer]
+        - generic "2026-10-05 · 0" [ref=f24e473] [cursor=pointer]
+        - generic "2026-10-06 · 0" [ref=f24e474] [cursor=pointer]
+        - generic "2026-10-07 · 0" [ref=f24e475] [cursor=pointer]
+        - generic "2026-10-08 · 0" [ref=f24e476] [cursor=pointer]
+        - generic "2026-10-09 · 0" [ref=f24e477] [cursor=pointer]
+        - generic "2026-10-10 · 0" [ref=f24e478] [cursor=pointer]
+        - generic "2026-10-11 · 0" [ref=f24e479] [cursor=pointer]
+        - generic "2026-10-12 · 0" [ref=f24e480] [cursor=pointer]
+        - generic "2026-10-13 · 0" [ref=f24e481] [cursor=pointer]
+        - generic "2026-10-14 · 0" [ref=f24e482] [cursor=pointer]
+        - generic "2026-10-15 · 0" [ref=f24e483] [cursor=pointer]
+        - generic "2026-10-16 · 0" [ref=f24e484] [cursor=pointer]
+        - generic "2026-10-17 · 0" [ref=f24e485] [cursor=pointer]
+        - generic "2026-10-18 · 0" [ref=f24e486] [cursor=pointer]
+        - generic "2026-10-19 · 0" [ref=f24e487] [cursor=pointer]
+        - generic "2026-10-20 · 0" [ref=f24e488] [cursor=pointer]
+        - generic "2026-10-21 · 0" [ref=f24e489] [cursor=pointer]
+        - generic "2026-10-22 · 0" [ref=f24e490] [cursor=pointer]
+        - generic "2026-10-23 · 0" [ref=f24e491] [cursor=pointer]
+        - generic "2026-10-24 · 0" [ref=f24e492] [cursor=pointer]
+        - generic "2026-10-25 · 0" [ref=f24e493] [cursor=pointer]
+        - generic "2026-10-26 · 0" [ref=f24e494] [cursor=pointer]
+        - generic "2026-10-27 · 0" [ref=f24e495] [cursor=pointer]
+        - generic "2026-10-28 · 0" [ref=f24e496] [cursor=pointer]
+        - generic "2026-10-29 · 0" [ref=f24e497] [cursor=pointer]
+        - generic "2026-10-30 · 0" [ref=f24e498] [cursor=pointer]
+        - generic "2026-10-31 · 0" [ref=f24e499] [cursor=pointer]
+        - generic "2026-11-01 · 0" [ref=f24e500] [cursor=pointer]
+        - generic "2026-11-02 · 0" [ref=f24e501] [cursor=pointer]
+        - generic "2026-11-03 · 0" [ref=f24e502] [cursor=pointer]
+        - generic "2026-11-04 · 0" [ref=f24e503] [cursor=pointer]
+        - generic "2026-11-05 · 0" [ref=f24e504] [cursor=pointer]
+        - generic "2026-11-06 · 0" [ref=f24e505] [cursor=pointer]
+        - generic "2026-11-07 · 0" [ref=f24e506] [cursor=pointer]
+        - generic "2026-11-08 · 0" [ref=f24e507] [cursor=pointer]
+        - generic "2026-11-09 · 0" [ref=f24e508] [cursor=pointer]
+        - generic "2026-11-10 · 0" [ref=f24e509] [cursor=pointer]
+        - generic "2026-11-11 · 0" [ref=f24e510] [cursor=pointer]
+        - generic "2026-11-12 · 0" [ref=f24e511] [cursor=pointer]
+        - generic "2026-11-13 · 0" [ref=f24e512] [cursor=pointer]
+        - generic "2026-11-14 · 0" [ref=f24e513] [cursor=pointer]
+        - generic "2026-11-15 · 0" [ref=f24e514] [cursor=pointer]
+        - generic "2026-11-16 · 0" [ref=f24e515] [cursor=pointer]
+        - generic "2026-11-17 · 0" [ref=f24e516] [cursor=pointer]
+        - generic "2026-11-18 · 0" [ref=f24e517] [cursor=pointer]
+        - generic "2026-11-19 · 0" [ref=f24e518] [cursor=pointer]
+        - generic "2026-11-20 · 0" [ref=f24e519] [cursor=pointer]
+        - generic "2026-11-21 · 6" [ref=f24e520] [cursor=pointer]
+        - generic "2026-11-22 · 2" [ref=f24e521] [cursor=pointer]
+        - generic "2026-11-23 · 66" [ref=f24e522] [cursor=pointer]
+        - generic "2026-11-24 · 15" [ref=f24e523] [cursor=pointer]
+        - generic "2026-11-25 · 108" [ref=f24e524] [cursor=pointer]
+        - generic "2026-11-26 · 22" [ref=f24e525] [cursor=pointer]
+        - generic "2026-11-27 · 14" [ref=f24e526] [cursor=pointer]
+        - generic "2026-11-28 · 20" [ref=f24e527] [cursor=pointer]
+        - generic "2026-11-29 · 0" [ref=f24e528] [cursor=pointer]
+        - generic "2026-11-30 · 0" [ref=f24e529] [cursor=pointer]
+        - generic "2026-12-01 · 0" [ref=f24e530] [cursor=pointer]
+        - generic "2026-12-02 · 0" [ref=f24e531] [cursor=pointer]
+        - generic "2026-12-03 · 30" [ref=f24e532] [cursor=pointer]
+        - generic "2026-12-04 · 0" [ref=f24e533] [cursor=pointer]
+        - generic "2026-12-05 · 0" [ref=f24e534] [cursor=pointer]
+        - generic "2026-12-06 · 8" [ref=f24e535] [cursor=pointer]
+        - generic "2026-12-07 · 1" [ref=f24e536] [cursor=pointer]
+        - generic "2026-12-08 · 14" [ref=f24e537] [cursor=pointer]
+        - generic "2026-12-09 · 10" [ref=f24e538] [cursor=pointer]
+        - generic "2026-12-10 · 0" [ref=f24e539] [cursor=pointer]
+        - generic "2026-12-11 · 0" [ref=f24e540] [cursor=pointer]
+        - generic "2026-12-12 · 0" [ref=f24e541] [cursor=pointer]
+        - generic "2026-12-13 · 0" [ref=f24e542] [cursor=pointer]
+      - generic [ref=f24e543]:
+        - generic [ref=f24e544]:
+          - text: 최근 90일 총 회상
+          - strong [ref=f24e545]: "316"
+          - text: 회
+        - generic [ref=f24e546]:
+          - generic [ref=f24e547]: 적음
+          - generic [ref=f24e553]: 많음
+        - generic [ref=f24e554]: UTC 기준
+    - generic [ref=f24e556]:
+      - generic [ref=f24e557]:
+        - generic [ref=f24e558]:
+          - heading "회상 품질" [level=2] [ref=f24e559]
+          - generic [aria-hidden] [ref=f24e560]: "?"
+          - generic [ref=f24e562]: 7일
+        - generic [ref=f24e570]:
+          - generic [ref=f24e571]: 12-03
+          - generic [ref=f24e572]: 12-06
+          - generic [ref=f24e573]: 12-09
+        - generic [ref=f24e574]:
+          - generic [ref=f24e575]: 검색 적중률
+          - generic [ref=f24e578]: 빈 검색
+        - generic [ref=f24e582]: 빈 검색 원인 분해 · 7건
+        - generic [ref=f24e585]:
+          - generic [ref=f24e586]: 갖고 있지만 못 찾음 7건 · 100.0%
+          - generic [ref=f24e588]:
+            - generic [ref=f24e590]: 제로 기권률
+            - text: 0건 · 0.0%
+        - generic [ref=f24e591]:
+          - generic [ref=f24e592]:
+            - generic [ref=f24e593]: 0%
+            - generic [ref=f24e594]: 완전 일치
+          - generic [ref=f24e595]:
+            - generic [ref=f24e596]: 0%
+            - generic [ref=f24e597]: 1위 적중
+          - generic [ref=f24e598]:
+            - generic [ref=f24e599]: "0.000"
+            - generic [ref=f24e600]: 평균 순위 점수
+      - generic [ref=f24e601]:
+        - generic [ref=f24e602]:
+          - heading "토큰 경제" [level=2] [ref=f24e603]
+          - generic [aria-hidden] [ref=f24e604]: "?"
+          - generic [ref=f24e606]: 7일 · 런→토큰 ±30%
+        - generic [ref=f24e636]:
+          - generic [ref=f24e637]: 12-03
+          - generic [ref=f24e638]: 12-06
+          - generic [ref=f24e639]: 12-09
+        - generic [ref=f24e640]:
+          - generic [ref=f24e641]: 조회 주입 (호출 시)
+          - generic [ref=f24e644]: 시작 요약 (상시)
+          - generic [ref=f24e647]: 프로젝트 요약
+        - generic [ref=f24e651]: 시작 요약 예산
+        - generic [ref=f24e652]: 185 / 2000 런 · 9%
+        - generic [ref=f24e656]: 프로젝트 요약 예산
+        - generic [ref=f24e657]: 0 / 3000 런 · 0%
+        - generic [ref=f24e660]:
+          - generic [ref=f24e661]:
+            - generic [ref=f24e662]: 39.2KB
+            - generic [ref=f24e663]: 절약된 출력량 · 중복 차단 하한
+          - generic [ref=f24e664]:
+            - generic [ref=f24e665]: 12.9KB
+            - generic [ref=f24e666]: 회상 주입 비용 · 적중 지식 총량
+        - generic [ref=f24e668]: 표면별 최대 주입 (p95)
+        - generic [ref=f24e669]:
+          - generic [ref=f24e670]:
+            - generic [ref=f24e671]:
+              - generic [ref=f24e672]: 1.1KB
+              - generic [ref=f24e674]: 표본 충분
+            - generic [ref=f24e675]: 조회 주입의 상위 5% 크기
+          - generic [ref=f24e676]:
+            - generic [ref=f24e677]:
+              - generic [ref=f24e678]: 프로젝트 요약 —
+              - generic [ref=f24e680]: 표본 부족
+            - generic [ref=f24e681]: 최근 표본 5건 미만 — 수집되면 표시
+      - generic [ref=f24e682]:
+        - generic [ref=f24e683]:
+          - heading "승인 대기" [level=2] [ref=f24e684]
+          - generic [aria-hidden] [ref=f24e685]: "?"
+          - generic [ref=f24e687]: 13건
+        - generic [ref=f24e688]:
+          - generic [ref=f24e689]:
+            - generic [ref=f24e690]: "#910658"
+            - generic [ref=f24e691]: session[claude]
+            - generic [ref=f24e693]: 만료
+          - generic [ref=f24e694]:
+            - generic [ref=f24e695]: 대기 +16d · hook
+            - button "승인" [ref=f24e697] [cursor=pointer]
+            - button "보류" [ref=f24e698] [cursor=pointer]
+        - generic [ref=f24e699]:
+          - generic [ref=f24e700]:
+            - generic [ref=f24e701]: "#910660"
+            - generic [ref=f24e702]: session[claude]
+            - generic [ref=f24e704]: 만료
+          - generic [ref=f24e705]:
+            - generic [ref=f24e706]: 대기 +15d · hook
+            - button "승인" [ref=f24e708] [cursor=pointer]
+            - button "보류" [ref=f24e709] [cursor=pointer]
+        - generic [ref=f24e710]:
+          - generic [ref=f24e711]:
+            - generic [ref=f24e712]: "#910668"
+            - generic [ref=f24e713]: session[claude]
+            - generic [ref=f24e715]: 만료
+          - generic [ref=f24e716]:
+            - generic [ref=f24e717]: 대기 +14d · hook
+            - button "승인" [ref=f24e719] [cursor=pointer]
+            - button "보류" [ref=f24e720] [cursor=pointer]
+        - generic [ref=f24e721]:
+          - generic [ref=f24e723]: 전체 13건 보기 →
+          - generic [ref=f24e724]: 오늘 승인 14 · 만료 0
+    - generic [ref=f24e726]:
+      - radio "건강 신호 4" [checked]
+      - radio "승인 대기 13"
+      - radio "유지보수 7 유지보수 탭에서 전체 보기 → 유지보수 탭에서 전체 보기 →"
+      - radio "튜닝·자동조정"
+      - radio "운영 상태 6"
+      - navigation [ref=f24e727]:
+        - generic [ref=f24e728] [cursor=pointer]:
+          - text: 건강 신호
+          - generic [ref=f24e729]: "4"
+        - generic [ref=f24e730] [cursor=pointer]:
+          - text: 승인 대기
+          - generic [ref=f24e731]: "13"
+        - generic [ref=f24e732] [cursor=pointer]:
+          - text: 유지보수
+          - generic [ref=f24e733]: "7"
+        - generic [ref=f24e734] [cursor=pointer]: 튜닝·자동조정
+        - generic [ref=f24e735] [cursor=pointer]:
+          - text: 운영 상태
+          - generic [ref=f24e736]: "6"
+      - generic [ref=f24e737]:
+        - generic [ref=f24e738]:
+          - generic [ref=f24e740]: "4"
+          - generic [ref=f24e741]: 개 신호 주의
+        - generic [ref=f24e742]:
+          - generic [ref=f24e744]:
+            - generic [ref=f24e745]: hot_budget_saturation
+            - generic [ref=f24e746]: 정상
+          - generic [ref=f24e747]:
+            - generic [ref=f24e748]:
+              - generic [ref=f24e749]: hot_budget_slack
+              - generic [ref=f24e750]: 주의
+            - paragraph [ref=f24e751]: hot injection avg 45 bytes = 2% of budget 2000 bytes → informational — ample budget headroom (lowering hot_budget could save injection bytes)
+          - generic [ref=f24e752]:
+            - generic [ref=f24e753]:
+              - generic [ref=f24e754]: hot_bytes_trend
+              - generic [ref=f24e755]: 주의
+            - paragraph [ref=f24e756]: hot bytes second half 5080 vs first half 3321 (+52%) → sudden injection size change — check hot composition and provisioning changes
+          - generic [ref=f24e758]:
+            - generic [ref=f24e759]: hit_cost_exceeds_savings
+            - generic [ref=f24e760]: 정상
+          - generic [ref=f24e762]:
+            - generic [ref=f24e763]: zero_near_high
+            - generic [ref=f24e764]: 정상
+          - generic [ref=f24e765]:
+            - generic [ref=f24e766]:
+              - generic [ref=f24e767]: dead_knowledge
+              - generic [ref=f24e768]: 주의
+            - paragraph [ref=f24e769]: dead_pct 10% (active but never recalled, long elapsed) → consider cleanup with maintain --stale and --prune-invalidated
+          - generic [ref=f24e770]:
+            - generic [ref=f24e771]:
+              - generic [ref=f24e772]: pending_backlog
+              - generic [ref=f24e773]: 주의
+            - paragraph [ref=f24e774]: 13 pending items awaiting approval → review via approve or clean up with maintain --expire-pending
+          - generic [ref=f24e776]:
+            - generic [ref=f24e777]: recall_led_below_goal
+            - generic [ref=f24e778]: 정상
+          - generic [ref=f24e780]:
+            - generic [ref=f24e781]: metering_silent
+            - generic [ref=f24e782]: 정상
+      - generic [ref=f24e784]:
+        - generic [ref=f24e785]:
+          - generic [ref=f24e786]:
+            - text: "#910658 session[claude]"
+            - generic [ref=f24e787]: 만료
+          - generic [ref=f24e788]: 대기일 +16d · hook
+          - paragraph [ref=f24e789]: "16d elapsed (threshold 7d) — expire review: maintain --invalidate --id 910658 --reason review"
+        - generic [ref=f24e790]:
+          - generic [ref=f24e791]:
+            - text: "#910660 session[claude]"
+            - generic [ref=f24e792]: 만료
+          - generic [ref=f24e793]: 대기일 +15d · hook
+          - paragraph [ref=f24e794]: "15d elapsed (threshold 7d) — expire review: maintain --invalidate --id 910660 --reason review"
+        - generic [ref=f24e795]:
+          - generic [ref=f24e796]:
+            - text: "#910668 session[claude]"
+            - generic [ref=f24e797]: 만료
+          - generic [ref=f24e798]: 대기일 +14d · hook
+          - paragraph [ref=f24e799]: "14d elapsed (threshold 7d) — expire review: maintain --invalidate --id 910668 --reason review"
+        - generic [ref=f24e800]:
+          - generic [ref=f24e801]:
+            - text: "#910686 flint-v1450-components-released"
+            - generic [ref=f24e802]: 만료
+          - generic [ref=f24e803]: 대기일 +8d · agent
+          - paragraph [ref=f24e804]: "8d elapsed (threshold 7d) — expire review: maintain --invalidate --id 910686 --reason review"
+        - generic [ref=f24e805]:
+          - generic [ref=f24e806]:
+            - text: "#910693 superlite-run-state-reset"
+            - generic [ref=f24e807]: 만료 임박
+          - generic [ref=f24e808]: 대기일 +6d · agent
+          - paragraph [ref=f24e809]: short body or under observation — hold until next review
+        - generic [ref=f24e810]:
+          - generic [ref=f24e811]:
+            - text: "#910694 m4-control-complete"
+            - generic [ref=f24e812]: 만료 임박
+          - generic [ref=f24e813]: 대기일 +5d · agent
+          - paragraph [ref=f24e814]: short body or under observation — hold until next review
+        - generic [ref=f24e815]:
+          - generic [ref=f24e816]:
+            - text: "#910698 충돌해결 약점 보강 결정"
+            - generic [ref=f24e817]: 만료 임박
+          - generic [ref=f24e818]: 대기일 +5d · agent
+          - paragraph [ref=f24e819]: short body or under observation — hold until next review
+        - generic [ref=f24e820]:
+          - generic [ref=f24e821]:
+            - text: "#910699 superlite 코디네이터 개입 규칙"
+            - generic [ref=f24e822]: 만료 임박
+          - generic [ref=f24e823]: 대기일 +5d · correction
+          - paragraph [ref=f24e824]: short body or under observation — hold until next review
+        - generic [ref=f24e825]:
+          - generic [ref=f24e826]:
+            - text: "#910701 flint 운영 엔진 기동 절차 — external+도커"
+            - generic [ref=f24e827]: 승급 후보
+          - generic [ref=f24e828]: 대기일 +2d · agent
+          - paragraph [ref=f24e829]: recent write with sufficient body — approve --id 910701 --claim procedure
+        - generic [ref=f24e830]:
+          - generic [ref=f24e831]:
+            - text: "#910702 KAutoGlobal 시연 프로토콜"
+            - generic [ref=f24e832]: 승급 후보
+          - generic [ref=f24e833]: 대기일 +2d · agent
+          - paragraph [ref=f24e834]: recent write with sufficient body — approve --id 910702 --claim decision|procedure|lesson
+        - generic [ref=f24e835]:
+          - generic [ref=f24e836]:
+            - text: "#910703 siren 저장소 구조"
+            - generic [ref=f24e837]: 승급 후보
+          - generic [ref=f24e838]: 대기일 +1d · agent
+          - paragraph [ref=f24e839]: recent write with sufficient body — approve --id 910703 --claim procedure
+        - generic [ref=f24e840]:
+          - generic [ref=f24e841]:
+            - text: "#910704 write-readme 스킬 설계 근거"
+            - generic [ref=f24e842]: 승급 후보
+          - generic [ref=f24e843]: 대기일 +1d · agent
+          - paragraph [ref=f24e844]: recent write with sufficient body — approve --id 910704 --claim decision|procedure|lesson
+        - generic [ref=f24e845]:
+          - generic [ref=f24e846]:
+            - text: "#910705 claude -p 헤드리스 제약"
+            - generic [ref=f24e847]: 승급 후보
+          - generic [ref=f24e848]: 대기일 +1d · agent
+          - paragraph [ref=f24e849]: recent write with sufficient body — approve --id 910705 --claim lesson
+      - generic [ref=f24e850]:
+        - generic [ref=f24e851]:
+          - generic [ref=f24e852]:
+            - generic [ref=f24e853]:
+              - generic [ref=f24e854]: 모순
+              - text: "1"
+            - generic [ref=f24e855]:
+              - generic [ref=f24e856]: 중복
+              - text: "6"
+          - link "그래프로 보기 →" [ref=f24e857] [cursor=pointer]:
+            - /url: /graph
+        - generic [ref=f24e858]:
+          - generic [ref=f24e859]:
+            - generic [ref=f24e860]: 모순
+            - text: "#14 · #31966 · #31967 flint 기술 스택"
+          - generic [ref=f24e861]:
+            - generic [ref=f24e862]: 중복
+            - text: "#19 · #910663 Doltgres 충돌 유도 절차"
+          - generic [ref=f24e863]:
+            - generic [ref=f24e864]: 중복
+            - text: "#15 · #910661 flint exit code"
+          - generic [ref=f24e865]:
+            - generic [ref=f24e866]: 중복
+            - text: "#14 · #31966 · #31967 flint 기술 스택"
+          - generic [ref=f24e867]:
+            - generic [ref=f24e868]: 중복
+            - text: "#20 · #910664 flint 백업 복구 절차"
+          - generic [ref=f24e869]:
+            - generic [ref=f24e870]: 중복
+            - text: "#16 · #910662 flint 쓰기 규칙"
+          - generic [ref=f24e871]:
+            - generic [ref=f24e872]: 중복
+            - text: "#12 · #31965 flint 저장소"
+        - generic [ref=f24e873]:
+          - heading "계보 트리" [level=3] [ref=f24e874]
+          - generic [ref=f24e875]: "#49"
+          - generic [ref=f24e876]: "#30"
+          - generic [ref=f24e878]: "#47"
+          - generic [ref=f24e879]:
+            - generic [ref=f24e880]: "#43"
+            - generic [ref=f24e881]:
+              - generic [ref=f24e882]: "#31"
+              - generic [ref=f24e883]: "#29"
+          - generic [ref=f24e885]: "#46"
+          - generic [ref=f24e886]: "#45"
+          - generic [ref=f24e888]: "#135"
+          - generic [ref=f24e889]: "#65"
+          - generic [ref=f24e891]: "#71"
+          - generic [ref=f24e892]: "#69"
+          - generic [ref=f24e894]: "#118"
+          - generic [ref=f24e895]:
+            - generic [ref=f24e896]: "#116"
+            - generic [ref=f24e897]:
+              - generic [ref=f24e898]: "#115"
+              - generic [ref=f24e899]: "#113"
+          - generic [ref=f24e901]: "#31985"
+          - generic [ref=f24e902]:
+            - generic [ref=f24e903]: "#31979"
+            - generic [ref=f24e904]: "#31980"
+          - generic [ref=f24e905]: "#31990"
+          - generic [ref=f24e906]: "#31987"
+          - generic [ref=f24e908]: "#910653"
+          - generic [ref=f24e909]: "#910652"
+          - generic [ref=f24e911]: "#910656"
+          - generic [ref=f24e912]: "#910654"
+          - generic [ref=f24e914]: "#910666"
+          - generic [ref=f24e915]: "#910665"
+          - generic [ref=f24e917]: "#910672"
+          - generic [ref=f24e918]: "#910671"
+          - generic [ref=f24e920]: "#910677"
+          - generic [ref=f24e921]: "#910675"
+          - generic [ref=f24e923]: "#910681"
+          - generic [ref=f24e924]:
+            - generic [ref=f24e925]: "#910676"
+            - generic [ref=f24e926]: "#910673"
+          - generic [ref=f24e928]: "#910695"
+          - generic [ref=f24e929]: "#910683"
+          - generic [ref=f24e931]: "#910686"
+          - generic [ref=f24e932]:
+            - generic [ref=f24e933]: "#910685"
+            - generic [ref=f24e934]: "#910684"
+          - generic [ref=f24e936]: "#910697"
+          - generic [ref=f24e937]: "#910696"
+          - generic [ref=f24e939]: "#910708"
+          - generic [ref=f24e940]: "#910706"
+      - table [ref=f24e943]:
+        - rowgroup [ref=f24e944]:
+          - row [ref=f24e945]:
+            - columnheader "키" [ref=f24e946]
+            - columnheader "현재값" [ref=f24e947]
+            - columnheader "기본값" [ref=f24e948]
+            - columnheader "설명" [ref=f24e949]
+        - rowgroup [ref=f24e950]:
+          - row [ref=f24e951]:
+            - cell "archive_below" [ref=f24e952]
+            - cell "0" [ref=f24e953]
+            - cell "0" [ref=f24e954]
+            - cell "maintain --decay-audit" [ref=f24e955]
+          - row [ref=f24e956]:
+            - cell "backup_age_warn_h" [ref=f24e957]
+            - cell "72" [ref=f24e958]
+            - cell "72" [ref=f24e959]
+            - cell "doctor backup-age" [ref=f24e960]
+          - row [ref=f24e961]:
+            - cell "chain_window_hours" [ref=f24e962]
+            - cell "24" [ref=f24e963]
+            - cell "24" [ref=f24e964]
+            - cell "report effect" [ref=f24e965]
+          - row [ref=f24e966]:
+            - cell "collection_freshness_hours" [ref=f24e967]
+            - cell "72" [ref=f24e968]
+            - cell "72" [ref=f24e969]
+            - cell "doctor collection-freshness (session_starts recency)" [ref=f24e970]
+          - row [ref=f24e971]:
+            - cell "conf_floor" [ref=f24e972]
+            - cell "0.8" [ref=f24e973]
+            - cell "0.8" [ref=f24e974]
+            - cell "write verdict" [ref=f24e975]
+          - row [ref=f24e976]:
+            - cell "conflict_dup_threshold" [ref=f24e977]
+            - cell "0.6" [ref=f24e978]
+            - cell "0.6" [ref=f24e979]
+            - cell "maintain classification" [ref=f24e980]
+          - row [ref=f24e981]:
+            - cell "correction_confidence" [ref=f24e982]
+            - cell "0.7" [ref=f24e983]
+            - cell "0.7" [ref=f24e984]
+            - cell "write correction source default" [ref=f24e985]
+          - row [ref=f24e986]:
+            - cell "correction_daily_max" [ref=f24e987]
+            - cell "20" [ref=f24e988]
+            - cell "20" [ref=f24e989]
+            - cell "write correction daily cap" [ref=f24e990]
+          - row [ref=f24e991]:
+            - cell "daily_retention_days" [ref=f24e992]
+            - cell "14" [ref=f24e993]
+            - cell "14" [ref=f24e994]
+            - cell "retention · report/status window" [ref=f24e995]
+          - row [ref=f24e996]:
+            - cell "db_size_warn_mb" [ref=f24e997]
+            - cell "2048" [ref=f24e998]
+            - cell "2048" [ref=f24e999]
+            - cell "doctor db_size" [ref=f24e1000]
+          - row [ref=f24e1001]:
+            - cell "dead_days" [ref=f24e1002]
+            - cell "30" [ref=f24e1003]
+            - cell "30" [ref=f24e1004]
+            - cell "report effect" [ref=f24e1005]
+          - row [ref=f24e1006]:
+            - cell "decay_rate" [ref=f24e1007]
+            - cell "1" [ref=f24e1008]
+            - cell "1" [ref=f24e1009]
+            - cell "maintain --decay-audit" [ref=f24e1010]
+          - row [ref=f24e1011]:
+            - cell "diag_dead_warn" [ref=f24e1012]
+            - cell "10" [ref=f24e1013]
+            - cell "10" [ref=f24e1014]
+            - cell "report diagnostics" [ref=f24e1015]
+          - row [ref=f24e1016]:
+            - cell "diag_hot_budget_high" [ref=f24e1017]
+            - cell "0.8" [ref=f24e1018]
+            - cell "0.8" [ref=f24e1019]
+            - cell "report diagnostics" [ref=f24e1020]
+          - row [ref=f24e1021]:
+            - cell "diag_hot_budget_low" [ref=f24e1022]
+            - cell "0.2" [ref=f24e1023]
+            - cell "0.2" [ref=f24e1024]
+            - cell "report diagnostics" [ref=f24e1025]
+          - row [ref=f24e1026]:
+            - cell "diag_recall_led_goal" [ref=f24e1027]
+            - cell "50" [ref=f24e1028]
+            - cell "50" [ref=f24e1029]
+            - cell "report diagnostics" [ref=f24e1030]
+          - row [ref=f24e1031]:
+            - cell "diag_trend_pct" [ref=f24e1032]
+            - cell "50" [ref=f24e1033]
+            - cell "50" [ref=f24e1034]
+            - cell "report diagnostics" [ref=f24e1035]
+          - row [ref=f24e1036]:
+            - cell "distill_max_runes" [ref=f24e1037]
+            - cell "20000" [ref=f24e1038]
+            - cell "20000" [ref=f24e1039]
+            - cell "distill output file rune cap" [ref=f24e1040]
+          - row [ref=f24e1041]:
+            - cell "distill_min_score" [ref=f24e1042]
+            - cell "1" [ref=f24e1043]
+            - cell "1" [ref=f24e1044]
+            - cell "distill output minimum recall count" [ref=f24e1045]
+          - row [ref=f24e1046]:
+            - cell "dolt_log_depth_warn" [ref=f24e1047]
+            - cell "10000" [ref=f24e1048]
+            - cell "10000" [ref=f24e1049]
+            - cell "doctor depth warning" [ref=f24e1050]
+          - row [ref=f24e1051]:
+            - cell "drill_max_days" [ref=f24e1052]
+            - cell "30" [ref=f24e1053]
+            - cell "30" [ref=f24e1054]
+            - cell "maintain --check" [ref=f24e1055]
+          - row [ref=f24e1056]:
+            - cell "dropped_dbs_warn" [ref=f24e1057]
+            - cell "1" [ref=f24e1058]
+            - cell "1" [ref=f24e1059]
+            - cell "doctor dropped_dbs" [ref=f24e1060]
+          - row [ref=f24e1061]:
+            - cell "dup_susp_max" [ref=f24e1062]
+            - cell "20" [ref=f24e1063]
+            - cell "20" [ref=f24e1064]
+            - cell "maintain --check" [ref=f24e1065]
+          - row [ref=f24e1066]:
+            - cell "echo_min_score" [ref=f24e1067]
+            - cell "0.3" [ref=f24e1068]
+            - cell "0.3" [ref=f24e1069]
+            - cell "write echo admission floor" [ref=f24e1070]
+          - row [ref=f24e1071]:
+            - cell "echo_top_k" [ref=f24e1072]
+            - cell "5" [ref=f24e1073]
+            - cell "5" [ref=f24e1074]
+            - cell "write echo top-k cap" [ref=f24e1075]
+          - row [ref=f24e1076]:
+            - cell "echo_topic_match" [ref=f24e1077]
+            - cell "0.4" [ref=f24e1078]
+            - cell "0.4" [ref=f24e1079]
+            - cell "write echo topic-overlap floor" [ref=f24e1080]
+          - row [ref=f24e1081]:
+            - cell "events_retention_days" [ref=f24e1082]
+            - cell "14" [ref=f24e1083]
+            - cell "14" [ref=f24e1084]
+            - cell "events retention" [ref=f24e1085]
+          - row [ref=f24e1086]:
+            - cell "events_volume_warn" [ref=f24e1087]
+            - cell "50000" [ref=f24e1088]
+            - cell "50000" [ref=f24e1089]
+            - cell "doctor event-volume" [ref=f24e1090]
+          - row [ref=f24e1091]:
+            - cell "export_import_max_rows" [ref=f24e1092]
+            - cell "100000" [ref=f24e1093]
+            - cell "100000" [ref=f24e1094]
+            - cell "import row limit" [ref=f24e1095]
+          - row [ref=f24e1096]:
+            - cell "gap_daily_max" [ref=f24e1097]
+            - cell "10" [ref=f24e1098]
+            - cell "10" [ref=f24e1099]
+            - cell "gap candidate daily cap" [ref=f24e1100]
+          - row [ref=f24e1101]:
+            - cell "gap_query_threshold" [ref=f24e1102]
+            - cell "3" [ref=f24e1103]
+            - cell "3" [ref=f24e1104]
+            - cell "gap candidate accrual threshold" [ref=f24e1105]
+          - row [ref=f24e1106]:
+            - cell "hot_events_retention_days" [ref=f24e1107]
+            - cell "30" [ref=f24e1108]
+            - cell "30" [ref=f24e1109]
+            - cell "events retention" [ref=f24e1110]
+          - row [ref=f24e1111]:
+            - cell "invalidated_prune_days" [ref=f24e1112]
+            - cell "90" [ref=f24e1113]
+            - cell "90" [ref=f24e1114]
+            - cell "invalidated prune age (maintain --prune-invalidated)" [ref=f24e1115]
+          - row [ref=f24e1116]:
+            - cell "knowledge_reads_retention_days" [ref=f24e1117]
+            - cell "14" [ref=f24e1118]
+            - cell "14" [ref=f24e1119]
+            - cell "db retention" [ref=f24e1120]
+          - row [ref=f24e1121]:
+            - cell "metering_freshness_warn_h" [ref=f24e1122]
+            - cell "336" [ref=f24e1123]
+            - cell "336" [ref=f24e1124]
+            - cell "doctor metering-freshness" [ref=f24e1125]
+          - row [ref=f24e1126]:
+            - cell "pair_window_minutes" [ref=f24e1127]
+            - cell "30" [ref=f24e1128]
+            - cell "30" [ref=f24e1129]
+            - cell "report effect" [ref=f24e1130]
+          - row [ref=f24e1131]:
+            - cell "pending_age_days" [ref=f24e1132]
+            - cell "7" [ref=f24e1133]
+            - cell "7" [ref=f24e1134]
+            - cell "doctor pending-age" [ref=f24e1135]
+          - row [ref=f24e1136]:
+            - cell "pending_max" [ref=f24e1137]
+            - cell "50" [ref=f24e1138]
+            - cell "50" [ref=f24e1139]
+            - cell "maintain --check" [ref=f24e1140]
+          - row [ref=f24e1141]:
+            - cell "pending_promote_days" [ref=f24e1142]
+            - cell "3" [ref=f24e1143]
+            - cell "3" [ref=f24e1144]
+            - cell "pending promote suggestion (recent N days)" [ref=f24e1145]
+          - row [ref=f24e1146]:
+            - cell "pending_promote_min_runes" [ref=f24e1147]
+            - cell "40" [ref=f24e1148]
+            - cell "40" [ref=f24e1149]
+            - cell "pending promote suggestion (min body runes)" [ref=f24e1150]
+          - row [ref=f24e1151]:
+            - cell "plugin_version_gap_minors" [ref=f24e1152]
+            - cell "2" [ref=f24e1153]
+            - cell "2" [ref=f24e1154]
+            - cell "doctor plugin-version-gap" [ref=f24e1155]
+          - row [ref=f24e1156]:
+            - cell "recall_audit_min_bad" [ref=f24e1157]
+            - cell "2" [ref=f24e1158]
+            - cell "2" [ref=f24e1159]
+            - cell "maintain --recall-audit listing floor" [ref=f24e1160]
+          - row [ref=f24e1161]:
+            - cell "recall_audit_recommend_min" [ref=f24e1162]
+            - cell "2" [ref=f24e1163]
+            - cell "2" [ref=f24e1164]
+            - cell "maintain --recall-audit recommend supersede floor (below → hold)" [ref=f24e1165]
+          - row [ref=f24e1166]:
+            - cell "recall_event_retention_days" [ref=f24e1167]
+            - cell "90" [ref=f24e1168]
+            - cell "90" [ref=f24e1169]
+            - cell "maintain --prune-invalidated (recall events retention)" [ref=f24e1170]
+          - row [ref=f24e1171]:
+            - cell "recall_warn_writes" [ref=f24e1172]
+            - cell "3" [ref=f24e1173]
+            - cell "3" [ref=f24e1174]
+            - cell "done recall warning" [ref=f24e1175]
+          - row [ref=f24e1176]:
+            - cell "rrf_k" [ref=f24e1177]
+            - cell "60" [ref=f24e1178]
+            - cell "60" [ref=f24e1179]
+            - cell "read fallback re-ranking" [ref=f24e1180]
+          - row [ref=f24e1181]:
+            - cell "secrets_scan_row_limit" [ref=f24e1182]
+            - cell "10000" [ref=f24e1183]
+            - cell "10000" [ref=f24e1184]
+            - cell "doctor secrets row limit" [ref=f24e1185]
+          - row [ref=f24e1186]:
+            - cell "session_knowledge_days" [ref=f24e1187]
+            - cell "1" [ref=f24e1188]
+            - cell "1" [ref=f24e1189]
+            - cell "session knowledge minimum interval" [ref=f24e1190]
+          - row [ref=f24e1191]:
+            - cell "stale_days" [ref=f24e1192]
+            - cell "90" [ref=f24e1193]
+            - cell "90" [ref=f24e1194]
+            - cell "maintain --stale·report" [ref=f24e1195]
+          - row [ref=f24e1196]:
+            - cell "stale_score_threshold" [ref=f24e1197]
+            - cell "70" [ref=f24e1198]
+            - cell "70" [ref=f24e1199]
+            - cell "maintain --age-audit over-threshold marking" [ref=f24e1200]
+          - row [ref=f24e1201]:
+            - cell "stale_sessions" [ref=f24e1202]
+            - cell "3" [ref=f24e1203]
+            - cell "3" [ref=f24e1204]
+            - cell "done" [ref=f24e1205]
+          - row [ref=f24e1206]:
+            - cell "stale_ttl_days" [ref=f24e1207]
+            - cell "180" [ref=f24e1208]
+            - cell "180" [ref=f24e1209]
+            - cell "maintain --age-audit score TTL saturation" [ref=f24e1210]
+          - row [ref=f24e1211]:
+            - cell "stall_hot_h" [ref=f24e1212]
+            - cell "48" [ref=f24e1213]
+            - cell "48" [ref=f24e1214]
+            - cell "doctor·maintain" [ref=f24e1215]
+          - row [ref=f24e1216]:
+            - cell "stall_write_h" [ref=f24e1217]
+            - cell "72" [ref=f24e1218]
+            - cell "72" [ref=f24e1219]
+            - cell "doctor·maintain" [ref=f24e1220]
+          - row [ref=f24e1221]:
+            - cell "starved_days" [ref=f24e1222]
+            - cell "30" [ref=f24e1223]
+            - cell "30" [ref=f24e1224]
+            - cell "maintain --recall-starved" [ref=f24e1225]
+          - row [ref=f24e1226]:
+            - cell "state_snapshot_max" [ref=f24e1227]
+            - cell "3" [ref=f24e1228]
+            - cell "3" [ref=f24e1229]
+            - cell "hot" [ref=f24e1230]
+          - row [ref=f24e1231]:
+            - cell "state_stale_days" [ref=f24e1232]
+            - cell "14" [ref=f24e1233]
+            - cell "14" [ref=f24e1234]
+            - cell "maintain --stale-state" [ref=f24e1235]
+          - row [ref=f24e1236]:
+            - cell "stray_dbs_warn" [ref=f24e1237]
+            - cell "0" [ref=f24e1238]
+            - cell "0" [ref=f24e1239]
+            - cell "doctor stray_dbs" [ref=f24e1240]
+          - row [ref=f24e1241]:
+            - cell "suggest_min_score" [ref=f24e1242]
+            - cell "0.15" [ref=f24e1243]
+            - cell "0.15" [ref=f24e1244]
+            - cell "read suggestions" [ref=f24e1245]
+          - row [ref=f24e1246]:
+            - cell "suggest_scan_cap" [ref=f24e1247]
+            - cell "5000" [ref=f24e1248]
+            - cell "5000" [ref=f24e1249]
+            - cell "read suggestions" [ref=f24e1250]
+          - row [ref=f24e1251]:
+            - cell "survived_decay_relief" [ref=f24e1252]
+            - cell "0" [ref=f24e1253]
+            - cell "0" [ref=f24e1254]
+            - cell "survived decay relief (hot·brief·decay-audit)" [ref=f24e1255]
+          - row [ref=f24e1256]:
+            - cell "threshold_snapshots_retention_days" [ref=f24e1257]
+            - cell "90" [ref=f24e1258]
+            - cell "90" [ref=f24e1259]
+            - cell "snapshot retention" [ref=f24e1260]
+          - row [ref=f24e1261]:
+            - cell "update_cache_age_h" [ref=f24e1262]
+            - cell "72" [ref=f24e1263]
+            - cell "72" [ref=f24e1264]
+            - cell "doctor versions cache age" [ref=f24e1265]
+          - row [ref=f24e1266]:
+            - cell "vault_digest_confidence" [ref=f24e1267]
+            - cell "0.6" [ref=f24e1268]
+            - cell "0.6" [ref=f24e1269]
+            - cell "write vault_digest source default confidence" [ref=f24e1270]
+          - row [ref=f24e1271]:
+            - cell "vault_scan_max_files" [ref=f24e1272]
+            - cell "10000" [ref=f24e1273]
+            - cell "10000" [ref=f24e1274]
+            - cell "index vault scan file cap" [ref=f24e1275]
+          - row [ref=f24e1276]:
+            - cell "vault_skip_dirs" [ref=f24e1277]
+            - cell ".obsidian,.trash" [ref=f24e1278]
+            - cell ".obsidian,.trash" [ref=f24e1279]
+            - cell "index vault skip dirs (comma list)" [ref=f24e1280]
+          - row [ref=f24e1281]:
+            - cell "vault_summary_max_runes" [ref=f24e1282]
+            - cell "200" [ref=f24e1283]
+            - cell "200" [ref=f24e1284]
+            - cell "index vault summary truncation runes" [ref=f24e1285]
+          - row [ref=f24e1286]:
+            - cell "weekly_rollups_retention_days" [ref=f24e1287]
+            - cell "90" [ref=f24e1288]
+            - cell "90" [ref=f24e1289]
+            - cell "rollup retention" [ref=f24e1290]
+          - row [ref=f24e1291]:
+            - cell "work_state_resolved_retention_days" [ref=f24e1292]
+            - cell "90" [ref=f24e1293]
+            - cell "90" [ref=f24e1294]
+            - cell "maintain --stale-state resolved cleanup" [ref=f24e1295]
+          - row [ref=f24e1296]:
+            - cell "zero_near_min_read" [ref=f24e1297]
+            - cell "10" [ref=f24e1298]
+            - cell "10" [ref=f24e1299]
+            - cell "doctor zero-near" [ref=f24e1300]
+          - row [ref=f24e1301]:
+            - cell "zero_near_warn_pct" [ref=f24e1302]
+            - cell "30" [ref=f24e1303]
+            - cell "30" [ref=f24e1304]
+            - cell "doctor zero-near" [ref=f24e1305]
+          - row [ref=f24e1306]:
+            - cell "hot_budget" [ref=f24e1307]
+            - cell "2000" [ref=f24e1308]
+            - cell "2000" [ref=f24e1309]
+            - cell [ref=f24e1310]
+          - row [ref=f24e1311]:
+            - cell "backup_keep" [ref=f24e1312]
+            - cell "14" [ref=f24e1313]
+            - cell "14" [ref=f24e1314]
+            - cell [ref=f24e1315]
+          - row [ref=f24e1316]:
+            - cell "backup_interval_h" [ref=f24e1317]
+            - cell "24" [ref=f24e1318]
+            - cell "24" [ref=f24e1319]
+            - cell [ref=f24e1320]
+          - row [ref=f24e1321]:
+            - cell "exposure_profile" [ref=f24e1322]
+            - cell "minimal 오버라이드" [ref=f24e1323]:
+              - text: minimal
+              - generic [ref=f24e1324]: 오버라이드
+            - cell "normal" [ref=f24e1325]
+            - cell [ref=f24e1326]
+          - row [ref=f24e1327]:
+            - cell "vocab_tags" [ref=f24e1328]
+            - cell [ref=f24e1329]
+            - cell [ref=f24e1330]
+            - cell [ref=f24e1331]
+          - row [ref=f24e1332]:
+            - cell "vocab_domains" [ref=f24e1333]
+            - cell "career,game-design,obsidian-vault,tooling,collaboration 오버라이드" [ref=f24e1334]:
+              - text: career,game-design,obsidian-vault,tooling,collaboration
+              - generic [ref=f24e1335]: 오버라이드
+            - cell [ref=f24e1336]
+            - cell [ref=f24e1337]
+          - row [ref=f24e1338]:
+            - cell "backup_encrypt" [ref=f24e1339]
+            - cell "false" [ref=f24e1340]
+            - cell "false" [ref=f24e1341]
+            - cell [ref=f24e1342]
+          - row [ref=f24e1343]:
+            - cell "auto_mode" [ref=f24e1344]
+            - cell "off" [ref=f24e1345]
+            - cell "off" [ref=f24e1346]
+            - cell [ref=f24e1347]
+      - generic [ref=f24e1348]:
+        - generic [ref=f24e1349]:
+          - generic [ref=f24e1350]:
+            - generic [ref=f24e1351]: doctor 체크
+            - generic [ref=f24e1352]: 29 · ok 18 · warn 6 · fail 0 · skip 5
+          - generic [ref=f24e1353]:
+            - generic [ref=f24e1354]:
+              - generic [ref=f24e1355]: 정상
+              - generic [ref=f24e1358]: hook-file
+            - generic [ref=f24e1359]:
+              - generic [ref=f24e1360]: 정상
+              - generic [ref=f24e1363]: db
+            - generic [ref=f24e1364]:
+              - generic [ref=f24e1365]: 정상
+              - generic [ref=f24e1368]: schema
+            - generic [ref=f24e1369]:
+              - generic [ref=f24e1370]: 정상
+              - generic [ref=f24e1373]: integrity
+            - generic [ref=f24e1374]:
+              - generic [ref=f24e1375]: 정상
+              - generic [ref=f24e1378]: last-seen
+            - generic [ref=f24e1379]:
+              - generic [ref=f24e1380]: 정상
+              - generic [ref=f24e1383]: port
+            - generic [ref=f24e1384]:
+              - generic [ref=f24e1385]: 정상
+              - generic [ref=f24e1388]: backup-age
+            - generic [ref=f24e1389]:
+              - generic [ref=f24e1390]: 주의
+              - generic [ref=f24e1393]: conflicts
+            - generic [ref=f24e1394]:
+              - generic [ref=f24e1395]: 정상
+              - generic [ref=f24e1398]: zero-near
+            - generic [ref=f24e1399]:
+              - generic [ref=f24e1400]: 주의
+              - generic [ref=f24e1403]: pending-age
+            - generic [ref=f24e1404]:
+              - generic [ref=f24e1405]: 정상
+              - generic [ref=f24e1408]: event-volume
+            - generic [ref=f24e1409]:
+              - generic [ref=f24e1410]: 정상
+              - generic [ref=f24e1413]: backup-key
+            - generic [ref=f24e1414]:
+              - generic [ref=f24e1415]: 정상
+              - generic [ref=f24e1418]: meta-hygiene
+            - generic [ref=f24e1419]:
+              - generic [ref=f24e1420]: 정상
+              - generic [ref=f24e1423]: update
+            - generic [ref=f24e1424]:
+              - generic [ref=f24e1425]: 정상
+              - generic [ref=f24e1428]: recall-starved
+            - generic [ref=f24e1429]:
+              - generic [ref=f24e1430]: 정상
+              - generic [ref=f24e1433]: metering-freshness
+            - generic [ref=f24e1434]:
+              - generic [ref=f24e1435]: 정상
+              - generic [ref=f24e1438]: secrets
+            - generic [ref=f24e1439]:
+              - generic [ref=f24e1440]: 정상
+              - generic [ref=f24e1443]: dolt_log_depth
+            - generic [ref=f24e1444]:
+              - generic [ref=f24e1445]: skip
+              - generic [ref=f24e1448]: db_size
+            - generic [ref=f24e1449]:
+              - generic [ref=f24e1450]: 주의
+              - generic [ref=f24e1453]: dropped_dbs
+            - generic [ref=f24e1454]:
+              - generic [ref=f24e1455]: 주의
+              - generic [ref=f24e1458]: stray_dbs
+            - generic [ref=f24e1459]:
+              - generic [ref=f24e1460]: skip
+              - generic [ref=f24e1463]: engine-footprint
+            - generic [ref=f24e1464]:
+              - generic [ref=f24e1465]: skip
+              - generic [ref=f24e1468]: engine
+            - generic [ref=f24e1469]:
+              - generic [ref=f24e1470]: 정상
+              - generic [ref=f24e1473]: versions
+            - generic [ref=f24e1474]:
+              - generic [ref=f24e1475]: skip
+              - generic [ref=f24e1478]: hook-path
+            - generic [ref=f24e1479]:
+              - generic [ref=f24e1480]: skip
+              - generic [ref=f24e1483]: dsn-class
+            - generic [ref=f24e1484]:
+              - generic [ref=f24e1485]: 주의
+              - generic [ref=f24e1488]: collection-freshness
+            - generic [ref=f24e1489]:
+              - generic [ref=f24e1490]: 주의
+              - generic [ref=f24e1493]: plugin-version-gap
+            - generic [ref=f24e1494]:
+              - generic [ref=f24e1495]: 정상
+              - generic [ref=f24e1498]: service-remnant
+          - paragraph [ref=f24e1499]: doctor --list-checks · 29
+        - generic [ref=f24e1501]:
+          - generic [ref=f24e1502]:
+            - generic [ref=f24e1503]: 엔진
+            - generic [ref=f24e1504]: doltgres
+            - link "보기" [ref=f24e1505] [cursor=pointer]:
+              - /url: /graph
+          - generic [ref=f24e1506]:
+            - generic [ref=f24e1507]:
+              - generic [ref=f24e1508]: native
+              - generic [ref=f24e1509]: mode
+            - generic [ref=f24e1510]:
+              - generic [ref=f24e1511]: "3616"
+              - generic [ref=f24e1512]: depth
+        - generic [ref=f24e1514]:
+          - generic [ref=f24e1515]:
+            - generic [ref=f24e1516]: 용의 리스트
+            - generic [ref=f24e1517]:
+              - generic [ref=f24e1518]: 모순
+              - generic [ref=f24e1519]: "1"
+            - generic [ref=f24e1520]:
+              - generic [ref=f24e1521]: 중복
+              - generic [ref=f24e1522]: "6"
+            - generic [ref=f24e1523]:
+              - generic [ref=f24e1524]: 미접촉
+              - generic [ref=f24e1525]: "0"
+          - generic [ref=f24e1526]:
+            - generic [ref=f24e1527]:
+              - generic [ref=f24e1528]:
+                - generic [ref=f24e1529]: 모순
+                - generic [ref=f24e1530]: "#14 · #31966 · #31967"
+              - generic [ref=f24e1531]: flint 기술 스택
+            - generic [ref=f24e1532]:
+              - generic [ref=f24e1533]:
+                - generic [ref=f24e1534]: 중복
+                - generic [ref=f24e1535]: "#19 · #910663"
+              - generic [ref=f24e1536]: Doltgres 충돌 유도 절차
+            - generic [ref=f24e1537]:
+              - generic [ref=f24e1538]:
+                - generic [ref=f24e1539]: 중복
+                - generic [ref=f24e1540]: "#15 · #910661"
+              - generic [ref=f24e1541]: flint exit code
+          - generic [ref=f24e1542]:
+            - generic [ref=f24e1543]: 숨김
+            - generic [ref=f24e1544]: "4"
+            - text: 건 —
+            - generic [ref=f24e1545] [cursor=pointer]: 유지보수 탭에서 전체 보기 →
+        - generic [ref=f24e1547]:
+          - generic [ref=f24e1548]: curation
+          - generic [ref=f24e1550]:
+            - generic [ref=f24e1551]:
+              - generic [ref=f24e1552]: "14"
+              - generic [ref=f24e1553]: approve_done
+            - generic [ref=f24e1554]:
+              - generic [ref=f24e1555]: "3"
+              - generic [ref=f24e1556]: maintain_supersede
+            - generic [ref=f24e1557]:
+              - generic [ref=f24e1558]: "0"
+              - generic [ref=f24e1559]: maintain_expire
+            - generic [ref=f24e1560]:
+              - generic [ref=f24e1561]: "0"
+              - generic [ref=f24e1562]: maintain_prune_rows
+            - generic [ref=f24e1563]:
+              - generic [ref=f24e1564]: "0"
+              - generic [ref=f24e1565]: import_added
+            - generic [ref=f24e1566]:
+              - generic [ref=f24e1567]: "0"
+              - generic [ref=f24e1568]: import_skipped
+            - generic [ref=f24e1569]:
+              - generic [ref=f24e1570]: "0"
+              - generic [ref=f24e1571]: approve_not_found
+            - generic [ref=f24e1572]:
+              - generic [ref=f24e1573]: "0"
+              - generic [ref=f24e1574]: approve_supersede_err
+      - generic [ref=f24e1575]: 기준 26.12.10
+  - dialog [aria-hidden] [ref=f24e1577]:
+    - generic [ref=f24e1578]:
+      - heading [level=2] [ref=f24e1579]: 설정
+      - button [ref=f24e1580] [cursor=pointer]: ✕
+    - generic [ref=f24e1581]:
+      - generic [ref=f24e1582]:
+        - generic [ref=f24e1583]: 언어
+        - group [ref=f24e1584]:
+          - button [ref=f24e1585] [cursor=pointer]: 시스템
+          - button [pressed] [ref=f24e1586] [cursor=pointer]: 한국어
+          - button [ref=f24e1587] [cursor=pointer]: English
+      - generic [ref=f24e1588]:
+        - generic [ref=f24e1589]: 테마
+        - group [ref=f24e1590]:
+          - button [ref=f24e1591] [cursor=pointer]: 시스템
+          - button [pressed] [ref=f24e1592] [cursor=pointer]: 다크
+          - button [ref=f24e1593] [cursor=pointer]: 라이트
+      - generic [ref=f24e1594]:
+        - generic [ref=f24e1595]: 시간대
+        - group [ref=f24e1596]:
+          - button [pressed] [ref=f24e1597] [cursor=pointer]: 로컬
+          - button [ref=f24e1598] [cursor=pointer]: UTC
+      - generic [ref=f24e1599]:
+        - generic [ref=f24e1600]: 리포트 창
+        - group [ref=f24e1601]:
+          - button [ref=f24e1602] [cursor=pointer]: 7일
+          - button [pressed] [ref=f24e1603] [cursor=pointer]: 14일
+      - generic [ref=f24e1604]:
+        - generic [ref=f24e1605]: 자동 갱신
+        - group [ref=f24e1606]:
+          - button [pressed] [ref=f24e1607] [cursor=pointer]: 끔
+          - button [ref=f24e1608] [cursor=pointer]: 30초
+          - button [ref=f24e1609] [cursor=pointer]: 60초
+          - button [ref=f24e1610] [cursor=pointer]: 5분
+          - button [ref=f24e1611] [cursor=pointer]: 15분
+    - generic [ref=f24e1612]:
+      - paragraph [ref=f24e1613]: 이 브라우저에만 저장됩니다
+      - generic [ref=f24e1614]:
+        - button [ref=f24e1615] [cursor=pointer]: URL 복사
+        - button [ref=f24e1616] [cursor=pointer]: 기본값으로 초기화

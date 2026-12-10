@@ -3,8 +3,10 @@ package tabs
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"html/template"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -57,19 +59,7 @@ func healthSignals(n int) []ops.HealthSignalCard {
 	return out
 }
 
-func TestTabsDefinesExist(t *testing.T) {
-	tmpl := parseTabsTmpl(t)
-	for _, name := range []string{
-		"tabs_area", "tabs_health_body", "tabs_pending_body",
-		"tabs_maintain_body", "tabs_tuning_body", "tabs_ops_body", "tabs_lineage_node",
-	} {
-		if tmpl.Lookup(name) == nil {
-			t.Fatalf("template %q not defined after parse", name)
-		}
-	}
-}
-
-func TestTabsAreaFiveStatesBinds(t *testing.T) {
+func fullTabsData() Data {
 	data := tabsTestData()
 	data.Tabs = ops.TabsData{
 		Health: ops.HealthTab{
@@ -94,13 +84,26 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 				{Kind: "stale", IDs: []int{974}, Topic: "오래된 노트", Days: 90, NeverRead: true},
 			},
 			CountConflict: 1, CountDup: 1, CountStale: 1,
-			Lines: []ops.LineageNode{{ID: 30, Children: []ops.LineageNode{{ID: 20, Children: []ops.LineageNode{{ID: 10}}}}}},
 		},
 		Tuning: ops.TuningTab{
-			Available: true,
+			Available:    true,
+			AutoMode:     "shadow",
+			LastShadowAt: "12-09 08:15",
 			Rows: []ops.TuningRow{
 				{Key: "conf_floor", Value: "0.85", Default: "0.75", Consumer: "회상 신뢰도 바닥", Override: true},
-				{Key: "hot_budget", Value: "2000", Default: "2000", Consumer: "시작 요약 예산"},
+				{Key: "stale_days", Value: "90", Default: "90"},
+			},
+			TierCaps: []ops.TuningTierCap{
+				{Channel: "manual", Value: 1, Default: 1, ValueText: "1", WidthPct: 100},
+				{Channel: "hook", Value: 0.9, Default: 0.9, ValueText: "0.9", WidthPct: 90},
+				{Channel: "import", Value: 0.8, Default: 0.8, ValueText: "0.8", WidthPct: 80},
+			},
+			Changes: []ops.TuningChange{
+				{Key: "conf_floor", OldValue: "0.80", NewValue: "0.85", Origin: "auto", Trigger: "zero_near_high", Rationale: "빈 검색 근접 대응", TS: "11-27 14:02"},
+				{Key: "stale_days", OldValue: "90", NewValue: "75", Origin: "manual", Trigger: "", Rationale: "저장 성장에 맞춰 조정", TS: "11-24 09:31"},
+			},
+			Predictions: []ops.TuningPrediction{
+				{Key: "conf_floor", Cur: "0.80", New: "0.85", Trigger: "zero_near_high", Rationale: "빈 검색 근접 31% → 24% 예상"},
 			},
 		},
 		Ops: ops.OpsTab{
@@ -113,12 +116,14 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 			CountsOK: 1, CountsWarn: 1, CountsFail: 1, CountsSkip: 1,
 			SuspectsPreview: []ops.MaintainSuspect{{Kind: "dup", IDs: []int{1019}, Topic: "로그 홀더 조건"}},
 			HiddenCount:     2,
-			EngineStats:     []ops.OpsStat{{Key: "mode", Value: "native"}},
 		},
 	}
 	data.Report.Curation.ApproveDone = 7
-	html := renderTabsArea(t, data)
+	return data
+}
 
+func TestTabsAreaFiveStatesBinds(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
 	if got := strings.Count(html, `type="radio"`); got != 5 {
 		t.Errorf("라디오 입력 = %d, want 5", got)
 	}
@@ -128,21 +133,12 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		`<span class="num">2</span><span data-i18n="tab.health.alerts">`,
 		"미터링 침묵",
 		"계측 배선 점검",
-		"signal-status--warn",
-		"#201", "+9d", "만료", "만료 임박", "승급 후보", "보류",
-		"badge--alert", "badge--warn",
-		"모순", "중복", "미접촉", ">90<span", "일 미접촉",
-		`href="/graph"`,
-		"lineage-node", "lineage-children",
-		"conf_floor", "0.85", "tuning-override", "오버라이드",
-		"ops-dot--ok", "ops-dot--warn", "ops-dot--fail", "ops-dot--skip",
-		`>2</span>건`, `data-i18n="tab.ops.hidden"`,
-		"native", "mode",
+		"#201", "+9d",
+		"포트 구성", "경과", "90",
+		"0.80 → 0.85", "11-27 14:02",
 		`class="ops-cnt-value num">7<`,
-		`>300s<`, "2026-11-30T09:00:00Z",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("tabs_area 렌더 결과에 %q 없음", want)
@@ -150,18 +146,259 @@ func TestTabsAreaFiveStatesBinds(t *testing.T) {
 	}
 }
 
-func TestTabsHealthAllNormal(t *testing.T) {
+func TestTabsPencilValues(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		"background:var(--fill-muted);border-radius:8px;padding:1px 6px",
+		"font-family:var(--font-mono),monospace;font-size:10px;font-weight:600;color:var(--text-secondary)",
+		"padding:16px;flex-direction:column;gap:14px",
+		"#flint-tabs>#flint-tab-pending-panel,#flint-tabs>#flint-tab-maintain-panel{gap:10px}",
+		"background:var(--status-ok-bg);border-radius:10px;padding:14px 16px",
+		"width:10px;height:10px;border-radius:5px",
+		"repeat(3,minmax(0,1fr));gap:10px",
+		"gap:5px;padding:10px 12px;border-radius:9px;background:var(--surface-sunken)",
+		"outline:1px solid var(--line);outline-offset:-0.5px",
+		"padding:1px 6px;border-radius:4px;font-size:9px",
+		"font-size:9px;color:var(--text-muted)",
+		"gap:7px;padding:10px 12px;border-radius:9px",
+		"repeat(2,minmax(0,1fr));gap:10px",
+		"font-size:12px;font-weight:600;color:var(--text-primary)",
+		"gap:4px;min-width:0;padding:9px 11px;border-radius:8px",
+		"border:1px dashed var(--line)",
+		"height:7px;border-radius:4px",
+		"padding:0px 4px",
+		"width:14px",
+		"width:1px;height:22px",
+		"gap:1px",
+		"gap:6px;padding:10px 12px;border-radius:9px",
+		"font-size:16px;font-weight:600",
+		"color:var(--accent-bright)",
+		"padding:2px 7px;border-radius:5px",
+		"padding:2px 8px;border-radius:5px",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("탭 인라인 CSS에 pencil 값 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsSigGridAndBodyPaddingRegression(t *testing.T) {
 	data := tabsTestData()
 	data.Tabs.Health = ops.HealthTab{AllNormal: true, Signals: healthSignals(9)}
 	html := renderTabsArea(t, data)
-	if !strings.Contains(html, `data-i18n="tab.health.all_clear"`) {
-		t.Error("전체 정상 배너 없음")
+	for _, want := range []string{
+		"#flint-tabs>.tab-panel{padding:16px;flex-direction:column;gap:14px}",
+		"#flint-tabs .signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("건강 신호 3열/바디 패딩 규칙 없음: %q", want)
+		}
 	}
-	if got := strings.Count(html, "signal-status signal-status--ok"); got != 9 {
-		t.Errorf("signal-status--ok 수 = %d, want 9", got)
+	media768 := regexp.MustCompile(`@media \(max-width:768px\)\{[^@]*\}`).FindString(html)
+	if media768 == "" {
+		t.Fatal("768 반응형 블록 없음")
 	}
-	if strings.Contains(html, "signal-status--warn") {
-		t.Error("정상 상태에서 warn 톤 렌더됨")
+	if !strings.Contains(html, "#flint-tabs .signal-grid,#flint-tabs .suspect-grid,#flint-tabs .pending-grid,#flint-tabs .tuning-grid,#flint-tabs .tier-row,#flint-tabs .tl-grid{grid-template-columns:minmax(0,1fr)}") {
+		t.Error("390 단일열 축소 규칙 없음")
+	}
+}
+
+func TestTabsPanelDisplayCascade(t *testing.T) {
+	html := renderTabsArea(t, tabsTestData())
+	if !strings.Contains(html, "#flint-tabs>.tab-panel{display:none}") {
+		t.Error("비활성 패널 display:none 규칙 없음")
+	}
+	for i := 1; i <= 5; i++ {
+		want := fmt.Sprintf(":checked~.tab-panel:nth-of-type(%d){display:flex}", i)
+		if !strings.Contains(html, want) {
+			t.Errorf("활성 패널 %d display:flex 규칙 없음", i)
+		}
+	}
+	panelRule := regexp.MustCompile(`#flint-tabs>\.tab-panel\{[^}]*\}`)
+	for _, m := range panelRule.FindAllString(html, -1) {
+		if m == "#flint-tabs>.tab-panel{display:none}" {
+			continue
+		}
+		if strings.Contains(m, "display:") {
+			t.Errorf("레이아웃 규칙이 display를 덮어씀: %s", m)
+		}
+	}
+}
+
+func TestTabsPendingVerdictBadgesAndActions(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`data-i18n="tab.pending.verdict.expire"`,
+		`data-i18n="tab.pending.verdict.promote"`,
+		`data-i18n="tab.pending.expiring_soon"`,
+		`data-action="approve"`,
+		`data-action="hold"`,
+		`class="pbtn pbtn--approve"`,
+		`class="pbtn pbtn--hold"`,
+		`data-id="201"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("승인 카드에 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsMaintainCards(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`suspect-card`,
+		`#988 vs #1043`,
+		`#1019 · #1043`,
+		`data-i18n="tab.maintenance.supersede"`,
+		`data-i18n="tab.maintenance.prune"`,
+		`data-i18n="tab.maintenance.hint"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("유지보수 카드에 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsTuningTierTimelineShadow(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`data-i18n="tab.tuning.tier_cap"`,
+		`data-i18n="tab.tuning.tier.manual"`,
+		`data-i18n="tab.tuning.tier.hook"`,
+		`data-i18n="tab.tuning.tier.import"`,
+		`width:100%`,
+		`width:90%`,
+		`width:80%`,
+		`>1</span>`, `>0.9</span>`, `>0.8</span>`,
+		`data-i18n="tab.tuning.changes"`,
+		`timeline-rail`,
+		`tl-dot--latest`,
+		`0.80 → 0.85`,
+		`data-i18n="tab.tuning.shadow"`,
+		`data-i18n="tab.tuning.shadow.badge"`,
+		`pred-cur`, `pred-arrow`, `pred-next`,
+		`빈 검색 근접 31% → 24% 예상`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("튜닝 탭에 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsTuningEmptyStates(t *testing.T) {
+	data := tabsTestData()
+	data.Tabs.Tuning = ops.TuningTab{Available: true, Rows: []ops.TuningRow{{Key: "conf_floor", Value: "0.8", Default: "0.8"}}}
+	html := renderTabsArea(t, data)
+	if !strings.Contains(html, `data-i18n="tab.tuning.changes.empty"`) {
+		t.Error("변경 이력 빈 상태 없음")
+	}
+	if strings.Contains(html, `class="pred-card"`) {
+		t.Error("예측 없을 때 pred 카드 렌더됨")
+	}
+}
+
+func TestTabsTuningKeyGridAndAutoModeChip(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`data-i18n="tab.tuning.thresholds"`,
+		`class="tuning-grid"`,
+		`class="tkey-card"`,
+		`tkey-key">conf_floor<`,
+		`tkey-cur">0.85<`,
+		`data-i18n-fmt="tab.tuning.default_fmt"`,
+		`data-i18n-args="0.75"`,
+		`data-i18n="tab.tuning.override"`,
+		`회상 신뢰도 바닥`,
+		`data-i18n-fmt="tab.tuning.auto_mode_fmt"`,
+		`data-i18n-args="shadow"`,
+		`data-i18n-fmt="tab.tuning.auto_last_fmt"`,
+		`data-i18n-args="12-09 08:15"`,
+		`#flint-tabs .tuning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("튜닝 키 그리드/모드 칩에 %q 없음", want)
+		}
+	}
+	if strings.Count(html, `class="tkey-card"`) != 2 {
+		t.Error("튜닝 키 카드 2장 미렌더")
+	}
+
+	empty := tabsTestData()
+	empty.Tabs.Tuning = ops.TuningTab{Available: true}
+	html = renderTabsArea(t, empty)
+	if !strings.Contains(html, `data-i18n="tab.tuning.keys.empty"`) {
+		t.Error("키 없음 빈 상태 안내 없음")
+	}
+	if strings.Contains(html, `class="tkey-card"`) {
+		t.Error("키 없을 때 tkey 카드 렌더됨")
+	}
+
+	noShadowTS := tabsTestData()
+	noShadowTS.Tabs.Tuning = ops.TuningTab{Available: true, AutoMode: "off", Rows: []ops.TuningRow{{Key: "conf_floor", Value: "0.8", Default: "0.8"}}}
+	html = renderTabsArea(t, noShadowTS)
+	if !strings.Contains(html, `data-i18n-args="off"`) {
+		t.Error("auto_mode off 칩 없음")
+	}
+	if strings.Contains(html, `data-i18n-fmt="tab.tuning.auto_last_fmt"`) {
+		t.Error("관측 시각 없을 때 last 칩 렌더됨")
+	}
+}
+
+func TestTabsOpsHiddenStripLinkSwitchesTab(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	if !strings.Contains(html, `<label for="flint-tab-maintain" class="hidden-link" data-i18n-fmt="tab.ops.hidden_full"`) {
+		t.Error(`hidden-strip must be <label for="flint-tab-maintain" class="hidden-link">`)
+	}
+}
+
+func TestTabsOpsDoctorTiles(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`data-i18n-fmt="tab.ops.head"`,
+		`data-i18n-fmt="tab.ops.head_sub"`,
+		`ops-tile--warn`, `ops-tile--fail`,
+		`ops-dot--ok`, `ops-dot--warn`, `ops-dot--fail`, `ops-dot--skip`,
+		`data-i18n-fmt="tab.ops.maintain_compact"`,
+		`data-i18n-fmt="tab.ops.hidden_full"`,
+		`data-i18n="tab.ops.curation"`,
+		`data-i18n="tab.ops.cnt.approve_done"`,
+		`data-i18n="tab.ops.cnt.supersede_err"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("운영 탭에 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsOpsDoctorGridCSS(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`#flint-tabs .ops-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}`,
+		`#flint-tabs .ops-tile-name{flex:1;min-width:0;font-size:11px;font-weight:600;line-height:1.35;color:var(--text-primary);overflow-wrap:break-word}`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("자가진단 그리드 CSS에 %q 없음", want)
+		}
+	}
+	if strings.Contains(html, `#flint-tabs .ops-tile-name{font-size:11px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`) {
+		t.Error("자가진단 타일 라벨에 ellipsis 잔존")
+	}
+}
+
+func TestTabsOpsCardsOneLineLayout(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	for _, want := range []string{
+		`#flint-tabs .ops-tile{display:flex;align-items:center;gap:4px;min-width:0;padding:9px 11px;`,
+		`#flint-tabs .ops-mc-id{font-family:var(--font-mono),monospace;font-size:11px;font-weight:600;color:var(--text-primary);white-space:nowrap;flex:none}`,
+		`#flint-tabs .ops-mc-why{flex:1;min-width:0;font-size:10px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`,
+		`#flint-tabs .ops-cnt{display:flex;align-items:baseline;gap:5px;min-width:0;padding:9px 11px;`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("운영 카드 한 줄 배치 CSS에 %q 없음", want)
+		}
+	}
+	if strings.Contains(html, `ops-tile-head`) || strings.Contains(html, `ops-tile-spacer`) {
+		t.Error("자가진단 타일에 세로 스택 래퍼 잔존")
 	}
 }
 
@@ -178,7 +415,7 @@ func TestTabsPendingUnavailableAndEmpty(t *testing.T) {
 	if !strings.Contains(html, `data-i18n="tab.pending.empty"`) {
 		t.Error("pending 없음 안내 없음")
 	}
-	if strings.Contains(html, `class="pending-grid"`) {
+	if strings.Contains(html, `class="pending-card"`) {
 		t.Error("빈 pending에 그리드 렌더됨")
 	}
 }
@@ -190,8 +427,8 @@ func TestTabsMaintainEmpty(t *testing.T) {
 	if !strings.Contains(html, `data-i18n="tab.maintenance.empty"`) {
 		t.Error("유지보수 빈 상태 안내 없음")
 	}
-	if strings.Contains(html, "suspect-card") || strings.Contains(html, "lineage-tree") {
-		t.Error("빈 유지보수에 용의 카드·계보 렌더됨")
+	if strings.Contains(html, `class="suspect-card"`) {
+		t.Error("빈 유지보수에 용의 카드 렌더됨")
 	}
 }
 
@@ -202,20 +439,8 @@ func TestTabsTuningUnavailable(t *testing.T) {
 	if !strings.Contains(html, `data-i18n="tab.tuning.unavailable"`) {
 		t.Error("튜닝 불가 안내 없음")
 	}
-	if strings.Contains(html, `class="tuning-table"`) {
-		t.Error("불가 상태에서 튜닝 테이블 렌더됨")
-	}
-}
-
-func TestTabFootPollingOff(t *testing.T) {
-	data := tabsTestData()
-	data.PollOn = false
-	html := renderTabsArea(t, data)
-	if strings.Contains(html, `data-i18n="nav.auto_refresh_on"`) {
-		t.Error("폴링 꺼짐 상태에서 자동 갱신 안내가 렌더됨")
-	}
-	if !strings.Contains(html, `data-i18n="common.as_of"`) {
-		t.Error("폴링 꺼짐 상태에서도 as_of 스탬프가 있어야 함")
+	if strings.Contains(html, `class="tier-card"`) {
+		t.Error("불가 상태에서 tier 카드 렌더됨")
 	}
 }
 
@@ -260,8 +485,7 @@ func (f *tabsFakeStore) Query(ctx context.Context, sql string, args ...any) ([][
 func (f *tabsFakeStore) Close() {}
 
 func TestTabsBuilderSeam(t *testing.T) {
-	fake := tabsTestData()
-	fake.Tabs.Health = ops.HealthTab{AllNormal: true, Signals: healthSignals(9)}
+	fake := fullTabsData()
 	saved := BuildTabsData
 	t.Cleanup(func() { BuildTabsData = saved })
 	if os.Getenv("SUPERLITE_REAL") != "1" {
