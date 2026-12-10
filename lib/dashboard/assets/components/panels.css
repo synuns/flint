@@ -475,31 +475,37 @@
   text-overflow: ellipsis;
 }
 
-.vb {
+.badge {
   flex: none;
   padding: 2px 7px;
   border-radius: var(--radius-xs);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
+  display: inline-block;
 }
 
-.vb--process {
+.badge--process {
   background: var(--status-process-bg);
   color: var(--text-warn);
 }
 
-.vb--warn {
+.badge--warn {
   background: var(--status-warn-bg);
-  color: #E0A458;
+  color: var(--text-warn);
 }
 
-.vb--alert {
+.badge--alert {
   background: var(--status-alert-bg);
   color: var(--text-danger);
 }
 
-.vb--muted {
+.badge--ok {
+  background: var(--status-ok-bg);
+  color: var(--text-success);
+}
+
+.badge--muted {
   background: var(--status-muted-bg);
   color: var(--text-secondary);
 }

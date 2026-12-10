@@ -6,25 +6,84 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
 }
 
 .heat-head h2,
 .heat-head .heat-title {
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.heat-help {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--heat-help, var(--fill-muted));
+  border-radius: 7px;
+  position: relative;
+}
+
+.heat-help-q {
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 .heat-controls {
-  border: 1px solid var(--dark-line);
+  display: inline-flex;
+  gap: 2px;
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 2px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-left: auto;
 }
 
-.band .heat-controls button {
+.heat-controls button {
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  padding: 3px 10px;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  color: var(--ink-2);
+}
+
+.heat-controls button .heat-name {
   font-size: 11px;
+  font-weight: 500;
+}
+
+.heat-controls button .heat-win {
+  font-size: 8px;
+  color: var(--ink-3);
 }
 
 .heat-controls button.active {
+  background: var(--heat-seg, var(--card));
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+
+.heat-controls button.active .heat-name {
   font-weight: 600;
+}
+
+.heat-controls button.active .heat-win {
+  color: var(--accent);
 }
 
 .band > .card {

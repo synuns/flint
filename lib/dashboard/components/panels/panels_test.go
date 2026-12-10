@@ -125,7 +125,7 @@ func TestPanelsRowTemplateRender(t *testing.T) {
 		`표본 부족`,
 		`class="pending-card"`,
 		`#1047`,
-		`vb--process`,
+		`badge--process`,
 		`대기 +3d · demo`,
 		`pbtn--approve`,
 		`pbtn--hold`,

@@ -24,11 +24,10 @@
 }
 
 .band .loop-head h2,
-.band .loop-head .loop-title,
-.band .heat-head h2 {
+.band .loop-head .loop-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text-primary);
   margin: 0;
 }
 

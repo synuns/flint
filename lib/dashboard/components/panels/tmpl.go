@@ -112,11 +112,11 @@ const panelsTmpl = `
 <span class="pending-row-id mono" id="id-{{.ID}}">#{{.ID}}</span>
 <span class="pending-row-topic">{{.Topic}}</span>
 <span class="panel-spacer"></span>
-{{if eq .Verdict "expire"}}<span class="vb vb--alert" data-i18n="tab.pending.verdict.expire">만료</span>
-{{else if .ExpiringSoon}}<span class="vb vb--warn" data-i18n="tab.pending.expiring_soon">만료 임박</span>
-{{else if eq .Verdict "promote"}}<span class="vb vb--process" data-i18n="tab.pending.verdict.promote">승급 후보</span>
-{{else if eq .Verdict "merge"}}<span class="vb vb--process" data-i18n="tab.pending.verdict.merge">병합 후보</span>
-{{else}}<span class="vb vb--muted" data-i18n="tab.pending.verdict.hold">보류</span>{{end}}
+{{if eq .Verdict "expire"}}<span class="badge badge--alert" data-i18n="tab.pending.verdict.expire">만료</span>
+{{else if .ExpiringSoon}}<span class="badge badge--warn" data-i18n="tab.pending.expiring_soon">만료 임박</span>
+{{else if eq .Verdict "promote"}}<span class="badge badge--process" data-i18n="tab.pending.verdict.promote">승급 후보</span>
+{{else if eq .Verdict "merge"}}<span class="badge badge--process" data-i18n="tab.pending.verdict.merge">병합 후보</span>
+{{else}}<span class="badge badge--muted" data-i18n="tab.pending.verdict.hold">보류</span>{{end}}
 </div>
 <div class="prow prow--meta">
 <span class="pending-row-meta">대기 +{{.AgeDays}}d · {{.Origin}}</span>

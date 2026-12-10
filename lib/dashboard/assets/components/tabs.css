@@ -6,14 +6,9 @@ section.tabs {
 }
 
 #flint-tabs .tab-bar .badge {
-  background: #232824;
-  border-radius: 8px;
   padding: 1px 6px;
   font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
-  font-weight: 600;
-  color: #A6ABA3;
 }
 
 section.tabs[data-slot] #flint-tabs > .tab-bar {

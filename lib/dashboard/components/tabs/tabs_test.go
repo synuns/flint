@@ -180,7 +180,7 @@ func TestTabsPencilValues(t *testing.T) {
 		"모든 신호 문제 없음",
 		"min-height:44px;background:var(--dark-bg)",
 		"border-color:transparent;color:var(--ink);font-weight:600",
-		"font-family:var(--font-mono),monospace;font-size:10px;font-weight:600",
+		"#flint-tabs .ops-tile-head .badge{font-size:9px;padding:1px 5px;border-radius:4px}",
 		"padding:16px;flex-direction:column;gap:14px",
 		"width:10px;height:10px;border-radius:5px",
 		"repeat(3,minmax(0,1fr));gap:10px",

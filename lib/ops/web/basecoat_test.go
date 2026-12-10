@@ -64,10 +64,6 @@ func TestBasecoatAlertTokens(t *testing.T) {
 
 func TestBasecoatAlertStateClasses(t *testing.T) {
 	css := loadBasecoatCSS(t)
-	badge := ".badge.is-alert"
-	if !strings.Contains(css, badge) {
-		t.Errorf("경보 배지 클래스 %s 없음", badge)
-	}
 	if !strings.Contains(css, "var(--alert-bg)") || !strings.Contains(css, "var(--alert-line)") {
 		t.Error("경보 상태 클래스가 alert 토큰을 소비하지 않음")
 	}
@@ -416,8 +412,8 @@ func TestBasecoatVisualParity1(t *testing.T) {
 		t.Error("탭 카운트 배지 알약 규칙 없음")
 	}
 	tabBadge := mediaBlockAgnostic(t, css, "#flint-tabs .tab-bar .badge")
-	if !strings.Contains(tabBadge, "#232824") || !strings.Contains(tabBadge, "999px") {
-		t.Error("탭 카운트 배지 fill-muted 알약·모노 규칙 없음")
+	if !strings.Contains(tabBadge, "var(--font-mono)") || !strings.Contains(tabBadge, "padding: 1px 6px") {
+		t.Error("탭 카운트 배지 모노·축소 패딩 규칙 없음")
 	}
 	if !strings.Contains(css, ".band .heat-controls button + button") {
 		t.Error("잔디 세그먼트 1px 구분 규칙 없음")

@@ -3,17 +3,6 @@ package grass
 const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card heat-card" data-heat-band data-metric="recall" data-metrics="{{.JSON}}">
 <style>
 .heat-card{display:flex;flex-direction:column;gap:12px;position:relative}
-.heat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.heat-head h2{margin:0}
-.heat-help{width:14px;height:14px;background:var(--heat-help,var(--fill-muted));border-radius:7px;position:relative;flex-shrink:0}
-.heat-help-q{position:absolute;left:4.5px;top:1px;font-size:9px;font-weight:600;color:var(--ink-2)}
-.heat-controls{display:inline-flex;gap:2px;background:var(--bg);border-radius:9px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}
-.heat-controls button{border:0;background:transparent;border-radius:7px;padding:5px 14px;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:1px;align-items:flex-start;color:var(--ink-2)}
-.heat-controls button .heat-name{font-size:11px;font-weight:500}
-.heat-controls button .heat-win{font-size:8px;color:var(--ink-3)}
-.heat-controls button.active{background:var(--heat-seg,var(--card));box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
-.heat-controls button.active .heat-name{font-weight:600}
-.heat-controls button.active .heat-win{color:var(--accent)}
 .heat-grid{width:100%;height:auto;display:block}
 .heat-grid text{font-size:9px;fill:var(--ink-3)}
 .heat-c{cursor:pointer}

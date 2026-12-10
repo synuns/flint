@@ -126,17 +126,6 @@
   font-size: 11px;
 }
 
-.hero .badge--alert::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #FBEDE9;
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-
 .hero .hero-diagnosis {
   margin: 0;
   padding: 0;

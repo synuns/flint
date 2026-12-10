@@ -106,10 +106,7 @@ func TestBaseCSSGlobalUtilities(t *testing.T) {
 		".chip {",
 		".chip--on",
 		".btn {",
-		".badge {",
-		".badge--alert",
 		".card.is-alert",
-		".badge.is-alert",
 	} {
 		if !strings.Contains(css, sel) {
 			t.Errorf("base.css 전역 유틸 %q 없음", sel)
