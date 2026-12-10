@@ -226,11 +226,15 @@
 
 @media (max-width: 768px) {
   .band {
-    padding: 16px;
+    padding: 14px;
+    gap: 10px;
+    margin-bottom: 0;
   }
-}
 
-@media (max-width: 390px) {
+  .band > .loop-band {
+    gap: 10px;
+  }
+
   .loop-pipeline {
     flex-direction: column;
   }
@@ -243,5 +247,16 @@
   .loop-pipeline .loop-trans::before,
   .loop-pipeline .loop-trans::after {
     display: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .band {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .band > .loop-band {
+    gap: 9px;
   }
 }

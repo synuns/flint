@@ -77,11 +77,14 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 #flint-tabs .tabs-accordion{display:none}
 #flint-tabs .hidden-link--mobile{display:none}
 @media (max-width: 390px){
-#flint-tabs .tabs-accordion{display:flex;flex-direction:column;gap:8px}
+section.tabs{background:transparent;border:none;overflow:visible}
+#flint-tabs .tabs-accordion{display:flex;flex-direction:column;gap:12px}
 #flint-tabs .tab-panel{display:none !important}
 section.tabs #flint-tabs > .tab-bar{display:none}
-#flint-tabs .tabs-accordion-summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-lg);font-weight:600}
-#flint-tabs .tabs-accordion-item[open] .tabs-accordion-summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+#flint-tabs .tabs-accordion-item{background:var(--card);outline:1px solid var(--line);outline-offset:-0.5px;border-radius:10px;overflow:hidden}
+#flint-tabs .tabs-accordion-summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:11px 12px;font-weight:600;color:var(--text-primary)}
+#flint-tabs .tabs-accordion-item[open] .tabs-accordion-summary{border-bottom:1px solid var(--line)}
+#flint-tabs .tabs-accordion-body{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}
 #flint-tabs .hidden-link--desktop{display:none}
 #flint-tabs .hidden-link--mobile{display:inline}
 }
@@ -108,11 +111,11 @@ section.tabs #flint-tabs > .tab-bar{display:none}
 <div class="tabs-accordion">
   <details class="tabs-accordion-item" id="flint-accordion-ops" open>
     <summary class="tabs-accordion-summary"><span data-i18n="tab.ops">운영 상태</span>{{if .Tabs.Ops.CountsWarn}} <span class="badge badge--warn">{{.Tabs.Ops.CountsWarn}}</span>{{end}}{{if .Tabs.Ops.CountsFail}} <span class="badge badge--alert">{{.Tabs.Ops.CountsFail}}</span>{{end}}<span class="accordion-chevron" aria-hidden="true">▾</span></summary>
-    {{template "tabs_ops_body" .}}
+    <div class="tabs-accordion-body">{{template "tabs_ops_body" .}}</div>
   </details>
   <details class="tabs-accordion-item" id="flint-accordion-maintain">
     <summary class="tabs-accordion-summary"><span data-i18n="tab.maintenance">유지보수</span>{{if .Tabs.Maintain.Suspects}} <span class="badge">{{len .Tabs.Maintain.Suspects}}</span>{{end}}<span class="accordion-chevron" aria-hidden="true">▾</span></summary>
-    {{template "tabs_maintain_body" .}}
+    <div class="tabs-accordion-body">{{template "tabs_maintain_body" .}}</div>
   </details>
 </div>
 </div>

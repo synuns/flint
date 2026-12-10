@@ -629,9 +629,10 @@ section.panels {
 @media (max-width: 768px) {
   .panel-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
     grid-template-areas:
-      "recall approval"
-      "token token";
+      "recall token"
+      "approval approval";
   }
 
   .panel-grid > [data-area="recall-quality"] {
@@ -646,22 +647,56 @@ section.panels {
     grid-area: approval;
   }
 
-  section.panels .pending-wide {
-    display: block;
-    margin: 16px 0 0;
+  .panel-grid > .card {
+    padding: 14px;
+    gap: 10px;
   }
 
-  .panel-grid > .card {
-    padding: 16px;
+  .line-chart {
+    max-width: 322px;
+  }
+
+  section.panels {
+    margin-bottom: 0;
   }
 }
 
 @media (max-width: 390px) {
   .panel-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
     grid-template-areas:
       "recall"
       "token"
       "approval";
+  }
+
+  .panel-grid > .card {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .panel-head {
+    gap: 6px;
+  }
+
+  .panel-head h2,
+  .panel-head .panel-title {
+    font-size: 12px;
+  }
+
+  .line-chart {
+    max-width: 314px;
+    height: 92px;
+  }
+
+  .ms,
+  .cs {
+    padding: 6px 8px;
+  }
+
+  .pending-card {
+    padding: 10px;
+    gap: 6px;
   }
 }

@@ -288,6 +288,97 @@ func TestServeGrassCSSPencilValues(t *testing.T) {
 	}
 }
 
+func TestServeResponsiveCSSPencilValues(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17609)
+	h := s.Handler()
+	cases := []struct {
+		path  string
+		wants []string
+	}{
+		{"/assets/base.css", []string{
+			"@media (max-width: 768px)",
+			"padding: 20px",
+			"gap: 14px",
+			"@media (max-width: 390px)",
+			"padding: 14px",
+			"gap: 12px",
+		}},
+		{"/assets/components/topbar.css", []string{
+			"margin: 0 20px",
+			"padding: 10px 14px",
+			"gap: 12px",
+			"border-radius: var(--radius-lg)",
+			"padding: 10px 12px",
+			"gap: 10px",
+		}},
+		{"/assets/components/hero.css", []string{
+			"grid-template-columns: repeat(2, 1fr)",
+			"gap: 10px",
+			"padding: 18px",
+			"font-size: 24px",
+			"gap: 8px",
+			"padding: 14px",
+			"font-size: 20px",
+		}},
+		{"/assets/components/panels.css", []string{
+			`"recall token"`,
+			`"approval approval"`,
+			"gap: 14px",
+			"max-width: 322px",
+			`"recall"`,
+			"max-width: 314px",
+			"height: 92px",
+			"padding: 12px",
+			"gap: 9px",
+		}},
+		{"/assets/components/loop-band.css", []string{
+			"padding: 14px",
+			"gap: 10px",
+			"flex-direction: column",
+			"padding: 12px",
+			"gap: 9px",
+		}},
+		{"/assets/components/tabs.css", []string{
+			"padding: 8px 12px",
+			"gap: 6px",
+			"padding: 5px 10px",
+			"font-size: 11px",
+		}},
+	}
+	for _, tc := range cases {
+		rec := dashboardGet(t, h, tc.path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want 200", tc.path, rec.Code)
+		}
+		css := rec.Body.String()
+		for _, want := range tc.wants {
+			if !strings.Contains(css, want) {
+				t.Errorf("%s missing responsive pencil value %q", tc.path, want)
+			}
+		}
+	}
+}
+
+func TestServeTabsAccordionMobileStructure(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`class="tabs-accordion-body"`,
+		`#flint-tabs .tabs-accordion-item{background:var(--card);outline:1px solid var(--line);outline-offset:-0.5px;border-radius:10px;overflow:hidden}`,
+		`#flint-tabs .tabs-accordion-summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:11px 12px;font-weight:600;color:var(--text-primary)}`,
+		`#flint-tabs .tabs-accordion-body{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}`,
+		`padding: 12px 16px`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("mobile accordion/modal markup missing %q", want)
+		}
+	}
+}
+
 func TestServeGrassHeatScaleTokens(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")

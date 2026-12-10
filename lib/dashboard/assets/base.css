@@ -133,8 +133,10 @@ main {
   }
 
   main {
-    padding: 14px 16px;
-    padding-bottom: 48px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 
   .card {
@@ -155,8 +157,10 @@ main {
   }
 
   main {
-    padding: 12px;
-    padding-bottom: 48px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .card {

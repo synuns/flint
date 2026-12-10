@@ -49,37 +49,13 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
 }
 
 @media (max-width: 768px) {
-  section.tabs[data-slot] #flint-tabs > .tab-bar label {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 390px) {
   section.tabs[data-slot] #flint-tabs > .tab-bar {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 0;
-    border-bottom: 1px solid var(--line);
+    padding: 8px 12px;
+    gap: 6px;
   }
 
   section.tabs[data-slot] #flint-tabs > .tab-bar label {
-    width: 100%;
-    font-size: 13px;
-    padding: 10px 12px;
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 0;
-    white-space: normal;
-  }
-
-  section.tabs[data-slot] #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=flint-tab-health],
-  section.tabs[data-slot] #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
-  section.tabs[data-slot] #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
-  section.tabs[data-slot] #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
-  section.tabs[data-slot] #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops] {
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
+    padding: 5px 10px;
+    font-size: 11px;
   }
 }

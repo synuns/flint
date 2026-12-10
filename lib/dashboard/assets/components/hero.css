@@ -266,38 +266,78 @@
 
 @media (max-width: 768px) {
   .hero {
-    padding: 20px 16px;
+    padding: 18px;
+    gap: 14px;
+    margin-bottom: 0;
+  }
+
+  .hero .hero-banner {
+    padding: 9px 12px;
+    gap: 10px;
   }
 
   .hero .hero-stats {
     grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
   }
 
-  .hero .value {
-    font-size: 20px;
+  .hero .hero-stats .hero-stat {
+    padding: 12px;
+    gap: 4px;
   }
 
-  .hero-headline code {
-    font-size: 12px;
+  .hero .hero-stat .stat-value {
+    font-size: 24px;
+  }
+
+  .hero .hero-headline {
+    padding: 9px 12px;
+  }
+
+  .hero .hero-headline code {
+    font-size: 11px;
     line-height: normal;
   }
 }
 
 @media (max-width: 390px) {
   .hero {
-    padding: 16px 12px;
+    padding: 14px;
+    gap: 10px;
+    margin-bottom: 0;
   }
 
-  .hero .value {
-    font-size: 18px;
-  }
-
-  .hero-headline code {
-    font-size: 12px;
-    line-height: normal;
+  .hero .hero-banner {
+    padding: 8px 10px;
+    gap: 8px;
   }
 
   .hero .hero-stats {
     grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .hero .hero-stats .hero-stat {
+    padding: 10px;
+    gap: 3px;
+  }
+
+  .hero .hero-stat .stat-value {
+    font-size: 20px;
+  }
+
+  .hero .hero-stat .stat-label {
+    font-size: 10px;
+    font-weight: 400;
+  }
+
+  .hero .hero-headline {
+    padding: 8px 10px;
+    border-radius: 7px;
+  }
+
+  .hero .hero-headline code {
+    font-size: 10px;
+    line-height: normal;
   }
 }
