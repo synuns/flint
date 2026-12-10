@@ -155,11 +155,11 @@ func TestGrassGrid53WeeksUTC(t *testing.T) {
 		t.Fatalf("셀 수 = %d, want 371(53주 × 7일)", len(data.Cells))
 	}
 	first, last := data.Cells[0], data.Cells[len(data.Cells)-1]
-	if first.Date != "2025-12-01" || first.X != 30 || first.Y != 24 {
-		t.Fatalf("첫 셀 = %+v, want 2025-12-01 월요일 (30,24)(내보낸 Grid Area 좌표)", first)
+	if first.Date != "2025-12-01" || first.X != 0 || first.Y != 24 {
+		t.Fatalf("첫 셀 = %+v, want 2025-12-01 월요일 (0,24)(내보낸 Grid Area 좌표)", first)
 	}
-	if last.X != 30+52*14 || last.Y != 24+6*14 {
-		t.Fatalf("마지막 셀 좌표 = (%d,%d), want (%d,%d)(내보낸 값 — 셀 11+피치 14)", last.X, last.Y, 30+52*14, 24+6*14)
+	if last.X != 52*14 || last.Y != 24+6*14 {
+		t.Fatalf("마지막 셀 좌표 = (%d,%d), want (%d,%d)(내보낸 값 — 셀 11+피치 14)", last.X, last.Y, 52*14, 24+6*14)
 	}
 	if last.Date != "2026-12-06" {
 		t.Fatalf("마지막 셀 = %s, want 2026-12-06(이번 주 일요일 — 이번 주 열 부분 채움)", last.Date)
@@ -181,7 +181,7 @@ func TestGrassGrid53WeeksUTC(t *testing.T) {
 		if got, err := time.Parse("2006-01-02", c.Date); err != nil || !got.Equal(want) {
 			t.Fatalf("셀 %d 날짜 = %s, want %s(연속 일자)", i, c.Date, want.Format("2006-01-02"))
 		}
-		wantX, wantY := 30+(i/7)*14, 24+(i%7)*14
+		wantX, wantY := (i/7)*14, 24+(i%7)*14
 		if c.X != wantX || c.Y != wantY {
 			t.Fatalf("셀 %d 좌표 = (%d,%d), want (%d,%d)(주 열·요일 행)", i, c.X, c.Y, wantX, wantY)
 		}
@@ -374,8 +374,11 @@ func TestGrassTemplateRender(t *testing.T) {
 	if !strings.Contains(out, `width="11" height="11" rx="3"`) {
 		t.Errorf("셀 크기/라운드(11px·rx3) 미적용")
 	}
-	if !strings.Contains(out, `viewBox="0 0 769 125"`) {
-		t.Errorf("그리드 viewBox(769x125 — 내보낸 Grid Area 739x95+라벨 마진) 불일치")
+	if !strings.Contains(out, `viewBox="0 0 739 125"`) {
+		t.Errorf("그리드 viewBox(739x125 — 내보낸 Grid Area 739x95+월 라벨 마진) 불일치")
+	}
+	if strings.Contains(out, `data-i18n="grass.wd.`) {
+		t.Errorf("좌측 요일 라벨(grass.wd.*)이 렌더 결과에 잔류")
 	}
 	if !strings.Contains(out, "2026-11-29") || !strings.Contains(out, `aria-label="2026-11-29 · 2"`) {
 		t.Errorf("셀 aria-label(일자·건수) 접근성 라벨 없음")

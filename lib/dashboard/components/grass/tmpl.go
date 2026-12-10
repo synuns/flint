@@ -32,8 +32,8 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 </div>
 </header>
 {{if .Empty}}<p class="heat-empty"><strong data-i18n="grass.empty.title">전 구간 0</strong><span data-i18n="grass.empty.body">첫 활동이 기록되면 잔디가 채워집니다</span></p>{{end}}
-<svg class="heat-grid" viewBox="0 0 769 125" role="img" aria-label="활동 잔디 — 최근 53주 일별 활동" data-i18n-aria-label="grass.aria" preserveAspectRatio="xMidYMid meet">
-{{range .Months}}<text x="{{.X}}" y="12" data-i18n="{{.Key}}">{{.Label}}</text>{{end}}<text x="0" y="47" data-i18n="grass.wd.mon">월</text><text x="0" y="75" data-i18n="grass.wd.wed">수</text><text x="0" y="103" data-i18n="grass.wd.fri">금</text>
+<svg class="heat-grid" viewBox="0 0 739 125" role="img" aria-label="활동 잔디 — 최근 53주 일별 활동" data-i18n-aria-label="grass.aria" preserveAspectRatio="xMidYMid meet">
+{{range .Months}}<text x="{{.X}}" y="12" data-i18n="{{.Key}}">{{.Label}}</text>{{end}}
 {{range .Cells}}<rect class="heat-c heat-l{{.Level}}" data-date="{{.Date}}" x="{{.X}}" y="{{.Y}}" width="11" height="11" rx="3" aria-label="{{.Date}} · {{.Count}}"></rect>
 {{end}}</svg>
 <footer class="heat-foot">
