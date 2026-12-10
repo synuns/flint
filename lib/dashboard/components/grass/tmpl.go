@@ -6,20 +6,20 @@ const grassCardTmpl = `{{define "heat_band"}}{{with .Heat}}<section class="card 
 .heat-grid{width:100%;height:auto;display:block}
 .heat-grid text{font-size:9px;fill:var(--text-muted)}
 .heat-c{cursor:pointer}
-.heat-l0{fill:var(--heat-0,#232824)}.heat-l1{fill:var(--heat-1,#274A3B)}.heat-l2{fill:var(--heat-2,#35684F)}.heat-l3{fill:var(--heat-3,var(--chart-green))}.heat-l4{fill:var(--heat-4,#7FD6A8)}
+.heat-l0{fill:var(--heat-0,var(--grass-l0))}.heat-l1{fill:var(--heat-1,var(--grass-l1))}.heat-l2{fill:var(--heat-2,var(--grass-l2))}.heat-l3{fill:var(--heat-3,var(--grass-l3))}.heat-l4{fill:var(--heat-4,var(--grass-l4))}
 .heat-c:hover,.heat-c.heat-sel{stroke:var(--heat-ring,var(--chart-green));stroke-width:1.5px}
 .heat-sw{width:12px;height:12px;border-radius:3px;display:inline-block}
-.heat-sw.heat-l0{background:var(--heat-0,#232824)}.heat-sw.heat-l1{background:var(--heat-1,#274A3B)}.heat-sw.heat-l2{background:var(--heat-2,#35684F)}.heat-sw.heat-l3{background:var(--heat-3,var(--chart-green))}.heat-sw.heat-l4{background:var(--heat-4,#7FD6A8)}
+.heat-sw.heat-l0{background:var(--heat-0,var(--grass-l0))}.heat-sw.heat-l1{background:var(--heat-1,var(--grass-l1))}.heat-sw.heat-l2{background:var(--heat-2,var(--grass-l2))}.heat-sw.heat-l3{background:var(--heat-3,var(--grass-l3))}.heat-sw.heat-l4{background:var(--heat-4,var(--grass-l4))}
 .heat-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .heat-total{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--text-primary)}
 .heat-spacer{flex:1 1 0}
 .heat-legend{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--text-muted)}
 .heat-empty{margin:0;color:var(--text-muted);font-size:13px;display:flex;gap:8px;align-items:baseline}
 .heat-utc{background:var(--fill-muted);border-radius:5px;padding:2px 8px;font-size:9px;font-weight:600;color:var(--text-muted);white-space:nowrap}
-.heat-tip{position:absolute;left:0;top:0;background:#26251F;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.33);padding:7px 10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
+.heat-tip{position:absolute;left:0;top:0;background:var(--tooltip-bg);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.33);padding:7px 10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
 .heat-tip.on{opacity:1}
-.heat-tip-main{font-size:11px;font-weight:600;color:#D8E4DE}
-.heat-tip-sub{font-size:9px;color:#9AA9A3}
+.heat-tip-main{font-size:11px;font-weight:600;color:var(--tooltip-ink)}
+.heat-tip-sub{font-size:9px;color:var(--tooltip-sub)}
 </style>
 <header class="heat-head">
 <h2 data-i18n="grass.title">활동 잔디</h2>

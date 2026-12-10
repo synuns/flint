@@ -244,7 +244,7 @@
 }
 
 .hero .delta-chip--warn {
-  color: #E0A458;
+  color: var(--text-warn);
   background: var(--status-warn-bg);
 }
 

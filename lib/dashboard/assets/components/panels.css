@@ -100,7 +100,7 @@
 }
 
 .line-grid path {
-  fill: #242925;
+  fill: var(--grid-line);
 }
 
 .xaxis {
@@ -416,7 +416,7 @@
 }
 
 .p95--empty .p95-badge {
-  background: var(--status-muted-bg);
+  background: var(--fill-muted);
   color: var(--text-secondary);
 }
 
@@ -506,7 +506,7 @@
 }
 
 .badge--muted {
-  background: var(--status-muted-bg);
+  background: var(--fill-muted);
   color: var(--text-secondary);
 }
 

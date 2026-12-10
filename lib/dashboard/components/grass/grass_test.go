@@ -430,7 +430,7 @@ func TestGrassTooltipFidelity(t *testing.T) {
 	if !strings.Contains(out, `data-heat-tip-main`) || !strings.Contains(out, `data-heat-tip-sub`) {
 		t.Fatal("툴팁 2행(일자·건수 메인 + 지표·원천 서브) 없음")
 	}
-	for _, tok := range []string{"#232824", "#274A3B", "var(--chart-green)", "#7FD6A8", "#26251F", "#D8E4DE", "#9AA9A3"} {
+	for _, tok := range []string{"var(--grass-l0)", "var(--grass-l1)", "var(--grass-l2)", "var(--grass-l3)", "var(--grass-l4)", "var(--tooltip-bg)", "var(--tooltip-ink)", "var(--tooltip-sub)"} {
 		if !strings.Contains(out, tok) {
 			t.Errorf("내보낸 팔레트 토큰 %s 없음 — 5단계 빈·툴팁 색 불일치", tok)
 		}

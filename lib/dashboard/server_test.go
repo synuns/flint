@@ -268,14 +268,34 @@ func TestServeGrassCSSPencilValues(t *testing.T) {
 	css := rec.Body.String()
 	for _, want := range []string{
 		"flex-direction: row",
-		"gap: 10px",
+		"gap: 8px",
 		"width: 100%",
 		"font-weight: 600",
-		"border: 1px solid #2C322D",
+		"box-shadow: inset 0 0 0 1px var(--line)",
+		"color: var(--text-primary)",
 		"font-size: 11px",
 	} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("grass.css missing pencil value %q", want)
+		}
+	}
+}
+
+func TestServeGrassHeatScaleTokens(t *testing.T) {
+	h := dashboardFixture(t)
+	rec := dashboardGet(t, h, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"var(--grass-l0)",
+		"var(--grass-l4)",
+		"var(--tooltip-bg)",
+		"var(--tooltip-ink)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("page missing grass scale token reference %q", want)
 		}
 	}
 }
