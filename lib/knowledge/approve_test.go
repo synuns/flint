@@ -802,26 +802,26 @@ func TestReclassifyCommitMessage(t *testing.T) {
 		t.Fatalf("out=%q, want %q", got, want)
 	}
 	rows, err := pool.Query(ctx,
-		`SELECT message FROM dolt_log ORDER BY commit_order DESC LIMIT 3`)
+		db.DoltLogRecentMessages)
 	if err != nil {
-		t.Fatalf("dolt_log 조회 실패: %v", err)
+		t.Fatalf("재분류 커밋 로그 조회 실패: %v", err)
 	}
 	defer rows.Close()
 	var found bool
 	for rows.Next() {
 		var msg string
 		if err := rows.Scan(&msg); err != nil {
-			t.Fatalf("dolt_log scan 실패: %v", err)
+			t.Fatalf("재분류 커밋 메시지 scan 실패: %v", err)
 		}
 		if msg == fmt.Sprintf("approve: id=%d claim event→procedure (reclassify) [session:0]", id) {
 			found = true
 		}
 	}
 	if err := rows.Err(); err != nil {
-		t.Fatalf("dolt_log 반복 실패: %v", err)
+		t.Fatalf("재분류 커밋 로그 반복 실패: %v", err)
 	}
 	if !found {
-		t.Fatalf("재분류 커밋 메시지 미발견(dolt_log 상위 3)")
+		t.Fatalf("재분류 커밋 메시지 미발견(커밋 로그 상위 3)")
 	}
 	out2, code2 := runApproveStore(t, st, []string{"--id", strconv.Itoa(id), "--claim", "procedure"})
 	if code2 != 0 {

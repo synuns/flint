@@ -1048,6 +1048,8 @@ func (r *Repo) ensureSchemaV22(ctx context.Context) error {
 	return nil
 }
 
+const DoltLogRecentMessages = `SELECT message FROM dolt_log ORDER BY commit_order DESC LIMIT 3`
+
 func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 	ct, err := r.pool.Exec(ctx,
 		`UPDATE knowledge SET status = 'active', invalid_at = NULL,
