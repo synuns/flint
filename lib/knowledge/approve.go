@@ -113,6 +113,7 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		return 3
 	}
 
+	pre, preFound := approveRowStatus(ctx, st, id)
 	_, err := ApproveWithClaim(ctx, st, id, claimFlag)
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
@@ -126,6 +127,15 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 			return 3
 		}
 		return store.MapExit(err)
+	}
+	if preFound && pre.status == store.StatusActive {
+		if c := normalizeClaim(claimFlag); c != "" && c != normalizeClaim(pre.claim) {
+			fmt.Fprintln(stdout, `{"status":"reclassified","id":`+strconv.Itoa(id)+
+				`,"claim":`+quoteJSON(c)+`}`)
+			return 0
+		}
+		fmt.Fprintln(stdout, `{"status":"noop","id":`+strconv.Itoa(id)+`}`)
+		return 0
 	}
 	BumpCurationCounter(ctx, st, "approve_done", 1)
 
@@ -170,6 +180,23 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 
 func init() { wire.Register("approve", RunApprove) }
 
+type approveRowState struct {
+	status string
+	claim  string
+}
+
+func approveRowStatus(ctx context.Context, st wire.Store, id int) (approveRowState, bool) {
+	if st == nil {
+		return approveRowState{}, false
+	}
+	rows, err := wire.QueryOnce(ctx, st,
+		`SELECT status, COALESCE(claim, '') FROM knowledge WHERE id = $1`, []any{id})
+	if err != nil || len(rows) == 0 || len(rows[0]) < 2 || rows[0][0] == nil {
+		return approveRowState{}, false
+	}
+	return approveRowState{status: fmt.Sprint(rows[0][0]), claim: claimString(rows[0][1])}, true
+}
+
 func resolveBulkClaim(ctx context.Context, st wire.Store, id int, claimFlag string) string {
 	if claimFlag == "" {
 		return ""
@@ -191,9 +218,13 @@ func joinIDs(ids []int) string {
 }
 
 func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag string, stdout io.Writer) int {
-	var okIDs, failedIDs []int
+	var promoted, reclassified, noop, failedIDs []int
 	for _, id := range ids {
-		claim := resolveBulkClaim(ctx, st, id, claimFlag)
+		pre, preFound := approveRowStatus(ctx, st, id)
+		claim := claimFlag
+		if !(preFound && pre.status == store.StatusActive) {
+			claim = resolveBulkClaim(ctx, st, id, claimFlag)
+		}
 		if _, err := ApproveWithClaim(ctx, st, id, claim); err != nil {
 			if errors.Is(err, db.ErrNotFound) {
 				BumpCurationCounter(ctx, st, "approve_not_found", 1)
@@ -201,21 +232,52 @@ func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag str
 			failedIDs = append(failedIDs, id)
 			continue
 		}
+		if preFound && pre.status == store.StatusActive {
+			if c := normalizeClaim(claimFlag); c != "" && c != normalizeClaim(pre.claim) {
+				reclassified = append(reclassified, id)
+			} else {
+				noop = append(noop, id)
+			}
+			continue
+		}
 		BumpCurationCounter(ctx, st, "approve_done", 1)
 		bumpApproveOriginCounter(ctx, st, id)
-		okIDs = append(okIDs, id)
+		promoted = append(promoted, id)
+	}
+	extra := ""
+	if len(reclassified) > 0 {
+		extra += `,"reclassified":[` + joinIDs(reclassified) + `],"claim":` +
+			quoteJSON(normalizeClaim(claimFlag))
+	}
+	if len(noop) > 0 {
+		extra += `,"noop":[` + joinIDs(noop) + `]`
 	}
 	if len(failedIDs) == 0 {
-		fmt.Fprintln(stdout, `{"status":"approved","ids":[`+joinIDs(okIDs)+`]}`)
+		switch {
+		case len(promoted) > 0:
+			fmt.Fprintln(stdout, `{"status":"approved","ids":[`+joinIDs(promoted)+`]`+extra+`}`)
+		case len(reclassified) > 0:
+			fmt.Fprintln(stdout, `{"status":"reclassified","ids":[`+joinIDs(reclassified)+
+				`],"claim":`+quoteJSON(normalizeClaim(claimFlag))+extraNoop(noop)+`}`)
+		default:
+			fmt.Fprintln(stdout, `{"status":"noop","ids":[`+joinIDs(noop)+`]}`)
+		}
 		return 0
 	}
-	if len(okIDs) == 0 {
+	if len(promoted) == 0 && len(reclassified) == 0 && len(noop) == 0 {
 		fmt.Fprintln(stdout, `{"status":"failed","failed":[`+joinIDs(failedIDs)+`]}`)
 		return 1
 	}
-	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(okIDs)+
-		`],"failed":[`+joinIDs(failedIDs)+`]}`)
+	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(promoted)+`]`+extra+
+		`,"failed":[`+joinIDs(failedIDs)+`]}`)
 	return 1
+}
+
+func extraNoop(noop []int) string {
+	if len(noop) == 0 {
+		return ""
+	}
+	return `,"noop":[` + joinIDs(noop) + `]`
 }
 
 func ApproveAllClaimed(ctx context.Context, st wire.Store) (approved, skipped []int, err error) {

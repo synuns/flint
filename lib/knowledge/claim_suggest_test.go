@@ -84,6 +84,70 @@ func TestSuggestClaim(t *testing.T) {
 			}
 		}
 	})
+	t.Run("test_expanded_decision_keywords", func(t *testing.T) {
+		cases := []struct {
+			topic   string
+			summary string
+		}{
+			{"운영 방침 합의", ""},
+			{"일지", "이번 판은 합의로 끝남"},
+			{"pilot adopted", ""},
+			{"일지", "the encoding is adopted"},
+		}
+		for _, c := range cases {
+			if got := SuggestClaim(c.topic, c.summary); got != "decision" {
+				t.Errorf("SuggestClaim(%q,%q)=%q, want decision", c.topic, c.summary, got)
+			}
+		}
+	})
+	t.Run("test_expanded_procedure_keywords", func(t *testing.T) {
+		cases := []struct {
+			topic   string
+			summary string
+		}{
+			{"롤백 경로", ""},
+			{"일지", "지정 경로로 복사"},
+			{"release steps", ""},
+			{"일지", "steps are documented"},
+		}
+		for _, c := range cases {
+			if got := SuggestClaim(c.topic, c.summary); got != "procedure" {
+				t.Errorf("SuggestClaim(%q,%q)=%q, want procedure", c.topic, c.summary, got)
+			}
+		}
+	})
+	t.Run("test_expanded_lesson_keywords", func(t *testing.T) {
+		cases := []struct {
+			topic   string
+			summary string
+		}{
+			{"전체 삭제 회피", ""},
+			{"일지", "격리로 회피함"},
+			{"regression slipped", ""},
+			{"일지", "caught a regression"},
+		}
+		for _, c := range cases {
+			if got := SuggestClaim(c.topic, c.summary); got != "lesson" {
+				t.Errorf("SuggestClaim(%q,%q)=%q, want lesson", c.topic, c.summary, got)
+			}
+		}
+	})
+	t.Run("test_expanded_priority_order", func(t *testing.T) {
+		cases := []struct {
+			topic string
+			want  string
+		}{
+			{"합의된 절차", "decision"},
+			{"adopted runbook", "decision"},
+			{"경로 재발", "procedure"},
+			{"regression steps", "procedure"},
+		}
+		for _, c := range cases {
+			if got := SuggestClaim(c.topic, ""); got != c.want {
+				t.Errorf("우선순위: SuggestClaim(%q)=%q, want %q", c.topic, got, c.want)
+			}
+		}
+	})
 	t.Run("priority_and_case", func(t *testing.T) {
 		if got := SuggestClaim("계약 절차", ""); got != "decision" {
 			t.Errorf("우선순위: got %q, want decision", got)

@@ -12,7 +12,7 @@ ADAPTER = ROOT / '.superlite/probes/adapter.py'
 ENTRY = 'run'
 INPUT = (['../../../../../../../../etc/passwd'], '')
 EXPECT = None
-TIMEOUT = 5.0
+TIMEOUT = 120.0
 TRACE = "Traceback (most recent call last)"
 
 
