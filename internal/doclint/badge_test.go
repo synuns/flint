@@ -79,8 +79,8 @@ func TestReadmeKoHarnessBadgeNote(t *testing.T) {
 	if !(badge < note && note < quick) {
 		t.Errorf("배지 주석 위치 오류: badge=%d note=%d quick=%d", badge, note, quick)
 	}
-	if !strings.Contains(s[note:note+200], "어댑터 표") {
-		t.Error("배지 주석에 어댑터 표 안내 없음")
+	if !strings.Contains(s[note:note+200], "어댑터 문서") {
+		t.Error("배지 주석에 어댑터 문서 안내 없음")
 	}
 }
 
