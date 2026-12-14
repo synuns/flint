@@ -16,7 +16,7 @@ import (
 	"github.com/synuns/flint/lib/wire"
 )
 
-//go:embed dashboard.tmpl.html
+//go:embed assets/dashboard.tmpl.html
 var dashboardTmpl string
 
 func sparkPaths(vals []int) (line, area string) {

@@ -16,6 +16,20 @@ func TestMakefileDerivesVersion(t *testing.T) {
 	}
 }
 
+func TestMakefileCIIncludesStructureChecks(t *testing.T) {
+	b, err := os.ReadFile(docPath("../Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if !strings.Contains(s, "python3 scripts/check_structure.py") {
+		t.Error("ci 타깃 check_structure.py 누락")
+	}
+	if !strings.Contains(s, "go test ./internal/archlint -count=1") {
+		t.Error("ci 타깃 archlint 검사 누락")
+	}
+}
+
 func TestMakefileReleaseTagNoDoubleV(t *testing.T) {
 	b, err := os.ReadFile(docPath("../Makefile"))
 	if err != nil {

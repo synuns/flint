@@ -34,6 +34,7 @@
 | `2026-12-03-flint-v1471-view-drift.md` | active | v1.47.1 플랜 — 3태스크(T1 뷰 편입·T2 버전 동기·T3 게이트) taskgraph | SDD 진행 | 2026-12-03 |
 | `2026-12-07-flint-memory-quality.review.md` | active | 기억 품질 개선 리뷰 플랜 — 정화·검수 정합·휴면 회로·회상 완화·사용 계측·잔재 정리 | 완료·merge 대기 | 2026-12-07 |
 | `2026-12-07-flint-memory-quality.md` | active | 기억 품질 개선 기계 계획 — T1~T14 taskgraph·리뷰 수리 반영 | 완료·merge 대기 | 2026-12-07 |
+| `2026-12-10-structure-regime.md` | active | 구조 관리 체계 — archlint 층위 계약·check_structure 위생 검사·ARCHITECTURE.md·표적 재배치(alias 7파일·plans json·ops embed·mcp 주입화) T1~T11 | 완료·merge 대기(최종 리뷰 CHANGES 7건 중 5건 수리·2건 Ruling) | 2026-12-10 |
 | `2026-12-10-flint-recall-utility.md` | active | 회상 효용 계열 기획 — claim 재분류·회고 채굴(retrospect)·게이트 반전(하이브리드: 채널·페널티·shadow)·회상 확장(쿼리층 event 완화·미니 주입 ADR)·벤치마크(결정론 채점)·병렬 조정(브리프-라이트) M1~M6 | M4a+M1 빌드 진행(superlite/recall-utility 워크트리) — M5·M2·M3·M6 후속 편성 | 2026-12-10 |
 | `2026-12-10-recall-m4a-m1.md` | active | 회상 효용 M4a+M1 실행 계획 — 기준선 코퍼스(T1)·mRR·bytes 기준선(T2)·claim 재분류(T3)·제안기 어휘·채점(T4) taskgraph | SDD 진행 — 최종 리뷰·프리즈 단계 | 2026-12-10 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |

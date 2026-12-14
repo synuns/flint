@@ -603,6 +603,8 @@ func TestMCPRoundtripRealDB(t *testing.T) {
 
 	writeKnowledge(t, `{"topic":"e2e-mcp-k","summary":"MCP 왕복 프로브","confidence":0.9}`)
 
+	mcp.Configure(mcp.Config{OpenStore: cli.OpenServerStore, RunWithStore: cli.RunWithStore})
+
 	reqs := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`,

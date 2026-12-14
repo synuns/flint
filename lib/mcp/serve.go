@@ -5,19 +5,43 @@ import (
 	"io"
 	"strings"
 
-	"github.com/synuns/flint/lib/cli"
+	"github.com/synuns/flint/lib/wire"
 )
 
-var serverInfoMeta = func() map[string]any {
+type Config struct {
+	Version      string
+	RunWithStore func(args []string, stdin io.Reader, stdout io.Writer, st wire.Store) int
+	OpenStore    func() (wire.Store, error)
+	Register     func(fn func(stdin io.Reader, stdout io.Writer) int)
+}
+
+func Configure(c Config) {
+	if c.Version != "" {
+		serverInfoMeta = buildServerInfo(c.Version)
+	}
+	if c.RunWithStore != nil {
+		runWithStoreFn = c.RunWithStore
+	}
+	if c.OpenStore != nil {
+		storeSupply = c.OpenStore
+	}
+	if c.Register != nil {
+		c.Register(RunMCPServer)
+	}
+}
+
+func buildServerInfo(versionJSON string) map[string]any {
 	m := map[string]any{"name": "flint", "version": "dev"}
 	var parsed map[string]any
-	if err := json.Unmarshal([]byte(cli.VersionString()), &parsed); err == nil {
+	if err := json.Unmarshal([]byte(versionJSON), &parsed); err == nil {
 		if v, ok := parsed["version"].(string); ok {
 			m["version"] = v
 		}
 	}
 	return m
-}()
+}
+
+var serverInfoMeta = map[string]any{"name": "flint", "version": "dev"}
 
 const fallbackProtocolVersion = "2024-11-05"
 
@@ -85,5 +109,3 @@ func RunMCPServer(stdin io.Reader, stdout io.Writer) int {
 	}
 	return 0
 }
-
-func init() { cli.RegisterMCPServer(RunMCPServer) }

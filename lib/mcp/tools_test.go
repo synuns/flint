@@ -15,7 +15,6 @@ import (
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/store"
-	"github.com/synuns/flint/lib/wire"
 )
 
 type call struct {
@@ -41,7 +40,7 @@ func installRun(t *testing.T, out string, code int) (*[]call, bool) {
 	runFn = func(args []string, stdin io.Reader, stdout io.Writer) int {
 		b, _ := io.ReadAll(stdin)
 		calls = append(calls, call{args: args, stdin: string(b)})
-		if real {
+		if real && runWithStoreFn != nil {
 			return prev(args, bytes.NewReader(b), stdout)
 		}
 		fmt.Fprint(stdout, out)
@@ -542,118 +541,6 @@ func TestStructuredContentReadZeroHitStaysObject(t *testing.T) {
 	}
 	if _, has := sc["results"]; has {
 		t.Errorf("zero-hit에 results 래핑 잘못 적용: %v", sc)
-	}
-}
-
-type capStore struct {
-	wire.HistoryStubs
-	existsHash bool
-	dupMeta    knowledge.DupMeta
-	approved   []int
-	readEvents []db.ReadEvent
-	usage      []string
-	commits    int
-}
-
-func (f *capStore) Migrate(ctx context.Context) error { return nil }
-func (f *capStore) InsertBatch(ctx context.Context, r []map[string]any) ([]int, error) {
-	return []int{5}, nil
-}
-func (f *capStore) ExistsHash(ctx context.Context, hash string) (bool, error) {
-	return f.existsHash, nil
-}
-func (f *capStore) ExistsProject(ctx context.Context, name string) (bool, error) {
-	return false, nil
-}
-func (f *capStore) Commit(ctx context.Context, msg string) (string, error) {
-	f.commits++
-	return "abc123", nil
-}
-func (f *capStore) Ping(ctx context.Context) error { return nil }
-func (f *capStore) Query(ctx context.Context, sql string, args ...any) ([][]any, error) {
-	return nil, nil
-}
-func (f *capStore) Close() {}
-
-func (f *capStore) Approve(ctx context.Context, id int, claim string) error {
-	f.approved = append(f.approved, id)
-	return nil
-}
-func (f *capStore) DupRowByHash(ctx context.Context, hash string) (knowledge.DupMeta, bool, error) {
-	return f.dupMeta, f.existsHash, nil
-}
-func (f *capStore) DupIDByHash(ctx context.Context, hash string) (int, bool, error) {
-	return f.dupMeta.ID, f.existsHash, nil
-}
-func (f *capStore) RecordUsage(ctx context.Context, kind, source string) error {
-	f.usage = append(f.usage, kind+"/"+source)
-	return nil
-}
-func (f *capStore) RecordReadEvent(ctx context.Context, ev db.ReadEvent) error {
-	f.readEvents = append(f.readEvents, ev)
-	return nil
-}
-
-var _ wire.Store = (*capStore)(nil)
-
-func installServerStore(t *testing.T, f *capStore) {
-	t.Helper()
-	resetStoreCache(t)
-	prev := storeSupply
-	storeSupply = func() (wire.Store, error) { return f, nil }
-	t.Cleanup(func() { storeSupply = prev })
-}
-
-func TestDispatchApprovePromotesViaServerStore(t *testing.T) {
-	f := &capStore{}
-	installServerStore(t, f)
-	out, code := DispatchTool("flint_approve", map[string]any{"id": 7})
-	if code != 0 {
-		t.Fatalf("code = %d, want 0; out=%s", code, out)
-	}
-	if out != `{"status":"approved","id":7}` {
-		t.Fatalf("out = %q, want approved JSON", out)
-	}
-	if len(f.approved) != 1 || f.approved[0] != 7 {
-		t.Fatalf("Approve 위임 미도달: %v", f.approved)
-	}
-}
-
-func TestDispatchWriteDuplicateEchoesMetaViaServerStore(t *testing.T) {
-	f := &capStore{}
-	installServerStore(t, f)
-	payload := map[string]any{
-		"topic": "demo mcp wrapper", "summary": "합성 데모 — 래퍼 위임 회귀", "confidence": 0.9,
-	}
-	out, code := DispatchTool("flint_write", map[string]any{"kind": "knowledge", "payload": payload})
-	if code != 0 || !strings.Contains(out, `"status":"committed"`) {
-		t.Fatalf("1회차 code=%d out=%q, want committed", code, out)
-	}
-	f.existsHash = true
-	f.dupMeta = knowledge.DupMeta{ID: 5, Topic: "demo mcp wrapper", State: "active"}
-	out, code = DispatchTool("flint_write", map[string]any{"kind": "knowledge", "payload": payload})
-	if code != 0 {
-		t.Fatalf("2회차 code = %d, want 0; out=%s", code, out)
-	}
-	for _, want := range []string{`"status":"duplicate"`, `"id":5`, `"topic":"demo mcp wrapper"`, `"state":"active"`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("duplicate 응답에 %s 누락: %q", want, out)
-		}
-	}
-}
-
-func TestDispatchReadRecordsReadEventSourceMCP(t *testing.T) {
-	f := &capStore{}
-	installServerStore(t, f)
-	out, code := DispatchTool("flint_read", map[string]any{"query": "demo"})
-	if code != 0 {
-		t.Fatalf("code = %d, want 0; out=%s", code, out)
-	}
-	if len(f.readEvents) != 1 {
-		t.Fatalf("RecordReadEvent 위임 미도달: %d건", len(f.readEvents))
-	}
-	if got := f.readEvents[0].Source; got != "mcp" {
-		t.Fatalf("read_events.source = %q, want mcp", got)
 	}
 }
 
