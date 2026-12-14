@@ -12,14 +12,14 @@ import (
 
 type tabsFake struct {
 	fakeStore
-	dup           []db.DupGroup
-	conflict      []db.ConflictGroup
-	pendingRows   [][]any
-	activeRows    [][]any
-	staleRows     [][]any
-	lineageRows   [][]any
-	metaRows      [][]any
-	snapshotRows  [][]any
+	dup            []db.DupGroup
+	conflict       []db.ConflictGroup
+	pendingRows    [][]any
+	activeRows     [][]any
+	staleRows      [][]any
+	lineageRows    [][]any
+	metaRows       [][]any
+	snapshotRows   [][]any
 	predictionRows [][]any
 }
 

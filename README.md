@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.47.2-blue" alt="v1.47.2">
+  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full support list is in the <a href="#agents--adapters">adapter table</a> below.</sub>
@@ -48,6 +48,7 @@ It adds up. Week one, it learns the stack. By week four, it remembers why you ch
 
 Humans take notes in Obsidian. Agents take notes in flint — the stone you strike to make fire and tools.
 
+> v1.49.0 · recall-baseline — 회상 기준선 M4a(claim 혼합 합성 코퍼스·mRR·bytes 상한 게이트) · claim 재분류 M1-a(approve active 행 갱신·커밋 계약·조용한 no-op 수리·cli.md) · 제안기 M1-b(한/영 어휘·33쌍 채점 기준선 1.0) · 하네스 수리(프로브 타임아웃 120s·어댑터 인수 절단 ARG_MAX 255) · plans 색인 등록 · 이 릴리스는 미발행 병합(기억 품질 v1.48 후보·대시보드 pencil 재구축·구조 체계 archlint)을 함께 싣는다 · [full changelog](docs/HISTORY.md)
 > v1.47.2 · drop-derive — view self-heal hardening: the reapplyViews DROP list now derives from viewNames(views.sql) instead of a second hand-maintained copy, closing the list-bifurcation recurrence path found by the post-release audit · open_work_state drift regression added · [full changelog](docs/HISTORY.md)
 > v1.45.0 · component-fidelity — dashboard components rebuilt against the design frames: hero dark panel with the `[flint]` mono headline · memory loop pipeline cards with mono transition rates · grass palette/tooltip fidelity · panels separated (serve_panels: donut-center count · pending row list) · tabs five-state alignment (scoped CSS) · tablet two-column + approval wide list · mobile accordion · alert tones (`.is-alert`) · topbar multi-DB popover · i18n 216 keys · watcher gate · [full changelog](docs/HISTORY.md)
 > v1.44.0 · dashboard-redesign — web dashboard full redesign: main page rebuilt (hero with `[flint]` headline · memory loop band with transition rates · 53-week activity heatmap · three-column panels · five tabs) · responsive tablet/mobile frames · alert tone states · new /graph knowledge graph page (server-side static layout, SVG client render) · settings overlay (localStorage only · server-side `?days=` parsing) · Basecoat tokens + Chart.js v4 vendored via go:embed · web label i18n (ko/en) · engine DB pages deferred · [full changelog](docs/HISTORY.md)

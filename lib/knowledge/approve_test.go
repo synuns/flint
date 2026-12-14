@@ -698,7 +698,7 @@ func TestIdsBulkReclassify(t *testing.T) {
 
 func TestPendingPromotionOutputGolden(t *testing.T) {
 	for name, args := range map[string][]string{
-		"플래그 없음": {"--id", "7"},
+		"플래그 없음":   {"--id", "7"},
 		"claim 지정": {"--id", "7", "--claim", "decision"},
 	} {
 		t.Run(name, func(t *testing.T) {
