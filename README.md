@@ -29,7 +29,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.47.2-blue" alt="v1.47.2">
+  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full list is in the <a href="docs/adapters/">adapter docs</a>.</sub>
@@ -159,10 +159,10 @@ Two record types live side by side: **knowledge** (claims about the world — a 
 | `flint hot --session <id>` | Inject context at session start |
 | `flint brief [query]` | Masked, read-only brief to paste into any external AI (the bridge) |
 | `flint done --session <id>` | Wrap up a session |
-| `flint approve --id n` | Promote pending to active — the single claim gate: missing `--claim <decision\|procedure\|lesson\|event>` exits 3 |
-| `flint state` | Work state (intent) — `open --task T` (same-task re-reports absorb), `list`, `resolve --id N`; open rows surface in the hot snapshot |
-| `flint maintain` | Curate: thresholds · invalidate · merge · `--merge-audit` · `--recall-audit` · `--age-audit --apply-vol [--yes]` (approval-gated) · `--gc [--shallow] --yes` · `--tui` |
-| `flint distill --out DIR` | Emit recall-scored unstamped insights as one aggregate markdown file |
+| `flint approve --id n` | Promote pending to active — the single claim gate: a row without a claim (or backfill `event`) requires `--claim <decision\|procedure\|lesson\|event>` (missing → exit 3); a write without a claim lands pending regardless of confidence; on an active row `--claim c` reclassifies in place (`{"status":"reclassified",...}` · status·invalid_at untouched · same-claim retry → `{"status":"noop"}` exit 0 · commit `approve: id=N claim <old>→<new> (reclassify)`), `--ids 1,2` applies both paths in bulk |
+| `flint state` | Work state (intent) surface — `open --task T [--detail D] [--next A] [--project N] [--session LABEL]` (server-side normalized hash absorbs re-reports of the same open task → one-line JSON `{id, status: open\|updated\|noop}`; the session label — flag first, label-file fallback — lets `flint hot` prioritize the current project's snapshot rows, unresolved keeps the output unchanged), `list [--all]`, `resolve --id N [--by K]`; open rows surface in the hot snapshot (cap `state_snapshot_max`) and stale ones are proposed for resolution by `maintain --stale-state` (approval-gated) — recorded unconditionally, no claim gate |
+| `flint maintain` | Curate: check thresholds, invalidate, merge, `--merge-audit` duplicate pair report (multiset Dice, cost-estimated, listing only), `--recall-audit` bad-recall feedback report (listing only — each item carries a report-only `recommend` field, `supersede`·`expire`·`hold`; disposition always via the approval-required subcommands), `--age-audit` staleness report with `suggested_vol` (claim · source defaults, proposal-only), `--age-audit --apply-vol [--yes]` apply the vol suggestions as tag merges (dry-run without `--yes` — approval-gated), `--reaffirm` validity refresh, `--recheck` conditions review, `--gc [--shallow] --yes` dolt garbage collection (operator command — disconnects all sessions; reconnect + schema recheck in the same run), (`--tui` interactive review, opt-in) |
+| `flint distill --out DIR` | Emit recall-scored unstamped insights as one aggregate markdown file (`--min-score` overrides `distill_min_score`; emitted rows stamp `distilled_at`, reruns yield the remainder — ADR-0018) |
 | `flint audit --limit n` | Show last n commits |
 | `flint backup` | Dump to SQL with sha256 checksum (`--encrypt` age at-rest, `--mask` redacted) |
 | `flint restore --file f` | Restore from backup (`--drill` rehearses recovery) |

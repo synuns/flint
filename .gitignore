@@ -29,5 +29,7 @@ release.pub
 
 __pycache__/
 bin/
+.playwright-mcp/
+/*.png
 .superpowers/
 .doltcfg/

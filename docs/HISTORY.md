@@ -6,6 +6,10 @@ PLAN.md §14의 과거 엔트리를 여기에 보관하기 시작했고, v0.44.0
 유지한다. 이관분(v0.19.0+)은 시간순(오름차순)으로 재배열했다. 엔트리
 본문은 이동 시점 그대로(무수정).
 
+### v1.49.0 (2026-12-14) — recall-baseline
+
+Recall-utility program M4a+M1 (docs/plans/2026-12-10-flint-recall-utility.md §6·§2). The deterministic recall baseline: recall_ground_test.go grows a claim-mixed synthetic corpus (decision/procedure/lesson/event/empty — 20 rows) with event-exclusion and empty-inclusion queries; recall_metrics_test.go adds mrr() and the bytes-cap baseline (2048). Every recall-ranking change now has a regression gate. Claim reclassification (M1-a): `flint approve` updates the claim on active rows (commit contract `approve: id=N claim X→Y (reclassify)`, `--ids` bulk, explicit noop report) — the quiet no-op success (the gate demanded --claim while the UPDATE ignored it on active rows) is repaired and frozen in cli.md. SuggestClaim vocabulary expansion (M1-b, ko/en) with a 33-pair labeled corpus baseline (accuracy 1.0). Harness: probe ENTRY timeouts 5s→120s (the go-test-value hang false-positive class), adapter arg truncation ARG_MAX 255 (make SIGTRAP on ENAMETOOLONG), doclint skip registry 64→68, plans index registration. Fresh-container differential (base 6d6ba9e1 vs head): ours-only 0 — the 27 remaining fresh-suite failures pre-date this build on main (claim-gate expectations·PAM links·read_related·audit·export·maintain purge·work_state FK) and are deferred to the next plan. This release carries the previously unmerged work — memory-quality (the v1.48 candidate), dashboard pencil rebuild (#311), structure regime (archlint·ARCHITECTURE.md) — released together as v1.49.0.
+
 ### v1.47.2 (2026-12-03) — drop-derive
 
 The post-release audit patch: reapplyViews' DROP statement kept a

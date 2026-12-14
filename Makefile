@@ -35,6 +35,8 @@ ci:
 	python3 scripts/check_personal.py
 	python3 scripts/check_comments.py
 	python3 scripts/check_llm_imports.py
+	python3 scripts/check_structure.py
+	go test ./internal/archlint -count=1
 	go vet ./...
 	$(MAKE) lint
 	@test -z "$$(gofmt -l lib cmd)" || { echo 'gofmt 미적용 파일:'; gofmt -l lib cmd; exit 1; }

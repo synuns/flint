@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/synuns/flint/lib/cli"
 	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/query"
 	"github.com/synuns/flint/lib/store"
@@ -71,12 +70,16 @@ func writeSourceValid(s string) bool {
 }
 
 var runFn = func(cliArgs []string, stdin io.Reader, stdout io.Writer) int {
+	if storeSupply == nil || runWithStoreFn == nil {
+		fmt.Fprint(stdout, `{"error":"mcp wiring missing","expect":"Configure(Config{OpenStore, RunWithStore})"}`)
+		return 1
+	}
 	return runWithStoreFn(cliArgs, stdin, stdout, serverStore())
 }
 
-var runWithStoreFn = cli.RunWithStore
+var runWithStoreFn func(args []string, stdin io.Reader, stdout io.Writer, st wire.Store) int
 
-var storeSupply = cli.OpenServerStore
+var storeSupply func() (wire.Store, error)
 
 var (
 	storeMu     sync.Mutex

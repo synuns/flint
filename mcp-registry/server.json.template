@@ -3,14 +3,17 @@
   "name": "io.github.synuns/flint",
   "description": "Agent long-term memory with search, recording, and hot injection for AI coding agents",
   "version": "{{VERSION}}",
-  "package": {
-    "registryType": "mcpb",
-    "identifier": "{{URL}}",
-    "fileSha256": "{{SHA256}}",
-    "transport": {
-      "type": "stdio",
-      "command": "flint",
-      "args": ["mcp"]
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "{{URL}}",
+      "version": "{{VERSION}}",
+      "fileSha256": "{{SHA256}}",
+      "transport": {
+        "type": "stdio",
+        "command": "flint",
+        "args": ["mcp"]
+      }
     }
-  }
+  ]
 }

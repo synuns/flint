@@ -916,6 +916,17 @@ func TestServerJsonValid(t *testing.T) {
 	if d, _ := m["description"].(string); len(d) > 100 {
 		t.Errorf("description %d자, want ≤100", len(d))
 	}
+	pkgs, _ := m["packages"].([]any)
+	if len(pkgs) != 1 {
+		t.Fatalf("packages=%v, want 배열 1항목 (구형 단수 package는 현 스펙 missing-install-option 실패)", m["packages"])
+	}
+	p, _ := pkgs[0].(map[string]any)
+	if p["version"] == nil {
+		t.Errorf("packages[0].version 누락")
+	}
+	if p["fileSha256"] == nil {
+		t.Errorf("packages[0].fileSha256 누락")
+	}
 }
 
 func TestMcpPublisherPinned(t *testing.T) {

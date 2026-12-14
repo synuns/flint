@@ -7,9 +7,11 @@ Sources: `mcp-registry/server.json.template` · `scripts/publish_mcp.sh` · ADR-
 ## Contract
 
 - Artifact: the MCP Registry schema manifest (name
-  `io.github.synuns/flint` · description · package) — the publishing source
-  is **template + CI render**, and the rendered server.json does not live
-  in the repo (residue removed v1.2.3).
+  `io.github.synuns/flint` · description · `packages` array — each entry
+  carries its own `version` and `fileSha256`; the legacy singular `package`
+  field fails current-schema validation with `missing-install-option`) —
+  the publishing source is **template + CI render**, and the rendered
+  server.json does not live in the repo (residue removed v1.2.3).
 - Publishing path: on a tag push, CI runs `scripts/publish_mcp.sh`
   (manual local runs possible — after mcp-publisher login). The script
   computes the SHA256 of the `.mcpb` in dist/, substitutes the template's

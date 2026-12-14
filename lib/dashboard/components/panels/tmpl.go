@@ -99,7 +99,7 @@ const panelsTmpl = `
 <span class="panel-spacer"></span>
 <span class="panel-metab mono">{{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span></span>
 </header>
-{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}
+<ul class="pending-list">{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}</ul>
 <div class="pfoot">
 <span class="panel-spacer"></span>
 <label for="flint-tab-pending" class="pfoot-more"><span data-i18n="panel.pending.view_all">전체</span> {{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span></label>
@@ -114,10 +114,10 @@ const panelsTmpl = `
 <span class="panel-metab mono">{{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span></span>
 </header>
 {{if .PendingMore}}<p class="pending-wide-hint text-muted"><span class="num">+{{.PendingMore}}</span><span data-i18n="tab.pending">승인 대기</span></p>{{end}}
-{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}
+<ul class="pending-list">{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}</ul>
 </section>{{end}}
 {{end}}
-{{define "pending_row_item"}}<div class="pending-card" data-id="{{.ID}}">
+{{define "pending_row_item"}}<li class="pending-card" data-id="{{.ID}}">
 <div class="prow prow--head">
 <span class="pending-row-id mono" id="id-{{.ID}}">#{{.ID}}</span>
 <span class="pending-row-topic">{{.Topic}}</span>
@@ -142,7 +142,7 @@ const panelsTmpl = `
 <button type="button" class="pbtn pbtn--approve" data-action="approve" data-i18n="panel.pending.approve">승인</button>
 <button type="button" class="pbtn pbtn--hold" data-action="hold" data-i18n="panel.pending.hold">보류</button>
 </div>
-</div>{{end}}
+</li>{{end}}
 `
 
 func init() {

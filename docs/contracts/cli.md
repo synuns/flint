@@ -266,6 +266,20 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   Symmetrically, a knowledge write without a claim lands `pending`
   regardless of confidence (trial period — the write path never rejects).
   MCP `flint_approve` follows the same rule.
+- Approve claim reclassification (recall-utility M1): `flint approve --id N
+  --claim C` on an **active** row updates only the claim — `status` ·
+  `invalid_at` are untouched — and reports
+  `{"status":"reclassified","id":N,"claim":C}` (exit 0) with the dolt
+  commit `approve: id=N claim <old>→<new> (reclassify) [session:0]`, so
+  claim history stays queryable in `dolt_log`. Retrying with the same
+  claim reports `{"status":"noop","id":N}` (exit 0, no commit) — the
+  former silent no-op is gone. The claim gate applies to reclassification
+  as well: an active row whose claim is empty or the backfill `event`
+  still requires an explicit `--claim` (exit 3), and an invalid claim
+  vocabulary stays exit 3. `--ids 1,2 --claim C` applies the same rules
+  in bulk (`{"status":"reclassified","ids":[…],"claim":C}`;
+  mixed runs append `reclassified`/`noop` arrays to the existing
+  aggregate shapes). The pending promotion path output is byte-identical.
 - Session-summary copy rejection (v1.38.0): a knowledge payload whose
   summary is identical to (or a prefix match of) the session summary is
   rejected with exit 3 — the mechanical refusal of raw session-dump

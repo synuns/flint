@@ -29,7 +29,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 하네스">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI 상태"></a>
-  <img src="https://img.shields.io/badge/release-v1.47.2-blue" alt="v1.47.2">
+  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
 </p>
 <p align="center">
   <sub>8종은 자동 등록(A급) 하니스 기준 — 전체 지원 목록은 <a href="docs/adapters/">어댑터 문서</a>에 있습니다.</sub>
@@ -159,10 +159,10 @@ flint setup --mcp
 | `flint hot --session <id>` | 세션 시작 맥락 주입 |
 | `flint brief [query]` | 외부 AI에 붙여넣는 마스킹 브리프(읽기 전용) |
 | `flint done --session <id>` | 세션 마무리 기록 |
-| `flint approve --id n` | 대기 지식을 활성으로 승격 — 단일 claim 게이트: `--claim <decision\|procedure\|lesson\|event>` 부재 시 exit 3 |
-| `flint state` | 진행 상태(의도) — `open --task T`(같은 과업 재보고 흡수), `list`, `resolve --id N`; open 행은 hot 스냅샷에 노출 |
-| `flint maintain` | 관리: 임계값 · 무효화 · 병합 · `--merge-audit` · `--recall-audit` · `--age-audit --apply-vol [--yes]`(승인제) · `--gc [--shallow] --yes` · `--tui` |
-| `flint distill --out DIR` | 회상 점수가 임계 이상인 미출력 지식을 마크다운 파일 1개로 출력 |
+| `flint approve --id n` | 대기 중 지식을 활성으로 승격 — 단일 claim 게이트: claim 없는 행(backfill `event` 포함)은 `--claim <decision\|procedure\|lesson\|event>` 필수(부재 시 exit 3); claim 없는 write는 confidence와 무관하게 pending |
+| `flint state` | 진행 상태(의도) 접점 — `open --task T [--detail D] [--next A] [--project N] [--session LABEL]`(서버측 정규화 해시가 같은 open 과업의 재보고 흡수 → 한 줄 JSON `{id, status: open\|updated\|noop}`; 세션 라벨 — 플래그 우선·라벨 파일 폴백 — 로 `flint hot`이 현재 프로젝트의 스냅샷 행을 우선 정렬, 미해석 시 출력 불변) · `list [--all]` · `resolve --id N [--by K]`; open 행은 hot 스냅샷에 노출(상한 `state_snapshot_max`)·오래된 행은 `maintain --stale-state`가 승인제 resolve 제안 — 무조건 기록, claim 게이트 없음 |
+| `flint maintain` | 관리: 임계값 확인 · 무효화 · 병합 · `--merge-audit` 중복 쌍 보고(multiset Dice·비용 추정 동반·리스팅만) · `--recall-audit` 나쁜 회상 환류 보고(리스팅만 — 각 행이 리포트 전용 `recommend` 필드(`supersede`·`expire`·`hold`)를 가짐 — 처분은 항상 승인제 서브커맨드로) · `--age-audit` 낡음 보고(suggested_vol 제안 동반 — claim·출처 기본값, 제안만) · `--age-audit --apply-vol [--yes]` 제안 vol 태그 병합 적용(무 `--yes` dry-run — 승인제) · `--reaffirm` 유효기간 갱신 · `--recheck` 조건 재검토 · `--gc [--shallow] --yes` dolt 가비지 컬렉션(운영자 명령 — 전 세션 접속 단절, 같은 실행 안에서 재연결+스키마 재검증) (`--tui` 대화형 검수, 옵트인) |
+| `flint distill --out DIR` | 회상 점수가 임계 이상인 미출력 활성 지식을 마크다운 파일 1개로 출력(`--min-score`는 distill_min_score 대체; 출력 행은 distilled_at 스탬프 — 재실행은 잔여분만 — ADR-0018) |
 | `flint audit --limit n` | 최근 n개 커밋 조회 |
 | `flint backup` | SQL 덤프 + sha256 체크섬(`--encrypt` age 저장 암호화·`--mask` 치환 덤프) |
 | `flint restore --file f` | 백업 복구(`--drill`로 복구 훈련) |

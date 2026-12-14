@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/synuns/flint/internal/testengine"
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/wire"
@@ -568,6 +570,265 @@ func TestIdsPartialFailureReported(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), `"failed":[6]`) {
 		t.Errorf("out=%q, want 실패 id [6] 포함", out.String())
+	}
+}
+
+type approveRowFake struct {
+	byID map[int][2]string
+}
+
+func (o *approveRowFake) fn(sql string, args []any) ([][]any, error) {
+	if strings.Contains(sql, "SELECT status, COALESCE(claim, '')") {
+		id, _ := args[0].(int)
+		if row, ok := o.byID[id]; ok {
+			return [][]any{{row[0], row[1]}}, nil
+		}
+		return nil, nil
+	}
+	if strings.Contains(sql, "SELECT claim FROM knowledge") {
+		id, _ := args[0].(int)
+		if row, ok := o.byID[id]; ok {
+			return [][]any{{row[1]}}, nil
+		}
+		return nil, nil
+	}
+	return nil, nil
+}
+
+func runApproveStore(t *testing.T, st wire.Store, args []string) (string, int) {
+	t.Helper()
+	var out bytes.Buffer
+	code := RunApprove(context.Background(), st, args, strings.NewReader(""), &out)
+	return out.String(), code
+}
+
+func TestReclassifyNoopReports(t *testing.T) {
+	cases := []struct {
+		name     string
+		args     []string
+		rowClaim string
+		want     string
+		wantArg  string
+	}{
+		{"active 재분류", []string{"--id", "7", "--claim", "procedure"}, "event",
+			`{"status":"reclassified","id":7,"claim":"procedure"}`, "procedure"},
+		{"동일 claim 재시도", []string{"--id", "7", "--claim", "procedure"}, "procedure",
+			`{"status":"noop","id":7}`, "procedure"},
+		{"active 플래그 없음", []string{"--id", "7"}, "lesson",
+			`{"status":"noop","id":7}`, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := &approveRowFake{byID: map[int][2]string{7: {"active", tc.rowClaim}}}
+			f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+			out, code := runApproveStore(t, f, tc.args)
+			if code != 0 {
+				t.Fatalf("exit=%d, want 0; out=%s", code, out)
+			}
+			if got := strings.TrimSpace(out); got != tc.want {
+				t.Errorf("out=%q, want %q", got, tc.want)
+			}
+			if len(f.approveClaims) != 1 || f.approveClaims[0] != tc.wantArg {
+				t.Errorf("Approve claim=%v, want [%s]", f.approveClaims, tc.wantArg)
+			}
+		})
+	}
+	t.Run("active event 행 게이트", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--id", "7"})
+		if code != 3 {
+			t.Fatalf("exit=%d, want 3; out=%s", code, out)
+		}
+		if len(f.approveIDs) != 0 {
+			t.Errorf("게이트 위반 시 Approve 호출되면 안 됨: %v", f.approveIDs)
+		}
+	})
+	t.Run("무효 claim", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--id", "7", "--claim", "wat"})
+		if code != 3 {
+			t.Fatalf("exit=%d, want 3; out=%s", code, out)
+		}
+	})
+}
+
+func TestIdsBulkReclassify(t *testing.T) {
+	t.Run("전량 active 재분류", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			5: {"active", "event"}, 6: {"active", "decision"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5,6", "--claim", "procedure"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"reclassified","ids":[5,6],"claim":"procedure"}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+	})
+	t.Run("pending 승격 혼합", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			7: {"pending", "event"}, 8: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "7,8", "--claim", "procedure"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"approved","ids":[7],"reclassified":[8],"claim":"procedure"}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+	})
+	t.Run("전량 noop", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			5: {"active", "procedure"}, 6: {"active", "procedure"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5,6", "--claim", "procedure"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"noop","ids":[5,6]}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+	})
+}
+
+func TestPendingPromotionOutputGolden(t *testing.T) {
+	for name, args := range map[string][]string{
+		"플래그 없음":   {"--id", "7"},
+		"claim 지정": {"--id", "7", "--claim", "decision"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rows := &approveRowFake{byID: map[int][2]string{7: {"pending", "decision"}}}
+			f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+			out, code := runApproveStore(t, f, args)
+			if code != 0 {
+				t.Fatalf("exit=%d, want 0; out=%s", code, out)
+			}
+			if got := strings.TrimSpace(out); got != `{"status":"approved","id":7}` {
+				t.Errorf("pending 승격 출력 골든 위반: out=%q", got)
+			}
+		})
+	}
+}
+
+func seedReclassifyScratch(t *testing.T) (wire.Store, *pgxpool.Pool, int) {
+	t.Helper()
+	ctx := context.Background()
+	scratchDSN := testengine.Scratch(t)
+	repo, err := db.NewRepo(ctx, scratchDSN)
+	if err != nil {
+		t.Skipf("repo unavailable: %v", err)
+	}
+	t.Cleanup(repo.Close)
+	if err := repo.Migrate(ctx); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	for _, g := range db.SchemaGates() {
+		if err := g.Ensure(ctx, repo); err != nil {
+			t.Fatalf("schema gate v%d: %v", g.Version, err)
+		}
+	}
+	pool, err := db.Connect(ctx, scratchDSN)
+	if err != nil {
+		t.Skipf("pool unavailable: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	st := &writeRealStore{Repo: repo, pool: pool}
+	uniq := fmt.Sprintf("reclassify demo %d", time.Now().UnixNano())
+	seeded := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ids, err := st.InsertBatch(ctx, []map[string]any{{
+		"kind": "knowledge", "topic": uniq, "summary": "합성 데모 claim 재분류 회귀",
+		"confidence": 0.9, "content_hash": uniq, "status": "active",
+		"claim": "event", "ingested_at": time.Now(), "invalid_at": seeded,
+	}})
+	if err != nil {
+		t.Fatalf("시딩 실패: %v", err)
+	}
+	return st, pool, ids[0]
+}
+
+func TestActiveRowClaimUpdated(t *testing.T) {
+	if _, ok := seamRealDSN(); !ok {
+		t.Skip("SUPERLITE_REAL=1 required")
+	}
+	ctx := context.Background()
+	st, pool, id := seedReclassifyScratch(t)
+	repo := st.(*writeRealStore).Repo
+	if err := repo.Approve(ctx, id, "procedure"); err != nil {
+		t.Fatalf("Approve(active 재분류): %v", err)
+	}
+	var status, claim string
+	var invalidAt time.Time
+	if err := pool.QueryRow(ctx,
+		`SELECT status, claim, invalid_at FROM knowledge WHERE id = $1`, id).
+		Scan(&status, &claim, &invalidAt); err != nil {
+		t.Fatalf("행 조회 실패: %v", err)
+	}
+	if status != "active" || claim != "procedure" {
+		t.Fatalf("status/claim=%q/%q, want active/procedure", status, claim)
+	}
+	want := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	if !invalidAt.Equal(want) {
+		t.Fatalf("invalid_at=%v, want %v(불변)", invalidAt, want)
+	}
+	if err := repo.Approve(ctx, id, "procedure"); err != nil {
+		t.Fatalf("Approve(동일 claim 재시도, want no-op nil): %v", err)
+	}
+	if err := repo.Approve(ctx, id, ""); err != nil {
+		t.Fatalf("Approve(빈 claim, want no-op nil): %v", err)
+	}
+	if err := pool.QueryRow(ctx,
+		`SELECT claim FROM knowledge WHERE id = $1`, id).Scan(&claim); err != nil || claim != "procedure" {
+		t.Fatalf("재시도 후 claim=%q err=%v, want procedure(빈 claim 재시도도 기존값 보존)", claim, err)
+	}
+}
+
+func TestReclassifyCommitMessage(t *testing.T) {
+	if _, ok := seamRealDSN(); !ok {
+		t.Skip("SUPERLITE_REAL=1 required")
+	}
+	ctx := context.Background()
+	st, pool, id := seedReclassifyScratch(t)
+	out, code := runApproveStore(t, st, []string{"--id", strconv.Itoa(id), "--claim", "procedure"})
+	if code != 0 {
+		t.Fatalf("exit=%d, want 0; out=%s", code, out)
+	}
+	want := fmt.Sprintf(`{"status":"reclassified","id":%d,"claim":"procedure"}`, id)
+	if got := strings.TrimSpace(out); got != want {
+		t.Fatalf("out=%q, want %q", got, want)
+	}
+	rows, err := pool.Query(ctx,
+		db.DoltLogRecentMessages)
+	if err != nil {
+		t.Fatalf("재분류 커밋 로그 조회 실패: %v", err)
+	}
+	defer rows.Close()
+	var found bool
+	for rows.Next() {
+		var msg string
+		if err := rows.Scan(&msg); err != nil {
+			t.Fatalf("재분류 커밋 메시지 scan 실패: %v", err)
+		}
+		if msg == fmt.Sprintf("approve: id=%d claim event→procedure (reclassify) [session:0]", id) {
+			found = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("재분류 커밋 로그 반복 실패: %v", err)
+	}
+	if !found {
+		t.Fatalf("재분류 커밋 메시지 미발견(커밋 로그 상위 3)")
+	}
+	out2, code2 := runApproveStore(t, st, []string{"--id", strconv.Itoa(id), "--claim", "procedure"})
+	if code2 != 0 {
+		t.Fatalf("재시도 exit=%d, want 0; out=%s", code2, out2)
+	}
+	if want2 := fmt.Sprintf(`{"status":"noop","id":%d}`, id); strings.TrimSpace(out2) != want2 {
+		t.Fatalf("재시도 out=%q, want %q", strings.TrimSpace(out2), want2)
 	}
 }
 
