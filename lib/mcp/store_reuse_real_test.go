@@ -63,6 +63,7 @@ func TestMCPCapabilityRoundtripRealSlow(t *testing.T) {
 
 	payload := map[string]any{
 		"topic": uniq, "summary": "합성 데모 slow 본문 — 래퍼 실경로 회귀", "confidence": 0.1,
+		"claim": "event",
 	}
 
 	out, code := DispatchTool("flint_write", map[string]any{"kind": "knowledge", "payload": payload})
