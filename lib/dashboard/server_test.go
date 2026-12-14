@@ -231,7 +231,6 @@ func TestServePageCSSChain(t *testing.T) {
 		`<link rel="stylesheet" href="/assets/components/grass.css">`,
 		`<link rel="stylesheet" href="/assets/components/panels.css">`,
 		`<link rel="stylesheet" href="/assets/components/tabs.css">`,
-		`<link rel="stylesheet" href="/assets/components/graph.css">`,
 		`<link rel="stylesheet" href="/assets/components/settings.css">`,
 	}
 	last := strings.Index(body, `</head>`)
@@ -405,8 +404,6 @@ func TestServeGrassHeatScaleTokens(t *testing.T) {
 	for _, want := range []string{
 		"var(--grass-l0)",
 		"var(--grass-l4)",
-		"var(--tooltip-bg)",
-		"var(--tooltip-ink)",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("page missing grass scale token reference %q", want)
@@ -414,20 +411,14 @@ func TestServeGrassHeatScaleTokens(t *testing.T) {
 	}
 }
 
-func TestServeGraphRoute(t *testing.T) {
-	h := dashboardFixture(t)
-	rec := dashboardGet(t, h, "/graph")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
-		t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", ct)
-	}
-	if !strings.Contains(rec.Body.String(), "<title>flint</title>") {
-		t.Fatal("graph page body missing title — graph handler not wired")
-	}
-	if !strings.Contains(rec.Body.String(), `id="graph-svg"`) {
-		t.Fatal("graph page body missing graph canvas — component graph page not wired")
+func TestGraphPagesRemoved(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17606)
+	h := s.Handler()
+	for _, path := range []string{"/graph", "/api/graph.json", "/assets/graph.svg.js", "/assets/components/graph.css"} {
+		rec := dashboardGet(t, h, path)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s status = %d, want 404", path, rec.Code)
+		}
 	}
 }
 
@@ -495,7 +486,7 @@ func TestServeAppJsTabScrollTracking(t *testing.T) {
 	}
 }
 
-func TestServeAppJsPanelTipBounds(t *testing.T) {
+func TestServeAppJsNoPanelTip(t *testing.T) {
 	s := newDashboardTestServer(t, 7, 17635)
 	h := s.Handler()
 
@@ -504,42 +495,14 @@ func TestServeAppJsPanelTipBounds(t *testing.T) {
 		t.Fatalf("app.js status = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{
-		"var hoverTipEl = null",
-		"hoverTipEl.matches(':hover')",
-		"hoverTipEl.closest('.card')",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("app.js에 패널 툴팁 영역 제한 코드 %q 없음", want)
+	for _, ban := range []string{"panel-tip", "hoverTipEl", "placePanelTip", "data-tip-title"} {
+		if strings.Contains(body, ban) {
+			t.Errorf("app.js에 패널 툴팁 잔재 %q 존재 — F38 제거 위반", ban)
 		}
 	}
 }
 
-func TestServeGraphSvgEdgeTooltip(t *testing.T) {
-	s := newDashboardTestServer(t, 7, 17606)
-	h := s.Handler()
-
-	rec := dashboardGet(t, h, "/assets/graph.svg.js")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("graph.svg.js status = %d, want 200", rec.Code)
-	}
-	body := rec.Body.String()
-	for _, want := range []string{
-		"showEdgeTooltip",
-		"'stroke-width': 8",
-		"'pointer-events': 'stroke'",
-		"graph.relation.",
-		"edges ' + links",
-		"parts.push('pending')",
-		"parts.push('contradicted')",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("graph.svg.js에 엣지/노드 툴팁 코드 %q 없음", want)
-		}
-	}
-}
-
-func TestServeChartTooltipTheme(t *testing.T) {
+func TestServeChartTooltipDisabled(t *testing.T) {
 	h := dashboardFixture(t)
 	rec := dashboardGet(t, h, "/")
 	if rec.Code != http.StatusOK {
@@ -549,14 +512,14 @@ func TestServeChartTooltipTheme(t *testing.T) {
 	for _, want := range []string{
 		"mode: 'nearest'",
 		"intersect: false",
-		"backgroundColor: cssVar('--tooltip-bg'",
-		"titleColor: cssVar('--text-primary'",
-		"bodyColor: cssVar('--text-secondary'",
-		"cornerRadius: 6",
+		"tooltip: { enabled: false }",
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("인라인 차트 baseOpts에 툴팁 테마 %q 없음", want)
+			t.Errorf("인라인 차트 baseOpts에 툴팁 비활성 %q 없음", want)
 		}
+	}
+	if strings.Contains(body, "backgroundColor: cssVar('--tooltip-bg'") {
+		t.Error("인라인 차트에 툴팁 테마 잔재 — F38 제거 위반")
 	}
 }
 
@@ -889,5 +852,21 @@ func TestServeGrassHeatGridOffsetZero(t *testing.T) {
 	}
 	if strings.Contains(body, `x="758"`) || strings.Contains(body, `x="30" y="24"`) {
 		t.Fatal("heat-grid cells contain stale +30 offset")
+	}
+}
+
+func TestServeCustomTooltipsRemoved(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17636)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/assets/app.js")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("app.js status = %d, want 200", rec.Code)
+	}
+	appjs := rec.Body.String()
+	for _, ban := range []string{"tipRafId", "positionPanelTip", "hidePanelTip"} {
+		if strings.Contains(appjs, ban) {
+			t.Errorf("app.js에 패널 툴팁 rAF 잔재 %q 존재 — F38 제거 위반", ban)
+		}
 	}
 }

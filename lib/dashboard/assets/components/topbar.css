@@ -276,8 +276,4 @@
   .topbar .meta {
     display: none;
   }
-
-  .topbar .btn[href="/graph"] {
-    display: none;
-  }
 }

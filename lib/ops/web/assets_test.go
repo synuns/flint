@@ -18,7 +18,6 @@ var cssCascadeFiles = []string{
 	"components/grass.css",
 	"components/panels.css",
 	"components/tabs.css",
-	"components/graph.css",
 	"components/settings.css",
 }
 
@@ -188,7 +187,6 @@ func TestComponentFilesOwnSelectors(t *testing.T) {
 		{"components/grass.css", []string{".heat-c", ".band .heat-foot", ".band .heat-controls button + button"}},
 		{"components/panels.css", []string{".panel-grid", ".panel-head", ".pending-row", "section.panels", ".pending-wide-hint"}},
 		{"components/tabs.css", []string{"#flint-tabs .tab-bar .badge", "section.tabs[data-slot]", "input#flint-tab-health:checked"}},
-		{"components/graph.css", []string{".graph-tip"}},
 	}
 	for _, tc := range cases {
 		css := readCSSFile(t, tc.file)
