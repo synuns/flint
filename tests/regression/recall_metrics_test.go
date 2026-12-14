@@ -65,6 +65,10 @@ func TestRecallMetricsBaseline(t *testing.T) {
 			`DELETE FROM read_events WHERE session LIKE '`+metricsSessionPrefix+`%'`); err != nil {
 			t.Fatalf("read_events 청소: %v", err)
 		}
+		if _, err := pool.Exec(ctx,
+			`DELETE FROM knowledge_reads WHERE session LIKE '`+metricsSessionPrefix+`%'`); err != nil {
+			t.Fatalf("knowledge_reads 청소: %v", err)
+		}
 	}
 	eventsCleanup()
 	defer eventsCleanup()

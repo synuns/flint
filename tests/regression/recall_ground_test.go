@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/synuns/flint/internal/testengine"
+	"github.com/synuns/flint/lib/ops"
+	"github.com/synuns/flint/lib/wire"
 )
 
 const groundTopicPrefix = "reg-ground-"
@@ -196,6 +198,19 @@ func groundSeed(t *testing.T) func() {
 	pool := regDrillDB(t)
 	ctx := context.Background()
 	cleanup := func() {
+		if _, err := pool.Exec(ctx,
+			`DELETE FROM knowledge_reads WHERE session LIKE '`+groundTopicPrefix+`%'`); err != nil {
+			t.Fatalf("ground 시드 청소(knowledge_reads): %v", err)
+		}
+		if _, err := pool.Exec(ctx,
+			`DELETE FROM read_events WHERE session LIKE '`+groundTopicPrefix+`%'`); err != nil {
+			t.Fatalf("ground 시드 청소(read_events): %v", err)
+		}
+		if _, err := pool.Exec(ctx,
+			`DELETE FROM recall_events WHERE knowledge_id IN
+			 (SELECT id FROM knowledge WHERE topic LIKE '`+groundTopicPrefix+`%')`); err != nil {
+			t.Fatalf("ground 시드 청소(recall_events): %v", err)
+		}
 		_, err := pool.Exec(ctx, `DELETE FROM knowledge WHERE topic LIKE '`+groundTopicPrefix+`%'`)
 		if err != nil {
 			t.Fatalf("ground 시드 청소: %v", err)
@@ -232,9 +247,13 @@ func parseGroundRows(t *testing.T, out string) []map[string]string {
 	return rows
 }
 
+func groundSessionArgs(qc groundQueryCase) []string {
+	return append(append([]string{}, qc.args...), "--session", groundTopicPrefix+qc.name)
+}
+
 func judgeGroundCase(t *testing.T, qc groundQueryCase) bool {
 	t.Helper()
-	out, code := regDrillRun(qc.args...)
+	out, code := regDrillRun(groundSessionArgs(qc)...)
 	if code != 0 {
 		t.Errorf("[%s] exit=%d, want 0; out=%s", qc.name, code, out)
 		return false
@@ -354,5 +373,84 @@ func TestRecallGroundIsolated(t *testing.T) {
 	}
 	if got := regTestDSN(); got == groundOpsGuardDSN {
 		t.Error("override 경유에서도 ground DSN이 운영 DSN에 접촉")
+	}
+}
+
+func TestRecallGroundSessionScopedResidue(t *testing.T) {
+	if dsn := regTestDSN(); groundOpsGuardMatch(dsn) {
+		t.Fatalf("ground DSN이 운영 DSN(host:port·db 일치)과 충돌 — 엔진 격리 위반: %s", dsn)
+	}
+	saved := wire.ConfigDir
+	wire.ConfigDir = func() string { return t.TempDir() }
+	t.Cleanup(func() { wire.ConfigDir = saved })
+	if err := ops.WriteSessionLabel("leak-probe-sess"); err != nil {
+		t.Fatalf("세션 라벨 작성: %v", err)
+	}
+
+	cleanup := groundSeed(t)
+	defer cleanup()
+	pool := regDrillDB(t)
+	defer pool.Close()
+	ctx := context.Background()
+	groundIDs := []int{}
+	{
+		rows, err := pool.Query(ctx,
+			`SELECT id FROM knowledge WHERE topic LIKE '`+groundTopicPrefix+`%'`)
+		if err != nil {
+			t.Fatalf("ground id 조회: %v", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int
+			if err := rows.Scan(&id); err != nil {
+				t.Fatalf("ground id 스캔: %v", err)
+			}
+			groundIDs = append(groundIDs, id)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatalf("ground id 반복: %v", err)
+		}
+	}
+
+	for _, qc := range groundQueryCases() {
+		out, code := regDrillRun(groundSessionArgs(qc)...)
+		if code != 0 {
+			t.Fatalf("[%s] read exit=%d, want 0; out=%s", qc.name, code, out)
+		}
+	}
+
+	var stray int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FROM knowledge_reads WHERE knowledge_id = ANY($1)
+		 AND session NOT LIKE '`+groundTopicPrefix+`%'`,
+		groundIDs).Scan(&stray); err != nil {
+		t.Fatalf("세션 스코프 조회: %v", err)
+	}
+	if stray != 0 {
+		t.Fatalf("ground read가 세션 라벨 상속 %d행 — --session 스코프 위반(knowledge_reads·recall 잔류 누출)", stray)
+	}
+
+	cleanup()
+	for _, q := range []string{
+		`SELECT count(*) FROM knowledge_reads WHERE session LIKE '` + groundTopicPrefix + `%'`,
+		`SELECT count(*) FROM read_events WHERE session LIKE '` + groundTopicPrefix + `%'`,
+		`SELECT count(*) FROM knowledge WHERE topic LIKE '` + groundTopicPrefix + `%'`,
+	} {
+		var n int
+		if err := pool.QueryRow(ctx, q).Scan(&n); err != nil {
+			t.Fatalf("청소 검증 조회(%s): %v", q, err)
+		}
+		if n != 0 {
+			t.Fatalf("청소 후 잔류 — %s = %d, want 0", q, n)
+		}
+	}
+	var n int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FROM recall_events WHERE knowledge_id = ANY($1)`,
+		groundIDs).Scan(&n); err != nil {
+		t.Fatalf("recall_events 청소 검증 조회: %v", err)
+	}
+	if n != 0 {
+		t.Fatalf("recall_events 청소 후 잔류 = %d, want 0", n)
 	}
 }
