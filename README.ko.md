@@ -48,11 +48,20 @@ flint는 이걸 바꿉니다. 에이전트가 무언가 배우면 — 결정, �
 
 사람은 Obsidian에 노트를 남깁니다. 에이전트는 flint에 기억을 남깁니다 — 불과 도구를 얻기 위해 두드리는 부싯돌처럼.
 
+<p align="center">
+  <img src="assets/flint-dashboard.png" width="880" alt="flint 대시보드 — 세션 시작 요약 · 기억 루프 밴드 · 활동 잔디">
+</p>
+<p align="center"><sub>로컬 대시보드 — <code>flint report --serve</code>, 합성 데모 데이터.</sub></p>
+
 > v1.47.2 · DROP 파생화 — 뷰 자기수리 경량 강화: reapplyViews의 DROP 목록을 viewNames(views.sql) 파생으로 교체해 목록 이원화 재발 경로 차단(발행 후 독립 감사 발견)·open_work_state 드리프트 회귀 테스트 추가 · [전체 변경 이력](docs/HISTORY.md)
 > v1.45.0 · 컴포넌트 충실도 재구축 — 설계 프레임 대조 대시보드 컴포넌트별 재구축: 히어로 다크 패널·`[flint]` 모노 헤드라인·기억 루프 파이프라인 카드(전이율 모노)·잔디 팔레트/툴팁·패널 3종 분리(serve_panels·도넛 중앙 카운트·승인 행 리스트)·탭 5상태 정합(스코프 CSS)·태블릿 2열+승인 wide 리스트·모바일 아코디언·경보 톤(is-alert)·탑바 다중 DB 팝오버·i18n 216키·감시관 게이트 · [전체 변경 이력](docs/HISTORY.md)
 > v1.44.0 · 대시보드 완전 재설계 — 메인 페이지 재구축(`[flint]` 헤드라인 노출 히어로·전이율 4종 기억 루프 밴드·53주 활동 잔디·2차 패널 3열·탭 5종)·태블릿/모바일 반응형·경보 톤 상태·신규 /graph 지식 그래프 페이지(서버 정적 배치·SVG 렌더)·설정 오버 패널(localStorage 전용·`?days=` 서버 파싱)·Basecoat 토큰+Chart.js v4 go:embed 벤더·웹 라벨 i18n(ko/en)·엔진 DB 페이지는 후속 이월 · [전체 변경 이력](docs/HISTORY.md)
 > v1.43.0 · 핫경로 최적화 1단계 — read fallback 재순위 정규화 1회화(벤치 −28.5%·합성 500행)·hot/status meta 일괄 조회(왕복 2→1·9→2·골든 출력 바이트 불변)·핫경로 벤치마크 기반 신설(재순위·EchoScan)·세션훅 갱신 공지 타임아웃 500ms·로컬 빌드 스트립 25.3→17.7MB·CI staticcheck 캐시·dev compose 엔진 핀 · [전체 변경 이력](docs/HISTORY.md)
 > v1.42.3 · tuning 실효값 표시 패치 — 미시드 DB에서 Fallback:false 키의 tuning list/get/status value:"0" 잘못 표시 수리(status drift 유물 포함)·as-of 실DB 접두어 테스트 고립 수리(수명 긴 엔진 모호 충돌)·BREW.md tap 운영 상태 재작성·verify-flint claim 게이트 맵 갱신 · [전체 변경 이력](docs/HISTORY.md)
+
+<details>
+<summary>전체 버전 이력</summary>
+
 > v1.42.2 · as-of 제로행 재시도 패치 — as-of 해시 접두어 0행 유계 재시도(2×100ms·커넥션 간 dolt_log 가시성 지연 대응·모호 일치는 즉시 실패 유지)·v1.42.1 감사 문서 수리 · [전체 변경 이력](docs/HISTORY.md)
 > v1.42.1 · CellToInt 포인터 패치 — CellToInt *int 강제 변환(hot 스냅샷 정렬 헬퍼 제거)·release-gate 서명 검증 강화(리뷰 5건: .sig 부재 전환 스킵·gh 진단·trap 청소·e2e 문구·헬퍼 통합)·Homebrew 소스 빌드 tap 개설(brew install synuns/tap/flint) · [전체 변경 이력](docs/HISTORY.md)
 > v1.42.0 · 표면·배포 — release gate 서명 검증(cosign verify-blob·임베드 공개키·미설치 시 스킵)·브랜드 이름 재스윕(GitHub+brew·flint-fyi 관측)·관측 임계값 e2e(read_events_n ≥200/<200 데이터 경로 단언) · [전체 변경 이력](docs/HISTORY.md)
@@ -133,6 +142,9 @@ flint는 이걸 바꿉니다. 에이전트가 무언가 배우면 — 결정, �
 > v1.12.1 · r54-docs — RUNBOOK 파이프라인 2단계 기록·NFKC 절단 수리 · [전체 변경 이력](docs/HISTORY.md)
 > v1.13.0 · 지식 수명주기 — 낡음 점수·변동성 계층 · [전체 변경 이력](docs/HISTORY.md)
 > v1.14.0 · 지식화 파이프라인 3단계 — 자동 교정 감지(A안 훅)·survived 감쇠 완화 · [전체 변경 이력](docs/HISTORY.md)
+
+</details>
+
 ---
 
 ## 빠른 시작
@@ -144,8 +156,27 @@ curl -fsSL https://raw.githubusercontent.com/synuns/flint/main/scripts/install.s
 # Doltgres 기동(내장 compose·다이제스트 핀) · 스키마 마이그레이션
 flint setup
 
-# 첫 기억 기록
-echo "API 게이트웨이는 멱등 POST를 2회 재시도한다" | flint write knowledge
+# 첫 기억 기록 — stdin은 JSON, claim이 없어 pending으로 적립
+echo '{"topic":"api 게이트웨이","summary":"API 게이트웨이는 멱등 POST를 2회 재시도한다","confidence":0.8}' | flint write knowledge
+
+# 검수 대기열 확인 — 승격 커맨드를 제안한다
+flint pending
+
+# claim과 함께 승격
+flint approve --id 1 --claim decision
+```
+
+다음 세션은 그 기억을 안고 시작합니다 — 세션 시작 훅이 흘려 넣는 줄:
+
+```text
+[flint] active 0 · pending 0 · recent decisions: api 게이트웨이 — recall: flint read <query>
+```
+
+검색은 바로 찾아냅니다:
+
+```text
+$ flint read 게이트웨이
+1|api 게이트웨이|API 게이트웨이는 멱등 POST를 2회 재시도한다
 ```
 
 선택 데모 데이터: `flint seed --demo` — 내장 합성 데이터셋을 격리 데모 DB(DSN의 db명 + `_demo`)에 적재합니다(멱등, `--reset --yes`는 데모 행만 삭제). 체크아웃한 저장소에서는 `make seed FLINT_SEED_DSN=postgresql://flint:flint-dev@localhost:5434/flint`로 명시적 DSN에 적재.
@@ -336,7 +367,7 @@ flint는 여러분의 코딩 세션 안에서 동작하므로, 제약 조건은 
 | `flint pending` | 대기 지식 검수 뷰 (승격·병합·만료·보류 판정, `--json`) |
 | `flint compact` | compact 요약을 pending 지식으로 적립 (PostCompact 훅 진입점) |
 | `flint nudge` | compact가 남긴 마커의 세션 종료 증류 리마인더 (`--clear` 종결) |
-| `flint doctor --check c` | 건강 검진 23종 (`--check` 서브셋, fail 시 exit 1) |
+| `flint doctor --check c` | 건강 검진 30종 (`--check` 서브셋, fail 시 exit 1) |
 | `flint report --days n` | 일별 유입·zero_pct·p95·stale 리포트 (`--html` 정적 대시보드) |
 | `flint diff <from> <to>` | 두 as-of 지점 간 지식 변경 비교 |
 | `flint teardown` | 설정 해제 (훅·설정, `--purge` 시 데이터도 제거) |

@@ -48,11 +48,20 @@ It adds up. Week one, it learns the stack. By week four, it remembers why you ch
 
 Humans take notes in Obsidian. Agents take notes in flint — the stone you strike to make fire and tools.
 
+<p align="center">
+  <img src="assets/flint-dashboard-en.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
+</p>
+<p align="center"><sub>The local dashboard — <code>flint report --serve</code>, synthetic demo data.</sub></p>
+
 > v1.47.2 · drop-derive — view self-heal hardening: the reapplyViews DROP list now derives from viewNames(views.sql) instead of a second hand-maintained copy, closing the list-bifurcation recurrence path found by the post-release audit · open_work_state drift regression added · [full changelog](docs/HISTORY.md)
 > v1.45.0 · component-fidelity — dashboard components rebuilt against the design frames: hero dark panel with the `[flint]` mono headline · memory loop pipeline cards with mono transition rates · grass palette/tooltip fidelity · panels separated (serve_panels: donut-center count · pending row list) · tabs five-state alignment (scoped CSS) · tablet two-column + approval wide list · mobile accordion · alert tones (`.is-alert`) · topbar multi-DB popover · i18n 216 keys · watcher gate · [full changelog](docs/HISTORY.md)
 > v1.44.0 · dashboard-redesign — web dashboard full redesign: main page rebuilt (hero with `[flint]` headline · memory loop band with transition rates · 53-week activity heatmap · three-column panels · five tabs) · responsive tablet/mobile frames · alert tone states · new /graph knowledge graph page (server-side static layout, SVG client render) · settings overlay (localStorage only · server-side `?days=` parsing) · Basecoat tokens + Chart.js v4 vendored via go:embed · web label i18n (ko/en) · engine DB pages deferred · [full changelog](docs/HISTORY.md)
 > v1.43.0 · hotpath-optimization — read fallback rerank normalization cut to one pass (bench −28.5%, synthetic 500-row) · hot/status meta reads batched (round-trips 2→1·9→2, byte-identical golden output) · hot-path benchmark foundation (rerank·EchoScan) · session-hook update-notice timeout 500ms · local build stripped 25.3→17.7MB · CI staticcheck cache · dev compose engine pin · [full changelog](docs/HISTORY.md)
 > v1.42.3 · tuning-effective-display — tuning list/get/status render the effective value for Fallback:false keys on unseeded DBs (value:"0" display lie·status drift artifact fixed) · as-of real-prefix test isolation (long-lived engine ambiguity) · BREW.md rewritten to tap-operating state · verify-flint claim-gate map fix · [full changelog](docs/HISTORY.md)
+
+<details>
+<summary>Full version history</summary>
+
 > v1.42.2 · asof-zero-retry-patch — as-of hash-prefix zero-row bounded retry (2×100ms·cross-connection dolt_log visibility lag·ambiguous still fails fast) · v1.42.1 audit doc fix · [full changelog](docs/HISTORY.md)
 > v1.42.1 · cellint-pointer-patch — CellToInt *int coercion (hot-snapshot ordering helper removed) · release-gate sign-verify hardening (5 review findings: .sig-absent transition skip·gh diagnostics·trap cleanup·e2e text·helper unification) · Homebrew source-build tap live (brew install synuns/tap/flint) · [full changelog](docs/HISTORY.md)
 > v1.42.0 · surface-deploy — release gate sign verification (cosign verify-blob against embedded public key·skip when absent) · brand name re-sweep refreshed (GitHub+brew·flint-fyi observed) · observation threshold e2e (read_events_n ≥200/<200 data-path assertion) · [full changelog](docs/HISTORY.md)
@@ -133,6 +142,9 @@ Humans take notes in Obsidian. Agents take notes in flint — the stone you stri
 > v1.12.1 · r54-docs — RUNBOOK pipeline step 2 notes · NFKC truncation fix · [full changelog](docs/HISTORY.md)
 > v1.13.0 · knowledge lifecycle — staleness scoring · volatility tiers · [full changelog](docs/HISTORY.md)
 > v1.14.0 · knowledge pipeline step 3 — auto-detected corrections (A-plan hook) · survived decay relief · [full changelog](docs/HISTORY.md)
+
+</details>
+
 ---
 
 ## Quick Start
@@ -144,8 +156,27 @@ curl -fsSL https://raw.githubusercontent.com/synuns/flint/main/scripts/install.s
 # Start Doltgres (embedded compose, digest-pinned) and migrate
 flint setup
 
-# Record your first memory
-echo "The API gateway retries idempotent POSTs twice" | flint write knowledge
+# Record your first memory — JSON on stdin, lands pending (the claim gate)
+echo '{"topic":"api gateway","summary":"The API gateway retries idempotent POSTs twice","confidence":0.8}' | flint write knowledge
+
+# Review the pending queue — it suggests the promotion command
+flint pending
+
+# Promote it with a claim
+flint approve --id 1 --claim decision
+```
+
+The next session starts with that memory in context — the session-start hook streams:
+
+```text
+[flint] active 0 · pending 0 · recent decisions: api gateway — recall: flint read <query>
+```
+
+and a search finds it:
+
+```text
+$ flint read gateway
+1|api gateway|The API gateway retries idempotent POSTs twice
 ```
 
 Optional demo data: `flint seed --demo` loads the embedded synthetic dataset into an isolated demo database (the DSN's database name + `_demo`; idempotent, `--reset --yes` removes only the demo rows). From a checkout, `make seed FLINT_SEED_DSN=postgresql://flint:flint-dev@localhost:5434/flint` targets an explicit DSN.
