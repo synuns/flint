@@ -47,7 +47,7 @@
 Every AI coding agent forgets between sessions — the architecture gets re-learned, settled decisions get re-argued, documented pitfalls get rediscovered. flint stores what your agent learns in Doltgres — a database where every change is a commit — and injects that accumulated context at the next session start, so work continues where it left off. No LLM in the loop, no API cost: memory is deterministic, local, and versioned.
 
 <p align="center">
-  <img src="assets/flint-dashboard-en.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
+  <img src="assets/flint-dashboard-en-dark.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
 </p>
 <p align="center"><sub>The local dashboard — <code>flint report --serve</code>, synthetic demo data.</sub></p>
 

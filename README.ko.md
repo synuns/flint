@@ -47,7 +47,7 @@
 AI 코딩 에이전트는 세션 사이 모든 걸 잊습니다 — 아키텍처를 다시 배우고, 정해놓은 결정을 재론하고, 문서화한 함정을 다시 발견합니다. flint는 에이전트가 배운 것을 Doltgres(모든 변경이 커밋으로 남는 데이터베이스)에 저장하고, 다음 세션 시작 때 그 맥락을 주입해 이전 세션에서 이어가게 합니다. 루프에 LLM 없음, API 비용 없음 — 기억은 결정론적이고 로컬이며 버전 관리됩니다.
 
 <p align="center">
-  <img src="assets/flint-dashboard.png" width="880" alt="flint 대시보드 — 세션 시작 요약 · 기억 루프 밴드 · 활동 잔디">
+  <img src="assets/flint-dashboard-dark.png" width="880" alt="flint 대시보드 — 세션 시작 요약 · 기억 루프 밴드 · 활동 잔디">
 </p>
 <p align="center"><sub>로컬 대시보드 — <code>flint report --serve</code>, 합성 데모 데이터.</sub></p>
 
