@@ -778,9 +778,12 @@ func TestActiveRowClaimUpdated(t *testing.T) {
 	if err := repo.Approve(ctx, id, "procedure"); err != nil {
 		t.Fatalf("Approve(동일 claim 재시도, want no-op nil): %v", err)
 	}
+	if err := repo.Approve(ctx, id, ""); err != nil {
+		t.Fatalf("Approve(빈 claim, want no-op nil): %v", err)
+	}
 	if err := pool.QueryRow(ctx,
 		`SELECT claim FROM knowledge WHERE id = $1`, id).Scan(&claim); err != nil || claim != "procedure" {
-		t.Fatalf("재시도 후 claim=%q err=%v, want procedure", claim, err)
+		t.Fatalf("재시도 후 claim=%q err=%v, want procedure(빈 claim 재시도도 기존값 보존)", claim, err)
 	}
 }
 
