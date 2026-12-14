@@ -64,7 +64,8 @@ func parsePanelsTmpl(t *testing.T) *template.Template {
 func renderPanelsRow(t *testing.T, page Data) string {
 	t.Helper()
 	var b bytes.Buffer
-	if err := parsePanelsTmpl(t).ExecuteTemplate(&b, "panels_row", page); err != nil {
+	err := parsePanelsTmpl(t).ExecuteTemplate(&b, "panels_row", page)
+	if err != nil {
 		t.Fatalf("panels_row 렌더: %v", err)
 	}
 	return b.String()
@@ -182,6 +183,52 @@ func TestPanelsPendingFooterLinkSwitchesTab(t *testing.T) {
 	}
 }
 
+func TestPanelsPendingListLayout(t *testing.T) {
+	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
+	if !strings.Contains(out, `<ul class="pending-list">`) {
+		t.Error(`승인 카드 리스트가 <ul class="pending-list">로 랩되지 않음`)
+	}
+	if strings.Contains(out, `<div class="pending-list">`) {
+		t.Error(`pending-list가 div로 렌더됨 — ul이어야 함`)
+	}
+	if !strings.Contains(out, `<li class="pending-card" data-id=`) {
+		t.Error(`pending 카드가 <li class="pending-card">로 렌더되지 않음`)
+	}
+	if strings.Contains(out, `<div class="pending-card"`) {
+		t.Error(`pending 카드가 div로 렌더됨 — li이어야 함`)
+	}
+	if got := strings.Count(out, `<li class="pending-card"`); got != 4 {
+		t.Errorf("li 카드 수 = %d, want 4(카드 2 + wide 2)", got)
+	}
+	if got := strings.Count(out, `</ul>`); got != 2 {
+		t.Errorf("ul 닫힘 수 = %d, want 2(카드 + wide)", got)
+	}
+	ulOpen := strings.Index(out, `<ul class="pending-list">`)
+	ulClose := strings.Index(out, `</ul>`)
+	pfoot := strings.Index(out, `class="pfoot"`)
+	if !(ulOpen >= 0 && ulClose > ulOpen && pfoot > ulClose) {
+		t.Errorf("pfoot가 리스트 밖이어야 함: ul=%d close=%d pfoot=%d", ulOpen, ulClose, pfoot)
+	}
+	css, err := os.ReadFile("../../assets/components/panels.css")
+	if err != nil {
+		t.Fatalf("read panels.css: %v", err)
+	}
+	cssText := string(css)
+	for _, want := range []string{
+		`.panel-grid > .card[data-area="approval"] {`,
+		`justify-content: flex-start;`,
+		`.pending-list {`,
+		`flex: 1 1 auto;`,
+		`.pending-list > .pending-card {`,
+		`flex: 1 1 0;`,
+		`min-height: 0;`,
+	} {
+		if !strings.Contains(cssText, want) {
+			t.Errorf("panels.css에 %s 없음", want)
+		}
+	}
+}
+
 func TestPanelsRecallMetricsNoTooltips(t *testing.T) {
 	out := renderPanelsRow(t, panelsTestData(panelsTestItems(2)))
 	for _, want := range []string{
@@ -204,7 +251,8 @@ func TestPanelsRecallMetricsNoTooltips(t *testing.T) {
 			t.Errorf("F31 지표 렌더 결과에 %s 없음", want)
 		}
 	}
-	if got := strings.Count(out, `data-tip-title=`) + strings.Count(out, `data-tip-meta=`); got != 0 {
+	got := strings.Count(out, `data-tip-title=`) + strings.Count(out, `data-tip-meta=`)
+	if got != 0 {
 		t.Errorf("data-tip-* 속성 수 = %d, want 0 — F38 커스텀 툴팁 제거 위반", got)
 	}
 	end := strings.Index(out, `data-area="approval"`)
@@ -220,10 +268,12 @@ func TestPanelsRecallMetricsNoTooltips(t *testing.T) {
 func TestPanelsRowPendingPreviewCap(t *testing.T) {
 	out := renderPanelsRow(t, panelsTestData(panelsTestItems(8)))
 	card := out
-	if i := strings.Index(out, `data-area="approval-wide"`); i >= 0 {
+	i := strings.Index(out, `data-area="approval-wide"`)
+	if i >= 0 {
 		card = out[:i]
 	}
-	if got := strings.Count(card, `class="pending-card"`); got != 6 {
+	got := strings.Count(card, `class="pending-card"`)
+	if got != 6 {
 		t.Errorf("행 카드 수 = %d, want 6(미리보기 상한)", got)
 	}
 	if !strings.Contains(out, `>+2<`) {
@@ -257,7 +307,8 @@ func TestPanelsRowWideTabletList(t *testing.T) {
 			t.Errorf("wide 리스트에 %s 없음", want)
 		}
 	}
-	if got := strings.Count(wide, `class="pending-card"`); got != 6 {
+	got := strings.Count(wide, `class="pending-card"`)
+	if got != 6 {
 		t.Errorf("wide 행 수 = %d, want 6", got)
 	}
 	if strings.Contains(out[:i], "pending-wide") {
@@ -287,7 +338,8 @@ func TestPanelsOverridesStub(t *testing.T) {
 		t.Fatalf("parse panelsTmpl: %v", err)
 	}
 	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, "panels_row", panelsTestData(panelsTestItems(1))); err != nil {
+	err := tmpl.ExecuteTemplate(&buf, "panels_row", panelsTestData(panelsTestItems(1)))
+	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 	if !strings.Contains(buf.String(), `data-panels-row`) {
@@ -306,11 +358,13 @@ func TestBuildChartsData(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 	var got map[string]any
-	if err := json.Unmarshal(raw, &got); err != nil {
+	err = json.Unmarshal(raw, &got)
+	if err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
 	for _, key := range []string{"dates", "reads", "zeros", "read_bytes", "hot_bytes", "brief_bytes"} {
-		if _, ok := got[key]; !ok {
+		_, ok := got[key]
+		if !ok {
 			t.Errorf("charts JSON에 키 없음: %s", key)
 		}
 	}
@@ -327,7 +381,8 @@ func TestPanelsI18nKeysCataloged(t *testing.T) {
 		t.Fatalf("i18n.json 읽기 실패: %v", err)
 	}
 	var cat map[string]map[string]string
-	if err := json.Unmarshal(rawBytes, &cat); err != nil {
+	err = json.Unmarshal(rawBytes, &cat)
+	if err != nil {
 		t.Fatalf("i18n.json 파싱 실패: %v", err)
 	}
 	matches := re.FindAllStringSubmatch(out, -1)
@@ -341,7 +396,8 @@ func TestPanelsI18nKeysCataloged(t *testing.T) {
 			continue
 		}
 		seen[key] = true
-		if _, ok := cat[key]; !ok {
+		_, ok := cat[key]
+		if !ok {
 			t.Errorf("i18n 카탈로그에 키 없음: %s", key)
 		}
 	}
