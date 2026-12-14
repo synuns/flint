@@ -177,3 +177,19 @@ func TestDispatchToolReusesServerStore(t *testing.T) {
 		}
 	})
 }
+
+func TestDispatchUnwiredExplicitError(t *testing.T) {
+	resetStoreCache(t)
+	prevSupply := storeSupply
+	prevRun := runWithStoreFn
+	storeSupply, runWithStoreFn = nil, nil
+	t.Cleanup(func() { storeSupply, runWithStoreFn = prevSupply, prevRun })
+	out, code := DispatchTool("flint_read", map[string]any{"query": "q"})
+	if code != 1 {
+		t.Fatalf("code = %d, want 1", code)
+	}
+	want := `{"error":"mcp wiring missing","expect":"Configure(Config{OpenStore, RunWithStore})"}`
+	if out != want {
+		t.Fatalf("out = %q, want %q", out, want)
+	}
+}

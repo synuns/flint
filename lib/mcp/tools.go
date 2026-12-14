@@ -70,6 +70,10 @@ func writeSourceValid(s string) bool {
 }
 
 var runFn = func(cliArgs []string, stdin io.Reader, stdout io.Writer) int {
+	if storeSupply == nil || runWithStoreFn == nil {
+		fmt.Fprint(stdout, `{"error":"mcp wiring missing","expect":"Configure(Config{OpenStore, RunWithStore})"}`)
+		return 1
+	}
 	return runWithStoreFn(cliArgs, stdin, stdout, serverStore())
 }
 
