@@ -11,6 +11,7 @@ import (
 
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/i18n"
+	"github.com/synuns/flint/lib/render"
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
@@ -215,6 +216,40 @@ func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag str
 	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(okIDs)+
 		`],"failed":[`+joinIDs(failedIDs)+`]}`)
 	return 1
+}
+
+func ApproveAllClaimed(ctx context.Context, st wire.Store) (approved, skipped []int, err error) {
+	rows, err := wire.QueryOnce(ctx, st, `
+		SELECT id, COALESCE(claim, '') FROM knowledge
+		WHERE status = 'pending' AND invalid_at IS NULL
+		ORDER BY valid_at, id`, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	approved = make([]int, 0)
+	skipped = make([]int, 0)
+	for _, r := range rows {
+		if len(r) < 2 {
+			continue
+		}
+		id, ok := render.CellToInt(r[0])
+		if !ok || id < 1 {
+			continue
+		}
+		c := normalizeClaim(claimString(r[1]))
+		if c == "" || c == "event" || !validClaims[c] {
+			skipped = append(skipped, id)
+			continue
+		}
+		if _, aerr := ApproveWithClaim(ctx, st, id, ""); aerr != nil {
+			skipped = append(skipped, id)
+			continue
+		}
+		BumpCurationCounter(ctx, st, "approve_done", 1)
+		bumpApproveOriginCounter(ctx, st, id)
+		approved = append(approved, id)
+	}
+	return approved, skipped, nil
 }
 
 func approveOriginCounterKind(origin string) (string, bool) {

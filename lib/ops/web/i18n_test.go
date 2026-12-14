@@ -36,7 +36,9 @@ func loadCatalog(t *testing.T) map[string]catalogEntry {
 var keyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`)
 
 var emptyEnAllowed = map[string]bool{
-	"loop.count_unit": true,
+	"loop.count_unit":  true,
+	"grass.count_unit": true,
+	"panel.count_unit": true,
 }
 
 func TestCatalogSchema(t *testing.T) {
@@ -117,7 +119,7 @@ func skipJSONValue(dec *json.Decoder) error {
 func TestNamespaceCoverage(t *testing.T) {
 	required := []string{
 		"nav.", "hero.", "panel.", "tab.", "loop.",
-		"grass.", "settings.", "graph.", "common.",
+		"grass.", "settings.", "common.",
 	}
 	cat := loadCatalog(t)
 	for _, ns := range required {
@@ -137,7 +139,7 @@ func TestNamespaceCoverage(t *testing.T) {
 func TestProductionKeyCoverage(t *testing.T) {
 	cat := loadCatalog(t)
 	attrRe := regexp.MustCompile("data-i18n(?:-[a-z-]+)?=\"([^\"{}]*)\"")
-	nsAlt := `(common|nav|hero|panel|tab|loop|grass|settings|graph)\.[a-z0-9_]+(?:\.[a-z0-9_]+)*`
+	nsAlt := `(common|nav|hero|panel|tab|loop|grass|settings)\.[a-z0-9_]+(?:\.[a-z0-9_]+)*`
 	dqRe := regexp.MustCompile(`"` + nsAlt + `"`)
 	sqRe := regexp.MustCompile(`'` + nsAlt + `'`)
 	skip := map[string]bool{
@@ -195,7 +197,7 @@ func TestProductionKeyCoverage(t *testing.T) {
 func TestCoreKeys(t *testing.T) {
 	required := []string{
 		"common.refresh", "common.empty",
-		"nav.dashboard", "nav.graph", "nav.settings",
+		"nav.dashboard", "nav.settings",
 		"hero.diagnosis", "hero.stat.active", "hero.headline",
 		"panel.recall_quality", "panel.token_economy", "panel.pending_queue",
 		"tab.health", "tab.pending", "tab.maintenance", "tab.tuning", "tab.ops",
@@ -205,7 +207,6 @@ func TestCoreKeys(t *testing.T) {
 		"grass.title", "grass.metric.recall", "grass.metric.write", "grass.metric.combined",
 		"settings.title", "settings.language", "settings.theme",
 		"settings.timezone", "settings.window", "settings.auto_refresh",
-		"graph.title", "graph.relation.contradicts",
 	}
 	cat := loadCatalog(t)
 	for _, key := range required {

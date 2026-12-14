@@ -57,7 +57,7 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 	}
 	th := WriteThresholds(ctx, st)
 	rows, err := wire.QueryOnce(ctx, st, `
-		SELECT id, topic, summary, origin, valid_at
+		SELECT id, topic, summary, origin, valid_at, COALESCE(claim, '')
 		FROM knowledge WHERE status = 'pending' AND invalid_at IS NULL
 		ORDER BY valid_at, id`, nil)
 	if err != nil {
@@ -77,6 +77,7 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		SummaryRunes int    `json:"summary_runes"`
 		Origin       string `json:"origin"`
 		Topic        string `json:"topic"`
+		Claim        string `json:"claim,omitempty"`
 		Why          string `json:"why,omitempty"`
 		Next         string `json:"next,omitempty"`
 	}
@@ -111,6 +112,9 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 				ID: it.ID, Verdict: v.Kind, AgeDays: age,
 				SummaryRunes: summaryLen(it.Summary), Origin: originLabel(it.Origin),
 				Topic: OneLine(it.Topic, 80), Why: OneLine(v.Why, 120),
+			}
+			if len(r) > 5 {
+				item.Claim = normalizeClaim(claimString(r[5]))
 			}
 			if v.Kind == "promote" {
 				item.Next = OneLine(suggestCommand(it), 120)

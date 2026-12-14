@@ -30,6 +30,7 @@ type fakeApprove struct {
 
 	capErr           error
 	approveIDs       []int
+	heldIDs          []int
 	superseded       []supersedeCall
 	bumped           [][]int
 	readEvents       []db.ReadEvent
@@ -68,6 +69,11 @@ type sessionUpdate struct {
 
 func (f *fakeApprove) Approve(ctx context.Context, id int, claim string) error {
 	f.approveIDs = append(f.approveIDs, id)
+	return f.capErr
+}
+
+func (f *fakeApprove) HoldPending(ctx context.Context, id int) error {
+	f.heldIDs = append(f.heldIDs, id)
 	return f.capErr
 }
 

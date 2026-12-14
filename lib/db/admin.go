@@ -1079,6 +1079,36 @@ func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 	return fmt.Errorf("approve: id=%d unexpected status %q", id, status)
 }
 
+func (r *Repo) HoldPending(ctx context.Context, id int) error {
+	ct, err := r.pool.Exec(ctx,
+		`UPDATE knowledge SET status = 'hold'
+		 WHERE id = $1 AND status = 'pending'`, id)
+	if err != nil {
+		return fmt.Errorf("hold: %w", err)
+	}
+	if ct.RowsAffected() == 1 {
+		_, err := r.Commit(ctx, fmt.Sprintf(
+			"hold: id=%d pending→hold (dashboard hold path) [session:0]", id))
+		if err != nil {
+			return fmt.Errorf("hold: commit: %w", err)
+		}
+		return nil
+	}
+
+	var status string
+	if err := r.pool.QueryRow(ctx,
+		`SELECT status FROM knowledge WHERE id = $1`, id).Scan(&status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("hold: lookup: %w", err)
+	}
+	if status == store.StatusHold {
+		return nil
+	}
+	return fmt.Errorf("hold: id=%d unexpected status %q", id, status)
+}
+
 func (r *Repo) Merge(ctx context.Context, fromID, toID int) error {
 	exec, query, unlock, err := supersedeLockFn(ctx, r)
 	if err != nil {

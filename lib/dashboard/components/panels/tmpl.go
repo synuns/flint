@@ -8,7 +8,7 @@ const panelsTmpl = `
 <section class="card panel" data-area="recall-quality">
 <header class="panel-head">
 <h2 class="panel-title" data-i18n="panel.recall_quality">회상 품질</h2>
-<span class="panel-help" aria-hidden="true" title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균" data-i18n-title="panel.help.recall_quality">?</span>
+<span class="panel-help" aria-hidden="true" title="일별 검색 적중률 = (회상 reads − 빈 검색) ÷ 전체 reads. 빈 검색은 모르는 주제·못 찾음으로 분해. 완전 일치 = 회상 중 저장 지식 반환 비율, 1위 적중 = 적중 중 첫 순위 비율, MRR = 적중 순위 역수(1/순위)의 평균, 근접률 = 근접 히트의 reads 비율, 폴백률 = 폴백 검색 비율, 24시간 재사용 = 회상 지식의 24시간 내 재사용 비율, 주입→회상 연쇄 = 핫 주입이 회상으로 이어진 비율" data-i18n-title="panel.help.recall_quality">?</span>
 <span class="panel-spacer"></span>
 <span class="panel-metab mono">{{.Days}}<span data-i18n="panel.days_unit">일</span></span>
 </header>
@@ -16,6 +16,7 @@ const panelsTmpl = `
 <svg class="line-grid" viewBox="0 0 420 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 29.5h420v1h-420zM0 59.5h420v1h-420zM0 89.5h420v1h-420z"/></svg>
 <svg class="line-zero" viewBox="0 0 420 110" preserveAspectRatio="none" aria-hidden="true"><path d="{{.PanelLines.Zero}}" fill="none" stroke="var(--chart-red)" stroke-width="1.2"/></svg>
 <svg class="line-hit" viewBox="0 0 420 110" preserveAspectRatio="none" aria-hidden="true"><path d="{{.PanelLines.Hit}}" fill="none" stroke="var(--chart-green)" stroke-width="1.2"/></svg>
+<svg class="line-hover" viewBox="0 0 420 110" preserveAspectRatio="none" aria-hidden="true">{{range .PanelLineDays}}<rect x="{{.X}}" y="0" width="{{.W}}" height="110"/>{{end}}</svg>
 </div>
 <div class="xaxis">{{range .PanelAxis}}<span class="mono x">{{.}}</span>{{end}}</div>
 <div class="legend">
@@ -36,6 +37,15 @@ const panelsTmpl = `
 <div class="ms"><span class="ms-v num">{{.PanelSpecs.ExactPct}}</span><span class="ms-t" data-i18n="panel.specs.exact">완전 일치</span></div>
 <div class="ms"><span class="ms-v num">{{.PanelSpecs.Top1Pct}}</span><span class="ms-t" data-i18n="panel.specs.top1">1위 적중</span></div>
 <div class="ms"><span class="ms-v num">{{.PanelSpecs.MRR}}</span><span class="ms-t" data-i18n="panel.specs.mrr">평균 순위 점수</span></div>
+</div>
+<div class="mini-stats">
+<div class="ms"><span class="ms-v num">{{.PanelSpecs.NearPct}}</span><span class="ms-t" data-i18n="panel.metric.near_pct">근접률</span></div>
+<div class="ms"><span class="ms-v num">{{.PanelSpecs.FallbackPct}}</span><span class="ms-t" data-i18n="panel.metric.fallback_pct">폴백률</span></div>
+<div class="ms"><span class="ms-v num">{{.PanelSpecs.ChainPct}}</span><span class="ms-t" data-i18n="panel.metric.chain_pct">24시간 재사용</span></div>
+</div>
+<div class="panel-foot">
+<span><span data-i18n="panel.metric.hot_read_chain_pct">주입→회상 연쇄</span> {{.PanelSpecs.HotReadChainPct}}</span>
+<span><span data-i18n="panel.metric.read_events_n">검색 수</span> {{.PanelSpecs.ReadEventsN}}</span>
 </div>
 </section>
 <section class="card panel" data-area="token-economy">
@@ -85,14 +95,14 @@ const panelsTmpl = `
 <section class="card panel" data-area="approval">
 <header class="panel-head">
 <h2 class="panel-title" data-i18n="panel.pending_queue">승인 대기</h2>
-<span class="panel-help" aria-hidden="true" title="pending 큐 선두 3건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시" data-i18n-title="panel.help.pending_queue">?</span>
+<span class="panel-help" aria-hidden="true" title="pending 큐 선두 6건 — 각 항목은 승급·병합·만료 판정 대기 중이며 만료 임박 항목은 경고 표시" data-i18n-title="panel.help.pending_queue">?</span>
 <span class="panel-spacer"></span>
 <span class="panel-metab mono">{{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span></span>
 </header>
-{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i 3}}{{template "pending_row_item" $it}}{{end}}{{end}}
+{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}
 <div class="pfoot">
 <span class="panel-spacer"></span>
-<span class="pfoot-more"><span data-i18n="panel.pending.view_all">전체</span> {{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span></span>
+<label for="flint-tab-pending" class="pfoot-more"><span data-i18n="panel.pending.view_all">전체</span> {{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span> <span data-i18n="panel.pending.view_link">보기 →</span></label>
 <span class="pfoot-cnt"><span data-i18n="panel.pending.today_approved">오늘 승인</span> {{.Report.Curation.ApproveDone}} · <span data-i18n="panel.pending.expired">만료</span> {{.Report.Curation.MaintainExpire}}</span>
 </div>
 </section>
@@ -104,10 +114,10 @@ const panelsTmpl = `
 <span class="panel-metab mono">{{.Report.Counts.Pending}}<span data-i18n="panel.count_unit">건</span></span>
 </header>
 {{if .PendingMore}}<p class="pending-wide-hint text-muted"><span class="num">+{{.PendingMore}}</span><span data-i18n="tab.pending">승인 대기</span></p>{{end}}
-{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i 3}}{{template "pending_row_item" $it}}{{end}}{{end}}
+{{range $i, $it := .Tabs.Pending.Items}}{{if lt $i $.PendingPreviewLimit}}{{template "pending_row_item" $it}}{{end}}{{end}}
 </section>{{end}}
 {{end}}
-{{define "pending_row_item"}}<div class="pending-card">
+{{define "pending_row_item"}}<div class="pending-card" data-id="{{.ID}}">
 <div class="prow prow--head">
 <span class="pending-row-id mono" id="id-{{.ID}}">#{{.ID}}</span>
 <span class="pending-row-topic">{{.Topic}}</span>
@@ -121,8 +131,16 @@ const panelsTmpl = `
 <div class="prow prow--meta">
 <span class="pending-row-meta"><span data-i18n="panel.pending.age_prefix">대기</span> +{{.AgeDays}}d · {{.Origin}}</span>
 <span class="panel-spacer"></span>
-<button type="button" class="pbtn pbtn--approve" data-i18n="panel.pending.approve">승인</button>
-<button type="button" class="pbtn pbtn--hold" data-i18n="panel.pending.hold">보류</button>
+{{if .ClaimSet}}<span class="claim-chip mono">{{.Claim}}</span>
+{{else}}<select class="claim-select" data-claim-select aria-label="claim" data-i18n-aria-label="tab.pending.claim_select">
+<option value="" selected>claim?</option>
+<option value="decision">decision</option>
+<option value="procedure">procedure</option>
+<option value="lesson">lesson</option>
+<option value="event">event</option>
+</select>{{end}}
+<button type="button" class="pbtn pbtn--approve" data-action="approve" data-i18n="panel.pending.approve">승인</button>
+<button type="button" class="pbtn pbtn--hold" data-action="hold" data-i18n="panel.pending.hold">보류</button>
 </div>
 </div>{{end}}
 `

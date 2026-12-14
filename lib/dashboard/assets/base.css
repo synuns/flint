@@ -8,6 +8,7 @@ html {
   background: var(--bg);
   scroll-behavior: smooth;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -49,13 +50,13 @@ main {
 }
 
 .chip--on {
-  background: rgba(111, 196, 154, 0.16);
-  border-color: rgba(111, 196, 154, 0.4);
+  background: var(--chip-on-bg);
+  border-color: var(--accent-line-soft);
 }
 
 .btn {
   appearance: none;
-  border: 1px solid rgba(236, 235, 230, 0.22);
+  border: 1px solid var(--btn-line);
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-label);
@@ -67,7 +68,7 @@ main {
 }
 
 .btn:hover {
-  background: rgba(236, 235, 230, 0.1);
+  background: var(--btn-hover-bg);
 }
 
 .card {
@@ -132,8 +133,10 @@ main {
   }
 
   main {
-    padding: 14px 16px;
-    padding-bottom: 48px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 
   .card {
@@ -154,8 +157,10 @@ main {
   }
 
   main {
-    padding: 12px;
-    padding-bottom: 48px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .card {

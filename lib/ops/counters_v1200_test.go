@@ -84,7 +84,7 @@ func TestCurationCounters(t *testing.T) {
 		cap := &counterCaptureV{}
 		f := &fakeMaintStore{fakeStore: &fakeStore{}}
 		f.queryFn = cap.wrap(func(sql string, args []any) ([][]any, error) {
-			if strings.Contains(sql, "status = 'pending'") {
+			if strings.Contains(sql, "status IN ('pending', 'hold')") {
 				old := time.Now().Add(-45 * 24 * time.Hour)
 				return [][]any{{int64(7), "토픽", "요약", old}, {int64(8), "토픽2", "요약2", old}}, nil
 			}
@@ -103,7 +103,7 @@ func TestCurationCounters(t *testing.T) {
 		cap := &counterCaptureV{}
 		f := &fakeMaintStore{fakeStore: &fakeStore{}}
 		f.queryFn = cap.wrap(func(sql string, args []any) ([][]any, error) {
-			if strings.Contains(sql, "status = 'pending'") {
+			if strings.Contains(sql, "status IN ('pending', 'hold')") {
 				return [][]any{{int64(7), "토픽", "요약", time.Now().Add(-45 * 24 * time.Hour)}}, nil
 			}
 			return nil, nil

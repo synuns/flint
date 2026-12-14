@@ -119,6 +119,28 @@ func TestTopbarGeneratedAtShortDate(t *testing.T) {
 	}
 }
 
+func TestTopbarPopoverLinkSwitchesTab(t *testing.T) {
+	tmpl := parseTopbarTmpl(t)
+	data := struct {
+		Topbar *TopbarData
+	}{Topbar: NewTopbarDataForTest()}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "topbar", data); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	got := buf.String()
+	if !strings.Contains(got, `<label for="flint-tab-ops" class="pf-link"`) {
+		t.Error(`popover link must be <label for="flint-tab-ops" class="pf-link">`)
+	}
+	css, err := os.ReadFile("../../assets/components/topbar.css")
+	if err != nil {
+		t.Fatalf("read topbar.css: %v", err)
+	}
+	if !strings.Contains(string(css), ".pf-link {") || !strings.Contains(string(css), "cursor: pointer") {
+		t.Error("topbar.css .pf-link must declare cursor: pointer")
+	}
+}
+
 func TestTopbarPopoverStructure(t *testing.T) {
 	tmpl := parseTopbarTmpl(t)
 	data := struct {

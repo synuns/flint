@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/synuns/flint/lib/dashboard"
-	"github.com/synuns/flint/lib/knowledge"
 )
 
 type HeroStatCard struct {
@@ -34,16 +33,19 @@ type HeroBanner struct {
 }
 
 type HeroData struct {
-	Headline string
-	Banner   HeroBanner
-	Stats    []HeroStatCard
+	Active    int
+	Pending   int
+	Decisions int
+	Banner    HeroBanner
+	Stats     []HeroStatCard
 }
 
 func newHeroData(rep dashboard.ReportOutput, days int, tabs dashboard.TabsData) HeroData {
 	return HeroData{
-		Headline: knowledge.HotHeadline("", rep.Counts.Active, rep.Counts.Pending, 0, nil),
-		Banner:   newHeroBanner(rep),
-		Stats:    newHeroStats(rep, days, tabs),
+		Active:  rep.Counts.Active,
+		Pending: rep.Counts.Pending,
+		Banner:  newHeroBanner(rep),
+		Stats:   newHeroStats(rep, days, tabs),
 	}
 }
 

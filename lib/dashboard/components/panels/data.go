@@ -9,7 +9,7 @@ import (
 	"github.com/synuns/flint/lib/ops"
 )
 
-const pendingPreviewLimit = 3
+const pendingPreviewLimit = 6
 
 const chartHeight = 75
 
@@ -49,14 +49,33 @@ type Data struct {
 }
 
 type Specs struct {
-	ExactPct      string
-	Top1Pct       string
-	MRR           string
-	Savings       string
-	InjectionCost string
+	ExactPct        string
+	Top1Pct         string
+	MRR             string
+	NearPct         string
+	FallbackPct     string
+	ChainPct        string
+	HotReadChainPct string
+	ReadEventsN     string
+	Savings         string
+	InjectionCost   string
 }
 
-type Bar struct{ Read, Hot, Brief int }
+type Bar struct {
+	Read, Hot, Brief int
+	Date             string
+	ReadS            string
+	HotS             string
+	BriefS           string
+}
+
+type DayTip struct {
+	Date string
+	X    string
+	W    string
+	Hit  int
+	Zero int
+}
 
 type Lines struct{ Hit, Zero string }
 
@@ -116,11 +135,16 @@ func budgetKV(string, string) (string, error) { return "", errBudget }
 func (d Data) PanelSpecs() Specs {
 	e := d.Report.Effect
 	return Specs{
-		ExactPct:      strconv.Itoa(e.ExactPct) + "%",
-		Top1Pct:       strconv.Itoa(e.Top1Pct) + "%",
-		MRR:           strconv.FormatFloat(e.MRR, 'f', 3, 64),
-		Savings:       humanBytes(e.Cost.SavingsLowerBoundBytes),
-		InjectionCost: humanBytes(e.Cost.HitInjectionCostBytes),
+		ExactPct:        strconv.Itoa(e.ExactPct) + "%",
+		Top1Pct:         strconv.Itoa(e.Top1Pct) + "%",
+		MRR:             strconv.FormatFloat(e.MRR, 'f', 3, 64),
+		NearPct:         strconv.Itoa(e.NearPct) + "%",
+		FallbackPct:     strconv.Itoa(e.FallbackPct) + "%",
+		ChainPct:        strconv.Itoa(e.ChainPct) + "%",
+		HotReadChainPct: strconv.Itoa(e.HotReadChainPct) + "%",
+		ReadEventsN:     strconv.Itoa(e.ReadEventsN),
+		Savings:         humanBytes(e.Cost.SavingsLowerBoundBytes),
+		InjectionCost:   humanBytes(e.Cost.HitInjectionCostBytes),
 	}
 }
 
@@ -187,12 +211,35 @@ func (d Data) PanelBars() []Bar {
 	bars := make([]Bar, 0, len(d.Report.Days))
 	for _, day := range d.Report.Days {
 		bars = append(bars, Bar{
-			Read:  day.ReadBytes * chartHeight / maxTotal,
-			Hot:   day.HotBytes * chartHeight / maxTotal,
-			Brief: day.BriefBytes * chartHeight / maxTotal,
+			Read:   day.ReadBytes * chartHeight / maxTotal,
+			Hot:    day.HotBytes * chartHeight / maxTotal,
+			Brief:  day.BriefBytes * chartHeight / maxTotal,
+			Date:   day.Date,
+			ReadS:  humanBytes(day.ReadBytes),
+			HotS:   humanBytes(day.HotBytes),
+			BriefS: humanBytes(day.BriefBytes),
 		})
 	}
 	return bars
+}
+
+func (d Data) PanelLineDays() []DayTip {
+	days := d.Report.Days
+	if len(days) == 0 {
+		return nil
+	}
+	tips := make([]DayTip, 0, len(days))
+	w := 420.0 / float64(len(days))
+	for i, day := range days {
+		tips = append(tips, DayTip{
+			Date: day.Date,
+			X:    strconv.FormatFloat(float64(i)*w, 'f', 1, 64),
+			W:    strconv.FormatFloat(w, 'f', 1, 64),
+			Hit:  day.Read - day.ReadZero,
+			Zero: day.ReadZero,
+		})
+	}
+	return tips
 }
 
 func (d Data) PanelCause() Cause {
@@ -248,6 +295,10 @@ func (d Data) PanelP95() P95 {
 		brief = humanBytes(e.Cost.Brief.P95Bytes)
 	}
 	return P95{Read: read, Brief: brief, ReadOK: readOK, BriefOK: briefOK}
+}
+
+func (d Data) PendingPreviewLimit() int {
+	return pendingPreviewLimit
 }
 
 func (d Data) PendingMore() int {

@@ -3,7 +3,7 @@ package store
 import "testing"
 
 func TestStatusVocabularySortedStable(t *testing.T) {
-	want := []string{"pending", "active", "invalidated"}
+	want := []string{"pending", "active", "invalidated", "hold"}
 	for i := 0; i < 2; i++ {
 		got := StatusVocabulary()
 		if len(got) != len(want) {
@@ -26,6 +26,7 @@ func TestStatusConstants(t *testing.T) {
 		{"StatusPending", StatusPending, "pending"},
 		{"StatusActive", StatusActive, "active"},
 		{"StatusInvalidated", StatusInvalidated, "invalidated"},
+		{"StatusHold", StatusHold, "hold"},
 	}
 	for _, c := range cases {
 		if c.got != c.want {
@@ -42,6 +43,7 @@ func TestIsValidStatus(t *testing.T) {
 		{"pending", true},
 		{"active", true},
 		{"invalidated", true},
+		{"hold", true},
 		{"superseded", false},
 		{"", false},
 		{"Pending", false},

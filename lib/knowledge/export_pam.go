@@ -482,7 +482,7 @@ func formatPAMDoc(rows []ExportRow, exportedBy string, key ed25519.PrivateKey, l
 	emittedAt := make(map[string]time.Time, len(rows))
 	for _, i := range order {
 		r := rows[i]
-		if r.Status == store.StatusPending {
+		if r.Status == store.StatusPending || r.Status == store.StatusHold {
 
 			continue
 		}
@@ -493,7 +493,7 @@ func formatPAMDoc(rows []ExportRow, exportedBy string, key ed25519.PrivateKey, l
 	relations := make([]pamExportRelation, 0)
 	for _, i := range order {
 		r := rows[i]
-		if r.Status == store.StatusPending || r.SupersededBy == nil {
+		if r.Status == store.StatusPending || r.Status == store.StatusHold || r.SupersededBy == nil {
 			continue
 		}
 		from := "flint:" + strconv.Itoa(*r.SupersededBy)

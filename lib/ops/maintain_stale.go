@@ -261,7 +261,7 @@ func listExpiredPending(ctx context.Context, ms MaintStore, days int) ([]expireI
 	rows, err := wire.QueryOnce(ctx, ms, `
 		SELECT id, topic, summary, valid_at
 		FROM knowledge
-		WHERE status = 'pending' AND invalid_at IS NULL AND valid_at < $1
+		WHERE status IN ('pending', 'hold') AND invalid_at IS NULL AND valid_at < $1
 		ORDER BY valid_at ASC
 		LIMIT $2`, []any{cutoff, expireListLimit})
 	if err != nil {
@@ -344,6 +344,34 @@ func maintainExpirePending(ctx context.Context, ms MaintStore, stdout io.Writer,
 	}
 	fmt.Fprintln(stdout, string(out))
 	return 0
+}
+func expireOverduePending(ctx context.Context, st wire.Store) int {
+	ms, ok := st.(MaintStore)
+	if !ok {
+		return 0
+	}
+	th := knowledge.WriteThresholds(ctx, st)
+	days := th.PendingAgeDays
+	if days <= 0 {
+		return 0
+	}
+	items, _, err := listExpiredPending(ctx, ms, days)
+	if err != nil || len(items) == 0 {
+		return 0
+	}
+	ids := make([]int, len(items))
+	for i, it := range items {
+		ids[i] = it.ID
+	}
+	if _, err := ms.Invalidate(ctx, ids, "expire-pending"); err != nil {
+		return 0
+	}
+	if _, err := ms.Commit(ctx, fmt.Sprintf(
+		"expire-pending: invalidated %d rows (pending expiry path) [session:0]", len(items))); err != nil {
+		return 0
+	}
+	knowledge.BumpCurationCounter(ctx, ms, "maintain_expire", len(items))
+	return len(items)
 }
 func maintainPruneInvalidated(ctx context.Context, ms MaintStore, stdout io.Writer, days int, commit bool) int {
 
