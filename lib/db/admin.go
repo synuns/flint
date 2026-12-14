@@ -1065,15 +1065,32 @@ func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 		return nil
 	}
 
-	var status string
+	var status, oldClaim string
 	if err := r.pool.QueryRow(ctx,
-		`SELECT status FROM knowledge WHERE id = $1`, id).Scan(&status); err != nil {
+		`SELECT status, COALESCE(claim, '') FROM knowledge WHERE id = $1`, id).
+		Scan(&status, &oldClaim); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
 		return fmt.Errorf("approve: lookup: %w", err)
 	}
 	if status == store.StatusActive {
+		if claim == "" || oldClaim == claim {
+			return nil
+		}
+		ct, err := r.pool.Exec(ctx,
+			`UPDATE knowledge SET claim = $2
+			 WHERE id = $1 AND status = 'active' AND claim <> $2`, id, claim)
+		if err != nil {
+			return fmt.Errorf("approve: reclassify: %w", err)
+		}
+		if ct.RowsAffected() == 1 {
+			_, err := r.Commit(ctx, fmt.Sprintf(
+				"approve: id=%d claim %s→%s (reclassify) [session:0]", id, oldClaim, claim))
+			if err != nil {
+				return fmt.Errorf("approve: commit: %w", err)
+			}
+		}
 		return nil
 	}
 	return fmt.Errorf("approve: id=%d unexpected status %q", id, status)
