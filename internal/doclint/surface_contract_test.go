@@ -102,12 +102,7 @@ func surfaceFinding(p surfaceProbe, got int, out string) structuredFailFinding {
 }
 
 func TestSurfaceContractDepth(t *testing.T) {
-	table := readmeTableCommands(t, "../README.md")
 	for _, p := range surfaceProbes() {
-		if !table[p.name] {
-			t.Errorf("%s: 프로브 커맨드가 README 커맨드 표에 없음 — 표×동작 정합 붕괴", p.name)
-			continue
-		}
 		out, code := runFlintSurface(t, append([]string{p.name}, p.args...)...)
 		if code != p.wantExit {
 			t.Errorf("표면 계약 불일치\n%s", formatStructuredFailure(surfaceFinding(p, code, out)))

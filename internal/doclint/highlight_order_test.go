@@ -3,54 +3,31 @@ package doclint
 import (
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 )
 
-func TestReadmeHighlightLatestFirst(t *testing.T) {
-	raw, err := os.ReadFile(docPath("../VERSION"))
-	if err != nil {
-		t.Skipf("VERSION unreadable: %v", err)
-	}
-	ver := string(regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+`).Find(raw))
+func TestReadmeHighlightLinesRemoved(t *testing.T) {
+	hl := regexp.MustCompile(`(?m)^> v[0-9]+\.[0-9]+\.[0-9]+ `)
 	for _, path := range []string{"../README.md", "../README.ko.md"} {
 		raw, err := os.ReadFile(docPath(path))
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
 		}
-		hl := regexp.MustCompile(`(?m)^> v[0-9]+\.[0-9]+\.[0-9]+ `)
-		lines := hl.FindAllString(string(raw), -1)
-		if len(lines) == 0 {
-			t.Fatalf("%s: no highlight lines", path)
-		}
-		want := "> v" + ver + " "
-		if lines[0] != want {
-			t.Errorf("%s: first highlight = %q, want %q (latest-first)", path, lines[0], want)
+		if lines := hl.FindAllString(string(raw), -1); len(lines) > 0 {
+			t.Errorf("%s: 하이라이트 줄 %d건 잔존 — 이력 노출은 Further reading의 changelog 링크로만(0건이 기본)", path, len(lines))
 		}
 	}
 }
 
-func TestReadmeHighlightParityENKO(t *testing.T) {
-	hl := regexp.MustCompile(`(?m)^> v([0-9]+\.[0-9]+\.[0-9]+) `)
-	ext := func(path string) []string {
-		raw, err := os.ReadFile(docPath(path))
-		if err != nil {
-			t.Fatalf("%s: %v", path, err)
-		}
-		m := hl.FindAllStringSubmatch(string(raw), -1)
-		out := make([]string, len(m))
-		for i, x := range m {
-			out[i] = x[1]
-		}
-		return out
-	}
-	en := ext("../README.md")
-	ko := ext("../README.ko.md")
-	if len(en) != len(ko) {
-		t.Fatalf("highlight count EN=%d KO=%d — parity broken", len(en), len(ko))
-	}
-	for i := range en {
-		if en[i] != ko[i] {
-			t.Fatalf("highlight[%d] EN=v%s KO=v%s — parity broken", i, en[i], ko[i])
+func TestReadmeChangelogLinkParityENKO(t *testing.T) {
+	for _, tc := range []struct{ path, want string }{
+		{"../README.md", "[Full changelog](docs/HISTORY.md)"},
+		{"../README.ko.md", "[전체 변경 이력](docs/HISTORY.md)"},
+	} {
+		s := docStr(t, tc.path)
+		if !strings.Contains(s, tc.want) {
+			t.Errorf("%s: changelog 링크 부재 — %q", tc.path, tc.want)
 		}
 	}
 }

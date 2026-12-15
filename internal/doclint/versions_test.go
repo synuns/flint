@@ -1126,16 +1126,6 @@ func TestCliContractExitSemantics(t *testing.T) {
 	}
 }
 
-func TestReadmeHighlightMatchesVersion(t *testing.T) {
-	ver := strings.TrimSpace(read(t, "../VERSION"))
-	for _, name := range []string{"../README.md", "../README.ko.md"} {
-		doc := read(t, name)
-		if !strings.Contains(doc, "> v"+ver+" ") {
-			t.Errorf("%s 하이라이트 줄에 v%s 없음(최신 버전 동기)", name, ver)
-		}
-	}
-}
-
 func TestV1700SkillOmitsSync(t *testing.T) {
 	s := docStr(t, "../flint-plugin/skills/flint/SKILL.md")
 	if strings.Contains(s, "flint sync") {
