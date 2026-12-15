@@ -167,7 +167,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/bin/staticcheck
-          key: staticcheck-linux-amd64-2026.2.2
+          key: staticcheck-linux-amd64-2026.2.2-go1.27.5
       - name: 정적 분석 (staticcheck)
         run: |
           if [ -x "$(go env GOPATH)/bin/staticcheck" ]; then
@@ -233,7 +233,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/bin/govulncheck
-          key: govulncheck-linux-amd64-v1.1.4
+          key: govulncheck-linux-amd64-v1.1.4-go1.27.5
       - name: 취약점 스캔 (govulncheck)
         run: |
           if [ -x "$(go env GOPATH)/bin/govulncheck" ]; then
