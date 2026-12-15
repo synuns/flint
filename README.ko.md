@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 하네스">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI 상태"></a>
-  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
+  <img src="https://img.shields.io/badge/release-v1.50.0-blue" alt="v1.50.0">
 </p>
 <p align="center">
   <sub>8종은 자동 등록(A급) 하니스 기준 — 전체 지원 목록은 아래 <a href="#에이전트--어댑터">어댑터 표</a>에 있습니다.</sub>
@@ -48,6 +48,7 @@ flint는 이걸 바꿉니다. 에이전트가 무언가 배우면 — 결정, �
 
 사람은 Obsidian에 노트를 남깁니다. 에이전트는 flint에 기억을 남깁니다 — 불과 도구를 얻기 위해 두드리는 부싯돌처럼.
 
+> v1.50.0 · 회상 유입 — 회고 채굴 M5 1단계(`flint retrospect` — 인시던트·git log→pending 적입, dry-run 기본·--add-source 등록) · 파견 조정 M6(brief work_state 블록·bridge/LOOP 파견 템플릿 계약) · 게이트 반전 관측 M2 1차(`pending --shadow-promote`) · 교정 패턴 Go 단일 소스·hooks.md UserPromptSubmit 절 · thresholds 2키·rollup 메트릭 2종 · [전체 변경 이력](docs/HISTORY.md)
 > v1.49.0 · 회상 기준선 — 회상 기준선 M4a(claim 혼합 합성 코퍼스·mRR·bytes 상한 게이트) · claim 재분류 M1-a(approve active 행 갱신·커밋 계약·조용한 no-op 수리·cli.md) · 제안기 M1-b(한/영 어휘·33쌍 채점 기준선 1.0) · 하네스 수리(프로브 타임아웃 120s·어댑터 인수 절단 ARG_MAX 255) · plans 색인 등록 · 이 릴리스는 미발행 병합(기억 품질 v1.48 후보·대시보드 pencil 재구축·구조 체계 archlint)을 함께 싣는다 · [전체 변경 이력](docs/HISTORY.md)
 > v1.47.2 · DROP 파생화 — 뷰 자기수리 경량 강화: reapplyViews의 DROP 목록을 viewNames(views.sql) 파생으로 교체해 목록 이원화 재발 경로 차단(발행 후 독립 감사 발견)·open_work_state 드리프트 회귀 테스트 추가 · [전체 변경 이력](docs/HISTORY.md)
 > v1.45.0 · 컴포넌트 충실도 재구축 — 설계 프레임 대조 대시보드 컴포넌트별 재구축: 히어로 다크 패널·`[flint]` 모노 헤드라인·기억 루프 파이프라인 카드(전이율 모노)·잔디 팔레트/툴팁·패널 3종 분리(serve_panels·도넛 중앙 카운트·승인 행 리스트)·탭 5상태 정합(스코프 CSS)·태블릿 2열+승인 wide 리스트·모바일 아코디언·경보 톤(is-alert)·탑바 다중 DB 팝오버·i18n 216키·감시관 게이트 · [전체 변경 이력](docs/HISTORY.md)
@@ -317,6 +318,7 @@ flint는 여러분의 코딩 세션 안에서 동작하므로, 제약 조건은 
 | `flint tuning` | 임계값 키 조회·오버라이드(`list`/`get`/`set`/`reset`; 자율 튜닝 표면 `auto off\|shadow`·`what-if`·`status`); TTY 무인수 호출은 대화형 폼 진입(서브커맨드·플래그·비TTY·FLINT_NO_TUI는 현행 모드 유지·`--tui` 강제) |
 | `flint write <kind>` | 표준 입력에서 지식 기록 (멱등) |
 | `flint import [path]` | 규칙 파일(CLAUDE.md 등)을 pending 지식으로 변환(`--commit`); `--format jsonl\|pam` 지식 재이식·수입(jsonl 왕복·PAM v1.0) |
+| `flint retrospect [path]` | 루프 산출물을 pending 지식으로 채굴 — `--source git\|incident\|all`(기본 all; 인시던트 JSONL 경로는 위치 인자 또는 `--add-source` 등록, git은 `--since 기간`); dry-run 기본(후보 JSONL + 요약), `--commit` 시 공유 claim·근거 게이트로 적입(`origin retrospect:*`, content-hash 멱등, `retrospect_budget` 상한·`retrospect_min_runes` 하한) |
 | `flint export [--format f]` | 지식 export jsonl·md·txt·csv·pam(PAM v1.0 표준 memory-store; `--status`·`--tag`·`--since` 필터, `--out` 파일 + `.sha256` 사이드카, PAM `--sign` Ed25519 서명 — 스펙 §18) |
 | `flint index [--vault p]` | 마크다운 볼트를 `vault_files`에 색인(스냅숏-디프, 디프마다 배치 1커밋; `--vault` 경로 저장, `--limit` 스캔 상한) |
 | `flint read <query>` | 회상 뷰로 활성 지식 검색 (claim `event` 행 제외 — 명시 조회는 `--claim <decision\|procedure\|lesson\|event>`; 색인된 볼트 행은 지식 블록 뒤에 추가); TTY 무인수 호출은 대화형 브라우저 진입(쿼리 입력·결과 목록·상세 전환); 옵트인 `--related N`은 무방향 지식 링크 이웃을 뒤에 추가(상한 5)·`--why`는 행별 근거 부록(토큰 tier·RRF 신호·제로히트 사유) — 플래그 모드 출력은 불변 |

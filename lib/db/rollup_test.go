@@ -495,3 +495,33 @@ func TestWeeklyRollupQuietFailure(t *testing.T) {
 		t.Fatal("실패 후 게이트 스탬프 — 재시도 하루 차단(stamp-then-fail 위반)")
 	}
 }
+
+func insertRetrospectKnowledge(t *testing.T, r *Repo, hash, origin, status string) {
+	t.Helper()
+	if _, err := r.pool.Exec(context.Background(),
+		`INSERT INTO knowledge (topic, summary, tags, confidence, content_hash, status, origin, ingested_at)
+		 VALUES ($1, '합성 데모', ':a:', 0.9, $2, $3, $4, $5)`,
+		"토픽-"+hash, hash, status, origin,
+		lastWeekStart(time.Now().UTC()).Add(time.Hour)); err != nil {
+		t.Fatalf("합성 회고 지식 적립(%s): %v", hash, err)
+	}
+}
+
+func TestRollupRetrospectMetrics(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	resetRollupGateCache(t)
+	ws := lastWeekStart(time.Now().UTC())
+
+	insertRetrospectKnowledge(t, r, "retro-pend", "retrospect:git:abc1234", "pending")
+	insertRetrospectKnowledge(t, r, "retro-act", "retrospect:incident:L12", "active")
+	insertRetrospectKnowledge(t, r, "retro-imp", "import:seed.jsonl", "active")
+
+	r.maybeRollupWeekly(ctx)
+	if num, den := rollupRow(t, r, ws, "retrospect_in"); num != 2 || den != 1 {
+		t.Fatalf("retrospect_in = (%d,%d), want (2,1)(retrospect origin pending+active 스냅숏 — 타 origin 제외)", num, den)
+	}
+	if num, den := rollupRow(t, r, ws, "retrospect_promoted"); num != 1 || den != 1 {
+		t.Fatalf("retrospect_promoted = (%d,%d), want (1,1)(retrospect origin 중 active 행)", num, den)
+	}
+}

@@ -61,6 +61,8 @@ var frozenThresholdKeys = []string{
 	"work_state_resolved_retention_days",
 
 	"vault_digest_confidence",
+
+	"retrospect_budget", "retrospect_min_runes",
 }
 
 func TestStaleThresholdDefaultsOverride(t *testing.T) {

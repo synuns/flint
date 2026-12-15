@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
+  <img src="https://img.shields.io/badge/release-v1.50.0-blue" alt="v1.50.0">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full support list is in the <a href="#agents--adapters">adapter table</a> below.</sub>
@@ -48,6 +48,7 @@ It adds up. Week one, it learns the stack. By week four, it remembers why you ch
 
 Humans take notes in Obsidian. Agents take notes in flint — the stone you strike to make fire and tools.
 
+> v1.50.0 · recall-inflow — 회고 채굴 M5 1단계(`flint retrospect` — 인시던트·git log→pending 적입, dry-run 기본·--add-source 등록) · 파견 조정 M6(brief work_state 블록·bridge/LOOP 파견 템플릿 계약) · 게이트 반전 관측 M2 1차(`pending --shadow-promote`) · 교정 패턴 Go 단일 소스·hooks.md UserPromptSubmit 절 · thresholds 2키·rollup 메트릭 2종 · [full changelog](docs/HISTORY.md)
 > v1.49.0 · recall-baseline — 회상 기준선 M4a(claim 혼합 합성 코퍼스·mRR·bytes 상한 게이트) · claim 재분류 M1-a(approve active 행 갱신·커밋 계약·조용한 no-op 수리·cli.md) · 제안기 M1-b(한/영 어휘·33쌍 채점 기준선 1.0) · 하네스 수리(프로브 타임아웃 120s·어댑터 인수 절단 ARG_MAX 255) · plans 색인 등록 · 이 릴리스는 미발행 병합(기억 품질 v1.48 후보·대시보드 pencil 재구축·구조 체계 archlint)을 함께 싣는다 · [full changelog](docs/HISTORY.md)
 > v1.47.2 · drop-derive — view self-heal hardening: the reapplyViews DROP list now derives from viewNames(views.sql) instead of a second hand-maintained copy, closing the list-bifurcation recurrence path found by the post-release audit · open_work_state drift regression added · [full changelog](docs/HISTORY.md)
 > v1.45.0 · component-fidelity — dashboard components rebuilt against the design frames: hero dark panel with the `[flint]` mono headline · memory loop pipeline cards with mono transition rates · grass palette/tooltip fidelity · panels separated (serve_panels: donut-center count · pending row list) · tabs five-state alignment (scoped CSS) · tablet two-column + approval wide list · mobile accordion · alert tones (`.is-alert`) · topbar multi-DB popover · i18n 216 keys · watcher gate · [full changelog](docs/HISTORY.md)
@@ -308,6 +309,7 @@ Two record types live side by side: **knowledge** (claims about the world — ga
 | `flint tuning` | Inspect/override threshold keys (`list`/`get`/`set`/`reset`; autotune surfaces `auto off\|shadow` · `what-if` · `status`); bare invocation on a TTY opens the interactive form (subcommands, flags, non-TTY and FLINT_NO_TUI keep the flag mode; `--tui` forces it) |
 | `flint write <kind>` | Record knowledge from stdin (idempotent) |
 | `flint import [path]` | Convert rule files (CLAUDE.md etc.) to pending knowledge (`--commit`); `--format jsonl\|pam` migrates knowledge back in (round-trip re-import · PAM v1.0 intake) |
+| `flint retrospect [path]` | Mine loop artifacts into pending knowledge — `--source git\|incident\|all` (default all; incident JSONL paths positional or registered via `--add-source`, `--since DURATION` for git); dry-run by default (candidate JSONL + summary), `--commit` lands through the shared claim/evidence gate (`origin retrospect:*`, content-hash idempotent, `retrospect_budget` cap · `retrospect_min_runes` floor) |
 | `flint export [--format f]` | Export knowledge as jsonl·md·txt·csv·pam (PAM v1.0 portable memory-store; `--status`·`--tag`·`--since` filters, `--out` file with `.sha256` sidecar; PAM `--sign` Ed25519 signature, spec §18) |
 | `flint index [--vault p]` | Index a markdown vault into `vault_files` (snapshot-diff, one batch commit per diff; `--vault` persists the path, `--limit` caps the scan) |
 | `flint read <query>` | Search active knowledge via the recall view (claim `event` rows excluded — explicit lookup is `--claim <decision\|procedure\|lesson\|event>`; vault rows appended after the knowledge block when indexed); bare invocation on a TTY opens the interactive browser (query input · result list · detail toggle); opt-in `--related N` appends undirected knowledge-link neighbors (cap 5) and `--why` appends per-row evidence (token tier · RRF signals · zero-hit rationale) — the flagged-mode output is unchanged |

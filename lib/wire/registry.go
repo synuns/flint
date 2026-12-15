@@ -48,7 +48,7 @@ var usageOrder = []string{
 	"distill",
 	"done", "compact", "nudge", "seed", "engine", "setup", "teardown", "version", "mcp",
 	"index",
-	"audit", "diff", "update", "tuning", "import",
+	"audit", "diff", "update", "tuning", "import", "retrospect",
 }
 
 func hiddenFromUsage(name string) bool {

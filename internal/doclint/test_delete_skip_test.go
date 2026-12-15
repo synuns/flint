@@ -34,7 +34,7 @@ var testBaseline = []testBaselineRow{
 	{"lib/db", 43, 4, 0},
 	{"lib/engine", 5, 0, 0},
 	{"lib/i18n", 1, 0, 0},
-	{"lib/knowledge", 69, 68, 5},
+	{"lib/knowledge", 75, 71, 6},
 	{"lib/mcp", 12, 14, 0},
 	{"lib/ops", 68, 16, 9},
 	{"lib/query", 8, 1, 0},

@@ -174,6 +174,25 @@ func (r *Repo) rollupMemoryMetrics(ctx context.Context, ws, we time.Time) error 
 			return err
 		}
 	}
+
+	var retroIn, retroPromoted int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT count(CASE WHEN status IN ('pending','active') THEN 1 END),
+		       count(CASE WHEN status = 'active' THEN 1 END)
+		 FROM knowledge
+		 WHERE origin LIKE 'retrospect:%'`).Scan(&retroIn, &retroPromoted); err != nil {
+		return err
+	}
+	if retroIn > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "retrospect_in", retroIn, 1); err != nil {
+			return err
+		}
+	}
+	if retroPromoted > 0 {
+		if err := r.upsertWeeklyRollup(ctx, ws, "retrospect_promoted", retroPromoted, 1); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
