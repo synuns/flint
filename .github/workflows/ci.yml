@@ -233,13 +233,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/bin/govulncheck
-          key: govulncheck-linux-amd64-v1.1.4-go1.27.5
+          key: govulncheck-linux-amd64-039e9e7f-go1.27.5
       - name: 취약점 스캔 (govulncheck)
         run: |
           if [ -x "$(go env GOPATH)/bin/govulncheck" ]; then
             echo "캐시 히트 — 설치 생략"
           else
-            go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+            go install golang.org/x/vuln/cmd/govulncheck@039e9e7ff8de846d324f0c5d818718b35cb10194
           fi
           govulncheck ./...
 
