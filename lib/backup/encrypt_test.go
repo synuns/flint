@@ -46,7 +46,7 @@ func TestEncryptRoundtrip(t *testing.T) {
 	if bytes.Contains(ct.Bytes(), plain) {
 		t.Error("평문이 암호문에 노출")
 	}
-	got, err := DecryptFrom(bytes.NewReader(ct.Bytes()), id)
+	got, err := DecryptFrom(bytes.NewReader(ct.Bytes()), id.Identity)
 	if err != nil {
 		t.Fatalf("복호: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestDecryptTamperedFails(t *testing.T) {
 	EncryptTo(&ct, []byte("덤프 본문 — 최소 길이"), id.Recipient())
 	b := ct.Bytes()
 	b[len(b)-1] ^= 0xFF
-	if _, err := DecryptFrom(bytes.NewReader(b), id); err == nil {
+	if _, err := DecryptFrom(bytes.NewReader(b), id.Identity); err == nil {
 		t.Error("변조 암호문 복호 성공 — AEAD 무결성 위반")
 	}
 }
@@ -137,5 +137,42 @@ func TestEnsureIdentityRefusesCorruptKey(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(path); string(b) != "AGE-SECRET-KEY-NOTVALID" {
 		t.Errorf("불량 키가 덮어쓰임: %q", b)
+	}
+}
+
+func TestEnsureIdentityGeneratesPostQuantum(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "backup.key")
+	if _, err := EnsureIdentity(path); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(b), "AGE-SECRET-KEY-PQ-1") {
+		t.Errorf("신규 키가 post-quantum 형식 아님: %q", string(b)[:min(40, len(b))])
+	}
+}
+
+func TestLoadIdentityLegacyX25519Key(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "backup.key")
+	os.WriteFile(path, []byte("AGE-SECRET-KEY-1CZVF8LZJA7DKFKQMNHNTFJ6HY4RENW4Z7D6AGUTCGS3V2WU4FVCS5WMRTX\n"), 0o600)
+	id, err := LoadIdentity(path)
+	if err != nil {
+		t.Fatalf("레거시 X25519 키 로드: %v", err)
+	}
+	if !strings.HasPrefix(id.String(), "AGE-SECRET-KEY-1") {
+		t.Errorf("레거시 키 문자열 불일치: %q", id.String()[:min(30, len(id.String()))])
+	}
+	var ct bytes.Buffer
+	if err := EncryptTo(&ct, []byte("-- legacy dump\nINSERT 1;"), id.Recipient()); err != nil {
+		t.Fatalf("레거시 키 암호화: %v", err)
+	}
+	got, err := DecryptFrom(bytes.NewReader(ct.Bytes()), id.Identity)
+	if err != nil {
+		t.Fatalf("레거시 키 복호: %v", err)
+	}
+	if string(got) != "-- legacy dump\nINSERT 1;" {
+		t.Errorf("레거시 roundtrip 불일치: %q", got)
 	}
 }

@@ -20,6 +20,15 @@ Sources: ADR-0015 (`docs/adr/0015-bridge-surface.md`) · `flint brief`.
   pending) and ② `flint import` (always pending), both passing through the
   existing pending→approve review circuit unchanged. The only trusted
   writer is the local agent.
+- **Dispatch template (brief-light loop)**: the coordinator's dispatch
+  prompt is the `flint brief` output block plus exactly one advisory line
+  directing the subagent to run `flint read <query>` once before starting
+  work. Nothing else is appended — the brief block is already masked and
+  budget-clamped by its own contract.
+- **Write-back on recovery**: candidate knowledge distilled from a
+  recovered agent's report is written by the local coordinator via
+  `flint write knowledge` under the shared session label — landing in the
+  same pending→approve review circuit as every other inflow.
 
 ## Boundaries
 
@@ -27,6 +36,10 @@ Sources: ADR-0015 (`docs/adr/0015-bridge-surface.md`) · `flint brief`.
   (Doltgres localhost binding, ADR-0010) · injection (local harness hooks)
   · trust (ADR-0013 single local user). Non-local connections are
   pull-only at best.
+- The brief-light loop is cognition-only: brief and work_state inclusion
+  follow the active project label scope, and flint never locks, reserves,
+  or coordinates sibling sessions — awareness of parallel work, not
+  orchestration of it.
 
 ## Prohibitions
 

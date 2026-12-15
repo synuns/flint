@@ -37,6 +37,7 @@
 | `2026-12-10-structure-regime.md` | active | 구조 관리 체계 — archlint 층위 계약·check_structure 위생 검사·ARCHITECTURE.md·표적 재배치(alias 7파일·plans json·ops embed·mcp 주입화) T1~T11 | 완료·merge 대기(최종 리뷰 CHANGES 7건 중 5건 수리·2건 Ruling) | 2026-12-10 |
 | `2026-12-10-flint-recall-utility.md` | active | 회상 효용 계열 기획 — claim 재분류·회고 채굴(retrospect)·게이트 반전(하이브리드: 채널·페널티·shadow)·회상 확장(쿼리층 event 완화·미니 주입 ADR)·벤치마크(결정론 채점)·병렬 조정(브리프-라이트) M1~M6 | M4a+M1 빌드 진행(superlite/recall-utility 워크트리) — M5·M2·M3·M6 후속 편성 | 2026-12-10 |
 | `2026-12-10-recall-m4a-m1.md` | active | 회상 효용 M4a+M1 실행 계획 — 기준선 코퍼스(T1)·mRR·bytes 기준선(T2)·claim 재분류(T3)·제안기 어휘·채점(T4) taskgraph | SDD 진행 — 최종 리뷰·프리즈 단계 | 2026-12-10 |
+| `2026-12-15-recall-m5m6-shadow.md` | active | 회상 효용 2차·1차 편성 실행 계획 — M5 1단계(retrospect 어댑터·파이프라인·CLI)·M6(work_state·bridge 계약)·M2 shadow 1차 분·hooks.md 교정 단일 소스 T1~T10 taskgraph | SDD 진행 | 2026-12-15 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1410-quality.md` | done | v1.41.0 기획 — 감사 APPROVED | v1.41.x 발행·머지 PR #294(2026-11-27) | 2026-11-27 |

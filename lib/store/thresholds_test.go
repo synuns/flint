@@ -391,3 +391,46 @@ func TestEngineWarnThresholdKeys(t *testing.T) {
 			unset.DoltLogDepthWarn, unset.DbSizeWarnMB)
 	}
 }
+
+func TestThresholdsRetrospectDefaults(t *testing.T) {
+	def := DefaultThresholds()
+	if def.RetrospectBudget != 50 {
+		t.Errorf("RetrospectBudget 기본값=%d, want 50", def.RetrospectBudget)
+	}
+	if def.RetrospectMinRunes != 40 {
+		t.Errorf("RetrospectMinRunes 기본값=%d, want 40", def.RetrospectMinRunes)
+	}
+	if m, ok := ThresholdMetaByKey("retrospect_budget"); !ok || m.Default != 50 || m.Type != "int" {
+		t.Errorf("retrospect_budget 메타=%+v ok=%v, want 기본 50·int", m, ok)
+	}
+	if m, ok := ThresholdMetaByKey("retrospect_min_runes"); !ok || m.Default != 40 || m.Type != "int" {
+		t.Errorf("retrospect_min_runes 메타=%+v ok=%v, want 기본 40·int", m, ok)
+	}
+
+	bad, err := ParseThresholds([][2]any{
+		{"retrospect_budget", "abc"},
+		{"retrospect_min_runes", "-1"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.RetrospectBudget != 50 || bad.RetrospectMinRunes != 40 {
+		t.Errorf("불량값 폴백=%d/%d, want 50/40", bad.RetrospectBudget, bad.RetrospectMinRunes)
+	}
+}
+
+func TestThresholdsRetrospectOverride(t *testing.T) {
+	th, err := ParseThresholds([][2]any{
+		{"retrospect_budget", "10"},
+		{"retrospect_min_runes", "5"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if th.RetrospectBudget != 10 {
+		t.Errorf("retrospect_budget 오버라이드=%d, want 10", th.RetrospectBudget)
+	}
+	if th.RetrospectMinRunes != 5 {
+		t.Errorf("retrospect_min_runes 오버라이드=%d, want 5", th.RetrospectMinRunes)
+	}
+}

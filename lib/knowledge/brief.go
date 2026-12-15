@@ -106,24 +106,65 @@ func RunBrief(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 		}
 	}
 	body := query.FormatRows(rows, "topic,summary,tags", false)
+	budget := BriefBudget(MetaGetKV(ctx, st))
+	snap := briefWorkStateLines(ctx, st, budget)
 	if body == "" {
-		msg := "[flint] brief 0 — no matching knowledge"
-		fmt.Fprintln(stdout, msg)
+		if len(snap) == 0 {
+			msg := "[flint] brief 0 — no matching knowledge"
+			fmt.Fprintln(stdout, msg)
+			RecordUsage(ctx, st, "brief", "")
+
+			recordBytes(ctx, st, "brief", len(msg)+1)
+			return 0
+		}
+		var b strings.Builder
+		b.WriteString("[flint] brief 0 — no matching knowledge\n")
+		for _, ln := range snap {
+			b.WriteString(ln)
+			b.WriteString("\n")
+		}
+		out := b.String()
+		fmt.Fprint(stdout, out)
 		RecordUsage(ctx, st, "brief", "")
 
-		recordBytes(ctx, st, "brief", len(msg)+1)
+		recordBytes(ctx, st, "brief", len(out))
 		return 0
 	}
-	budget := BriefBudget(MetaGetKV(ctx, st))
 	header := briefHeader(len(rows))
 
-	if hl := utf8.RuneCountInString(header); budget < hl {
-		budget = hl
+	limit := budget
+	if n := briefSnapRuneCost(snap); n > 0 {
+		limit = budget - n - hotClampSuffixRunes
 	}
-	out := query.ClampHot(header+body, budget)
+	if hl := utf8.RuneCountInString(header); limit < hl {
+		limit = hl
+	}
+	out := query.ClampHot(header+body, limit)
+	for _, ln := range snap {
+		out += ln + "\n"
+	}
 	fmt.Fprint(stdout, out)
 	RecordUsage(ctx, st, "brief", "")
 
 	recordBytes(ctx, st, "brief", len(out))
 	return 0
+}
+
+func briefSnapRuneCost(lines []string) int {
+	n := 0
+	for _, ln := range lines {
+		n += utf8.RuneCountInString(ln) + 1
+	}
+	return n
+}
+
+func briefWorkStateLines(ctx context.Context, st wire.Store, budget int) []string {
+	projectID := 0
+	if label, ok := wire.ReadSessionLabel(); ok {
+		if id, err := st.LatestProjectForSession(ctx, label); err == nil {
+			projectID = id
+		}
+	}
+	th := loadThresholdsOnce(ctx, st)
+	return hotSnapshotLines(th, budget, hotSnapshotStateRows(ctx, st), projectID, time.Now().UTC())
 }

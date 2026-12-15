@@ -109,6 +109,9 @@ type Thresholds struct {
 	WorkStateResolvedRetentionD int
 
 	VaultDigestConfidence float64
+
+	RetrospectBudget   int
+	RetrospectMinRunes int
 }
 
 type ThresholdMeta struct {
@@ -216,6 +219,9 @@ var thresholdMetas = []ThresholdMeta{
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},
 
 	{"VaultDigestConfidence", "vault_digest_confidence", 0.6, "ratio", true, false, "write vault_digest source default confidence", ""},
+
+	{"RetrospectBudget", "retrospect_budget", 50, "int", true, false, "retrospect per-run landing cap", ""},
+	{"RetrospectMinRunes", "retrospect_min_runes", 40, "int", true, false, "retrospect candidate min body runes", ""},
 }
 
 var thresholdIntRanges = map[string][2]int{

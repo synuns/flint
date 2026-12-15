@@ -15,7 +15,7 @@ var seedCommands = []string{
 	"distill",
 	"done", "compact", "nudge", "seed", "engine", "setup", "teardown", "version", "mcp",
 	"index",
-	"audit", "diff", "update", "tuning", "import",
+	"audit", "diff", "update", "tuning", "import", "retrospect",
 	"session-start", "session-end",
 }
 

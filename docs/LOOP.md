@@ -81,6 +81,9 @@ flowchart LR
 진행 중으로 인정한다. 교체 2회 연속이면 브리프 결함으로 보고 태스크를
 분할해 재계획한다(에이전트를 계속 갈아끼우지 않는다).
 
+파견 프롬프트 규격(brief 출력 + read 안내 1줄)과 회수 write-back 관례는
+docs/contracts/bridge.md Contract를 따른다.
+
 ## 4. 검증 게이트 — 3티어
 
 | 티어 | 시점 | 내용 | 목표 시간 |

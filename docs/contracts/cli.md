@@ -129,6 +129,28 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   (`export_import_max_rows`, default 100000); exceeding it returns an error
   JSON (with `max` · `count`) and exit 3 — the cap is decided by a single
   line-count scan before parsing (v1.6.0, no full-parse memory spike).
+- Retrospect intake (v1.50.0, M5 stage 1): `flint retrospect [path]
+  [--source git|incident|all] [--since DURATION] [--budget N]
+  [--add-source PATH] [--dry-run|--commit] [--json]` mines loop
+  artifacts into pending knowledge. Sources: incident JSONL (positional
+  paths plus paths registered in meta `retrospect_sources` via
+  `--add-source` — newline-joined, registration only, no landing) and
+  `git log` (record separator `\x1e`, field separator `\x1f` —
+  hash·date·subject·body; `--since` is passed through to git; incident
+  sources are exempt — the log has no timestamp field). Dry-run is the
+  default: candidate JSONL lines `{topic,summary,claim,origin,state}`
+  (every input candidate is listed; `state` is `added` · `skipped`
+  (existing hash) · `rejected` (min-runes/evidence/budget), so the
+  `added` row count always equals `would_add`) followed
+  by a summary `{"status":"dry-run","would_add":N,"skipped":N,
+  "rejected":N,"next":"run with --commit to apply"}`; `--commit` lands
+  through the shared pipeline (`EnforceClaimPending` + the write-path
+  evidence gate, `origin retrospect:<source>:<ref>`, status pending,
+  content-hash idempotency; per-run cap `retrospect_budget`, min body
+  runes `retrospect_min_runes`) and prints
+  `{"status":"ok","added":N,...}`. `--budget <= 0`, an unknown
+  `--source`, and a missing source (no positional path, no
+  registration, git not selected) are usage errors, exit 3.
 - PAM signing and intake verification (v1.6.0): `export --format pam
   --sign` attaches the PAM spec §18 signature block (payload
   {checksum, export_id, export_date, owner_id}, JCS-canonicalized →

@@ -379,7 +379,7 @@ func (l *lazyDumpFile) Write(p []byte) (int, error) {
 			ext = ".sql.age"
 		}
 
-		var recipient *age.X25519Recipient
+		var recipient age.Recipient
 		if l.encrypt {
 			if BackupKeyPathFn == nil {
 				l.failed = true

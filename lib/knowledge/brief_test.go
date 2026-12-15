@@ -3,11 +3,15 @@ package knowledge
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/synuns/flint/lib/query"
+	"github.com/synuns/flint/lib/wire"
 )
 
 func briefRankedStore(rows [][]any) *fakeStore {
@@ -143,3 +147,189 @@ func TestBriefVolImmutableExempt(t *testing.T) {
 }
 
 func id(n int) any { return int32(n) }
+
+type briefStateFake struct {
+	*fakeStore
+	openStates  []map[string]any
+	projects    map[string]int
+	lastSession string
+}
+
+func (f *briefStateFake) ListOpenWorkState(ctx context.Context, projectID int, limit int) []map[string]any {
+	return f.openStates
+}
+
+func (f *briefStateFake) LatestProjectForSession(ctx context.Context, session string) (int, error) {
+	f.lastSession = session
+	return f.projects[session], nil
+}
+
+func briefStateStore(rows [][]any, open []map[string]any, projects map[string]int) *briefStateFake {
+	return &briefStateFake{fakeStore: &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "FROM knowledge") {
+			return rows, nil
+		}
+		return nil, nil
+	}}, openStates: open, projects: projects}
+}
+
+func briefIsolateConfig(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	prev := wire.ConfigDir
+	wire.ConfigDir = func() string { return dir }
+	t.Cleanup(func() { wire.ConfigDir = prev })
+	return dir
+}
+
+func briefKnowledgeRows() [][]any {
+	return [][]any{
+		{id(3), "합성토픽", "합성요약", ":a:", nil, "main", 0.9, "active", int32(1), int32(0), nil},
+	}
+}
+
+func TestBriefIncludesWorkState(t *testing.T) {
+	briefIsolateConfig(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	open := []map[string]any{
+		synthState(1, 2, "합성 과업A", "다음A", now.Add(-time.Hour)),
+		synthState(2, 3, "합성 과업B", "", now.Add(-2*time.Hour)),
+	}
+	f := briefStateStore(briefKnowledgeRows(), open, nil)
+	var out bytes.Buffer
+	if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+	}
+	got := out.String()
+	if !strings.Contains(got, "합성토픽") {
+		t.Errorf("본문 지식 행 누락: %q", got)
+	}
+	wantSuffix := "state|합성 과업A|다음A\nstate|합성 과업B|\n"
+	if !strings.HasSuffix(got, wantSuffix) {
+		t.Errorf("말단 상태 블록 = %q, want 접미사 %q", got, wantSuffix)
+	}
+	if n := utf8.RuneCountInString(got); n > defaultBriefBudget {
+		t.Errorf("총 rune 수 = %d, want ≤ %d(예산 내)", n, defaultBriefBudget)
+	}
+}
+
+func TestBriefWorkStateProjectScope(t *testing.T) {
+	dir := briefIsolateConfig(t)
+	if err := os.WriteFile(filepath.Join(dir, "session-s7.label"), []byte("s-7\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	now := time.Now().UTC()
+	open := []map[string]any{
+		synthState(1, 9, "타프로젝트최신", "", now.Add(-time.Minute)),
+		synthState(2, 7, "현재프로젝트오래됨", "", now.Add(-5*time.Hour)),
+	}
+	f := briefStateStore(briefKnowledgeRows(), open, map[string]int{"s-7": 7})
+	var out bytes.Buffer
+	if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+	}
+	got := out.String()
+	idxCur := strings.Index(got, "state|현재프로젝트오래됨")
+	idxOther := strings.Index(got, "state|타프로젝트최신")
+	if idxCur < 0 || idxOther < 0 || idxCur > idxOther {
+		t.Errorf("상태 순서 = 현재@%d 타프로젝트@%d, want 현재 프로젝트 우선: %q", idxCur, idxOther, got)
+	}
+	if f.lastSession != "s-7" {
+		t.Errorf("LatestProjectForSession 세션 = %q, want s-7(라벨 파일 해석)", f.lastSession)
+	}
+}
+
+func TestBriefEmptyWorkStateUnchanged(t *testing.T) {
+	briefIsolateConfig(t)
+	ctx := context.Background()
+
+	t.Run("본문 있음 — 골든 바이트 불변", func(t *testing.T) {
+		rows := briefKnowledgeRows()
+		f := briefStateStore(rows, nil, nil)
+		var out bytes.Buffer
+		if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+			t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+		}
+		want := briefHeader(len(rows)) + query.FormatRows(rows, "topic,summary,tags", false)
+		if out.String() != want {
+			t.Errorf("출력 = %q, want %q(work_state 0행 시 바이트 불변)", out.String(), want)
+		}
+	})
+
+	t.Run("본문 없음 — 기존 메시지 그대로", func(t *testing.T) {
+		f := briefStateStore(nil, nil, nil)
+		var out bytes.Buffer
+		if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+			t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+		}
+		want := "[flint] brief 0 — no matching knowledge\n"
+		if out.String() != want {
+			t.Errorf("출력 = %q, want %q", out.String(), want)
+		}
+	})
+}
+
+func TestBriefEmptyBodyShowsWorkState(t *testing.T) {
+	briefIsolateConfig(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	open := []map[string]any{
+		synthState(1, 2, "합성 과업A", "다음A", now.Add(-time.Hour)),
+	}
+	f := briefStateStore(nil, open, nil)
+	var out bytes.Buffer
+	if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+	}
+	want := "[flint] brief 0 — no matching knowledge\nstate|합성 과업A|다음A\n"
+	if out.String() != want {
+		t.Errorf("출력 = %q, want %q(빈 본문 조기 반환에서도 상태 블록 표시)", out.String(), want)
+	}
+}
+
+func TestBriefTwoSessionsParallel(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC()
+	prev := wire.ConfigDir
+	t.Cleanup(func() { wire.ConfigDir = prev })
+
+	dirA, dirB := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirA, "session-a.label"), []byte("s-a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dirB, "session-b.label"), []byte("s-b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	open := []map[string]any{
+		synthState(1, 1, "과업프로젝트1", "", now.Add(-time.Hour)),
+		synthState(2, 2, "과업프로젝트2", "", now.Add(-2*time.Hour)),
+	}
+	projects := map[string]int{"s-a": 1, "s-b": 2}
+
+	cases := []struct {
+		name string
+		dir  string
+		want []string
+	}{
+		{"세션 A — 프로젝트 1 우선", dirA, []string{"state|과업프로젝트1|", "state|과업프로젝트2|"}},
+		{"세션 B — 프로젝트 2 우선", dirB, []string{"state|과업프로젝트2|", "state|과업프로젝트1|"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wire.ConfigDir = func() string { return tc.dir }
+			f := briefStateStore(briefKnowledgeRows(), open, projects)
+			var out bytes.Buffer
+			if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+				t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+			}
+			got := out.String()
+			idxFirst := strings.Index(got, tc.want[0])
+			idxSecond := strings.Index(got, tc.want[1])
+			if idxFirst < 0 || idxSecond < 0 || idxFirst > idxSecond {
+				t.Errorf("상태 순서 = %q@%d %q@%d, want %q 선행: %q", tc.want[0], idxFirst, tc.want[1], idxSecond, tc.want[0], got)
+			}
+		})
+	}
+}

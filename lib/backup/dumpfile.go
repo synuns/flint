@@ -30,7 +30,7 @@ func ReadDumpFrom(b []byte, keyPath string) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		b, err = DecryptFrom(bytes.NewReader(b), id)
+		b, err = DecryptFrom(bytes.NewReader(b), id.Identity)
 		if err != nil {
 			return nil, err
 		}

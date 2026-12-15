@@ -1,19 +1,36 @@
-# Hook Contract — SessionStart · Stop · PostCompact (non-interfering exit 0)
+# Hook Contract — SessionStart · UserPromptSubmit · Stop · PostCompact (non-interfering exit 0)
 
 > English documentation. For a Korean overview, see [README.ko.md](../../README.ko.md).
 
-Sources: `flint-plugin/hooks/hooks.json` · `lib/ops/sessionhook.go` · `lib/knowledge/compact.go`.
+Sources: `flint-plugin/hooks/hooks.json` · `flint-plugin/hooks/correction_filter.sh` · `lib/ops/sessionhook.go` · `lib/knowledge/compact.go` · `lib/knowledge/correction.go`.
 
 ## Contract
 
-- Three harness hooks call flint entry points (all with a 10-second
+- Four harness hooks call flint entry points (all with a 10-second
   timeout):
 
 | harness hook | command | behavior |
 |---|---|---|
 | SessionStart (matcher: startup/resume/clear/compact) | `flint session-start --session …` | record session boundary → hot injection → nudge → update/maintenance guidance |
+| UserPromptSubmit | `bash …/hooks/correction_filter.sh` | correction filter → jq ±80-char snippet → `flint write knowledge --source correction` |
 | Stop | `flint session-end --session …` | end-of-session sequence (done→nudge merged) |
 | PostCompact | `flint compact` | session-knowledge conversion of the compaction summary |
+
+### Correction filter (UserPromptSubmit)
+
+- Skips quietly (exit 0) when: `FLINT_CORRECTION_HOOK=off` is set, the
+  payload has no `prompt` field, the prompt matches no correction
+  phrase, or the `flint` binary is absent.
+- On a match, the script extracts one ±80-char snippet around the
+  first match and deposits it via `flint write knowledge --source
+  correction` with a `교정:` topic prefix and confidence 0.4 — silent
+  failure (`>/dev/null || true`), never blocking the prompt.
+- **Single-source pattern contract**: the eight-phrase regex lives in
+  `flint-plugin/hooks/correction_filter.sh` (the `regex=` literal) and
+  in the Go constant `lib/knowledge.CorrectionPattern`. Their sync is
+  enforced by the regression test
+  `TestCorrectionPatternInSyncWithScript` — editing one side without
+  the other turns the suite red.
 
 - **Non-interference principle**: a hook failure never blocks the session.
   hooks.json wraps commands with `2>/dev/null || true`, and the command

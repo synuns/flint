@@ -68,12 +68,13 @@ func TestSanitizeTextChokepoint(t *testing.T) {
 
 func chokepointViolations(root string) []string {
 	allowExact := map[string]bool{
-		"lib/knowledge/write.go":  true,
-		"lib/knowledge/import.go": true,
-		"lib/knowledge/done.go":   true,
-		"lib/db/workstate.go":     true,
-		"lib/store/sanitize.go":   true,
-		"lib/store/pipeline.go":   true,
+		"lib/knowledge/write.go":      true,
+		"lib/knowledge/import.go":     true,
+		"lib/knowledge/done.go":       true,
+		"lib/knowledge/retrospect.go": true,
+		"lib/db/workstate.go":         true,
+		"lib/store/sanitize.go":       true,
+		"lib/store/pipeline.go":       true,
 	}
 	allowPrefix := "lib/render/"
 	fset := token.NewFileSet()
