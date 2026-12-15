@@ -219,11 +219,35 @@ jobs:
           FLINT_HOME: ${{ runner.temp }}/flint-home
         run: ./bin/flint session-start --session native-ci-smoke
 
+  vuln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: go.mod
+      - name: govulncheck 바이너리 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin/govulncheck
+          key: govulncheck-linux-amd64-v1.1.4
+      - name: 취약점 스캔 (govulncheck)
+        run: |
+          if [ -x "$(go env GOPATH)/bin/govulncheck" ]; then
+            echo "캐시 히트 — 설치 생략"
+          else
+            go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          fi
+          govulncheck ./...
+
   # 완전 자동 배포: test 통과 후 실행.
   #   main push: VERSION 파일 변경 감지 → 새 버전이면 태그+릴리스+MCP 발행
   #   태그 push: 무조건 릴리스(수동 폴백)
   deploy:
-    needs: test
+    needs: [test, vuln]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
