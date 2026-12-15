@@ -42,9 +42,4 @@ func TestDocsSyncContracts(t *testing.T) {
 	if !strings.Contains(skill, "--apply-vol") {
 		t.Errorf("SKILL.md: --apply-vol line missing")
 	}
-	for _, p := range []string{"../README.md", "../README.ko.md"} {
-		if !strings.Contains(docStr(t, p), "--apply-vol") {
-			t.Errorf("%s: maintain table row --apply-vol mention missing", p)
-		}
-	}
 }

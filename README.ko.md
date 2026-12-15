@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <strong>AI 코딩 에이전트를 위한 장기기억</strong>
+  <strong>에이전트의 기억은 flint에.</strong>
   <br/>
-  <sub>세션이 쌓일수록 에이전트가 똑똑해집니다 — Claude Code, Codex, Gemini, Copilot, Cursor 등</sub>
+  <sub>배운 결정은 커밋으로 남습니다. 다음 세션은 그 불씨로 시작합니다.</sub>
 </p>
 
 <p align="center">
@@ -44,7 +44,11 @@
   <a href="#에이전트">에이전트</a>
 </p>
 
-AI 코딩 에이전트는 세션 사이 모든 걸 잊습니다 — 아키텍처를 다시 배우고, 정해놓은 결정을 재론하고, 문서화한 함정을 다시 발견합니다. flint는 에이전트가 배운 것을 Doltgres(모든 변경이 커밋으로 남는 데이터베이스)에 저장하고, 다음 세션 시작 때 그 맥락을 주입해 이전 세션에서 이어가게 합니다. 루프에 LLM 없음, API 비용 없음 — 기억은 결정론적이고 로컬이며 버전 관리됩니다.
+에이전트는 세션이 끝나면 아키텍처를 다시 배우고 이미 정한 결정을 다시 묻고 적어 둔 함정을 다시 찾습니다. 실력은 있는데 건망증이 있습니다.
+
+flint는 세션 원문을 쌓지 않습니다. 남기는 것은 결정, 관례, 주의사항입니다. 무엇을 바꾸는지 보이기 전에는 pending이고, 보일 때 지식이 됩니다. 배운 것은 Doltgres의 커밋입니다.
+
+다음 세션은 그 불씨로 시작합니다. 주입은 최소이고 검색은 전부입니다. flint가 먼저 말하지 않습니다. 기억은 마법이 아니라, 불과 도구를 얻기 위해 두드리는 돌입니다.
 
 <p align="center">
   <img src="assets/flint-dashboard-dark.png" width="880" alt="flint 대시보드 — 세션 시작 요약 · 기억 루프 밴드 · 활동 잔디">
@@ -72,7 +76,7 @@ curl -fsSL https://raw.githubusercontent.com/synuns/flint/main/scripts/install.s
 flint setup
 
 # 첫 기억 기록 — claim이 없어 pending으로 적립
-echo '{"topic":"api 게이트웨이","summary":"API 게이트웨이는 멱등 POST를 2회 재시도한다","confidence":0.8}' | flint write knowledge
+echo '{"topic":"api 게이트웨이","summary":"API 게이트웨이는 멱등 POST를 2회 재시도합니다","confidence":0.8}' | flint write knowledge
 flint pending                      # 검수 대기열 — 승격 커맨드를 제안합니다
 flint approve --id 1 --claim decision
 ```
@@ -144,40 +148,7 @@ flint setup --mcp
 
 두 기록 유형이 나란히 존재합니다: **지식**(세상에 대한 주장 — claim 없는 write는 pending으로, `flint approve --claim`이 승격 게이트)과 **진행 상태**(의도 — 무조건 기록, open 동안 `hot` 스냅샷에 합성).
 
-| 커맨드 | 설명 |
-| :--- | :--- |
-| `flint setup` | Doltgres 기동(내장 compose·다이제스트 핀) · 마이그레이션 — `--port N` · `--engine managed-container\|native\|external` · `--engine-url`(외부 엔진, 루프백 한정) |
-| `flint engine` | 기록된 엔진 모드의 서비스 제어 — `status` · `start` · `stop` |
-| `flint seed --demo` | 내장 합성 데모 데이터셋을 격리 데모 DB에 적재(멱등; `--reset --yes`는 데모 행만 삭제) |
-| `flint update` | 최신 릴리스 자가 업데이트(체크섬 검증·`--check` 드라이런) |
-| `flint tuning` | 임계값 키 조회·오버라이드(`list`/`get`/`set`/`reset`; `what-if` · `status`); TTY 무인수 호출은 대화형 폼 진입 |
-| `flint write <kind>` | 표준 입력에서 지식 기록(멱등) |
-| `flint import [path]` | 규칙 파일(CLAUDE.md 등)을 pending 지식으로 변환; `--format jsonl\|pam` 지식 재이식 |
-| `flint export [--format f]` | 지식 export jsonl·md·txt·csv·pam(`--status`·`--tag`·`--since` 필터; `.sha256` 사이드카; PAM `--sign` Ed25519) |
-| `flint index [--vault p]` | 마크다운 볼트를 `vault_files`에 색인(스냅숏-디프, 디프마다 배치 1커밋) |
-| `flint read <query>` | 회상 뷰로 활성 지식 검색(claim `event` 제외 — 명시 조회 `--claim`); TTY 무인수 호출은 브라우저 진입; 옵트인 `--related N` · `--why` |
-| `flint hot --session <id>` | 세션 시작 맥락 주입 |
-| `flint brief [query]` | 외부 AI에 붙여넣는 마스킹 브리프(읽기 전용) |
-| `flint done --session <id>` | 세션 마무리 기록 |
-| `flint approve --id n` | 대기 중 지식을 활성으로 승격 — 단일 claim 게이트: claim 없는 행(backfill `event` 포함)은 `--claim <decision\|procedure\|lesson\|event>` 필수(부재 시 exit 3); claim 없는 write는 confidence와 무관하게 pending |
-| `flint state` | 진행 상태(의도) 접점 — `open --task T [--detail D] [--next A] [--project N] [--session LABEL]`(서버측 정규화 해시가 같은 open 과업의 재보고 흡수 → 한 줄 JSON `{id, status: open\|updated\|noop}`; 세션 라벨 — 플래그 우선·라벨 파일 폴백 — 로 `flint hot`이 현재 프로젝트의 스냅샷 행을 우선 정렬, 미해석 시 출력 불변) · `list [--all]` · `resolve --id N [--by K]`; open 행은 hot 스냅샷에 노출(상한 `state_snapshot_max`)·오래된 행은 `maintain --stale-state`가 승인제 resolve 제안 — 무조건 기록, claim 게이트 없음 |
-| `flint maintain` | 관리: 임계값 확인 · 무효화 · 병합 · `--merge-audit` 중복 쌍 보고(multiset Dice·비용 추정 동반·리스팅만) · `--recall-audit` 나쁜 회상 환류 보고(리스팅만 — 각 행이 리포트 전용 `recommend` 필드(`supersede`·`expire`·`hold`)를 가짐 — 처분은 항상 승인제 서브커맨드로) · `--age-audit` 낡음 보고(suggested_vol 제안 동반 — claim·출처 기본값, 제안만) · `--age-audit --apply-vol [--yes]` 제안 vol 태그 병합 적용(무 `--yes` dry-run — 승인제) · `--reaffirm` 유효기간 갱신 · `--recheck` 조건 재검토 · `--gc [--shallow] --yes` dolt 가비지 컬렉션(운영자 명령 — 전 세션 접속 단절, 같은 실행 안에서 재연결+스키마 재검증) (`--tui` 대화형 검수, 옵트인) |
-| `flint distill --out DIR` | 회상 점수가 임계 이상인 미출력 활성 지식을 마크다운 파일 1개로 출력(`--min-score`는 distill_min_score 대체; 출력 행은 distilled_at 스탬프 — 재실행은 잔여분만 — ADR-0018) |
-| `flint audit --limit n` | 최근 n개 커밋 조회 |
-| `flint backup` | SQL 덤프 + sha256 체크섬(`--encrypt` age 저장 암호화·`--mask` 치환 덤프) |
-| `flint restore --file f` | 백업 복구(`--drill`로 복구 훈련) |
-| `flint sync` | Doltgres 원격과 지식 동기화 — `remote add/list/remove`(url 마스킹), `push`/`pull [--dry]`; 병합 충돌 시 exit 1과 수동 해결 안내 |
-| `flint profile` | 프로파일 판정: 근거 지표+추천, `--apply normal\|minimal` |
-| `flint status` | 스키마 버전 · 대기 건수 · hot p95 |
-| `flint mcp` | MCP 서버(read·write·hot·pending·approve·work 도구) |
-| `flint pending` | 대기 지식 검수 뷰(승격·병합·만료·보류 판정, `--json`) |
-| `flint compact` | compact 요약을 pending 지식으로 적립(PostCompact 훅) |
-| `flint nudge` | compact가 남긴 마커의 세션 종료 증류 리마인더(`--clear` 종결) |
-| `flint doctor --check c` | 건강 검진 30종(`--check` 서브셋, fail 시 exit 1) |
-| `flint report --days n` | 일별 유입·zero_pct·p95·stale 리포트(`--html` 정적 대시보드) |
-| `flint diff <from> <to>` | 두 as-of 지점 간 지식 변경 비교 |
-| `flint teardown` | 설정 해제(훅·설정; `--purge` 시 데이터도 제거) |
-| `flint version` | 버전 출력 |
+명령과 종료 코드는 [CLI 계약](docs/contracts/cli.md)에 있습니다. 실행 중 목록은 `flint help`입니다. `flint sync`는 Doltgres 원격과 지식을 맞추고, 쓰지 않는 항목은 매일 감쇠합니다.
 
 **종료 코드:** 0 성공(`read` 제로히트도 exit 0 — 텍스트는 침묵, `--json`은 `{"hits":0}` 한 줄) · 1 오류 · 2 저장소 장애 · exit 3 — 잘못된 입력 (값 없는 trailing 플래그, 잘못된 `--status`·`--as-of` 값, `write` 스키마 위반).
 
@@ -227,7 +198,7 @@ flint는 오픈소스로, [MIT 라이선스](LICENSE)로 배포됩니다.
 ---
 
 <p align="center">
-  <em>사람의 노트는 Obsidian에, 에이전트의 기억은 flint에.</em>
+  <em>에이전트의 기억은 flint에.</em>
   <br/><br/>
   <strong>F L I N T</strong>
 </p>

@@ -13,22 +13,6 @@ import (
 
 var tableCmdRe = regexp.MustCompile("(?m)^\\| `flint ([a-z][a-z-]*)")
 
-func readmeTableCommands(t *testing.T, path string) map[string]bool {
-	t.Helper()
-	rows := tableCmdRe.FindAllStringSubmatch(docStr(t, path), -1)
-	if len(rows) == 0 {
-		t.Fatalf("%s 커맨드 표 행 없음 — 표 파서·문서 구조 확인", path)
-	}
-	set := map[string]bool{}
-	for _, m := range rows {
-		if set[m[1]] {
-			t.Errorf("%s 커맨드 표에 %q 중복 행", path, m[1])
-		}
-		set[m[1]] = true
-	}
-	return set
-}
-
 func diffNames(t *testing.T, label string, got, want map[string]bool) {
 	t.Helper()
 	var missing, extra []string
@@ -53,18 +37,25 @@ func diffNames(t *testing.T, label string, got, want map[string]bool) {
 }
 
 func TestCommandTableMatchesRegistry(t *testing.T) {
-	want := map[string]bool{}
+	registered := map[string]bool{}
 	for _, name := range wire.Registered() {
 		if wire.HiddenFromUsage(name) {
 			continue
 		}
-		want[name] = true
+		registered[name] = true
 	}
-	if len(want) < 10 {
-		t.Fatalf("등록 커맨드 %d종 — cli init 부작용 임포트 깨짐", len(want))
+	if len(registered) < 10 {
+		t.Fatalf("등록 커맨드 %d종 — cli init 부작용 임포트 깨짐", len(registered))
 	}
-	diffNames(t, "README.md", readmeTableCommands(t, "../README.md"), want)
-	diffNames(t, "README.ko.md", readmeTableCommands(t, "../README.ko.md"), want)
+	for _, p := range []string{"../README.md", "../README.ko.md"} {
+		doc := docStr(t, p)
+		if !strings.Contains(doc, "docs/contracts/cli.md") {
+			t.Errorf("%s가 CLI 계약으로 명령을 넘기지 않음", p)
+		}
+		if tableCmdRe.MatchString(doc) {
+			t.Errorf("%s에 커맨드 표가 남아 있음", p)
+		}
+	}
 }
 
 var skillToolRe = regexp.MustCompile("flint_[a-z_]+")

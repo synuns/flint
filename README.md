@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <strong>Long-term memory for AI coding agents.</strong>
+  <strong>Agents keep memory in flint.</strong>
   <br/>
-  <sub>Your agents get smarter with every session — Claude Code, Codex, Gemini, Copilot, Cursor, and more.</sub>
+  <sub>A decision you carve stays as a commit. The next session starts from that spark.</sub>
 </p>
 
 <p align="center">
@@ -44,7 +44,11 @@
   <a href="#agents">Agents</a>
 </p>
 
-Every AI coding agent forgets between sessions — the architecture gets re-learned, settled decisions get re-argued, documented pitfalls get rediscovered. flint stores what your agent learns in Doltgres — a database where every change is a commit — and injects that accumulated context at the next session start, so work continues where it left off. No LLM in the loop, no API cost: memory is deterministic, local, and versioned.
+A coding agent forgets when the session ends. It relearns the architecture, reopens a decision already settled, and looks again for a pitfall already written down. Skilled, and amnesiac.
+
+flint does not store the session transcript. It keeps a decision, a convention, a gotcha. Until you can say what it changes, it stays pending. What it learns is a commit in Doltgres.
+
+The next session starts from that spark. Injection stays minimal. Search stays complete. flint does not speak first. Memory here is the stone you strike to make fire.
 
 <p align="center">
   <img src="assets/flint-dashboard-en-dark.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
@@ -144,40 +148,7 @@ Three disciplines keep the memory compounding. Collection is bounded — unprove
 
 Two record types live side by side: **knowledge** (claims about the world — a write without a claim lands pending; `flint approve --claim` is the promotion gate) and **work state** (intent — recorded unconditionally, composited into the `hot` snapshot while open).
 
-| Command | What it does |
-| :--- | :--- |
-| `flint setup` | Start Doltgres (embedded compose, digest-pinned) and migrate — `--port N` · `--engine managed-container\|native\|external` · `--engine-url` (external, loopback-only) |
-| `flint engine` | Service control for the recorded engine mode — `status` · `start` · `stop` |
-| `flint seed --demo` | Load the embedded synthetic demo dataset into an isolated demo database (idempotent; `--reset --yes` removes demo rows only) |
-| `flint update` | Self-update to the latest release (checksum-verified; `--check` dry-run) |
-| `flint tuning` | Inspect/override threshold keys (`list`/`get`/`set`/`reset`; `what-if` · `status`); a bare TTY call opens the interactive form |
-| `flint write <kind>` | Record knowledge from stdin (idempotent) |
-| `flint import [path]` | Convert rule files (CLAUDE.md etc.) to pending knowledge; `--format jsonl\|pam` migrates knowledge back in |
-| `flint export [--format f]` | Export knowledge as jsonl·md·txt·csv·pam (`--status`·`--tag`·`--since` filters; `.sha256` sidecar; PAM `--sign` Ed25519) |
-| `flint index [--vault p]` | Index a markdown vault into `vault_files` (snapshot-diff, one batch commit per diff) |
-| `flint read <query>` | Search active knowledge via the recall view (claim `event` excluded — explicit lookup `--claim`); bare TTY call opens the browser; opt-in `--related N` · `--why` |
-| `flint hot --session <id>` | Inject context at session start |
-| `flint brief [query]` | Masked, read-only brief to paste into any external AI (the bridge) |
-| `flint done --session <id>` | Wrap up a session |
-| `flint approve --id n` | Promote pending to active — the single claim gate: a row without a claim (or backfill `event`) requires `--claim <decision\|procedure\|lesson\|event>` (missing → exit 3); a write without a claim lands pending regardless of confidence; on an active row `--claim c` reclassifies in place (`{"status":"reclassified",...}` · status·invalid_at untouched · same-claim retry → `{"status":"noop"}` exit 0 · commit `approve: id=N claim <old>→<new> (reclassify)`), `--ids 1,2` applies both paths in bulk |
-| `flint state` | Work state (intent) surface — `open --task T [--detail D] [--next A] [--project N] [--session LABEL]` (server-side normalized hash absorbs re-reports of the same open task → one-line JSON `{id, status: open\|updated\|noop}`; the session label — flag first, label-file fallback — lets `flint hot` prioritize the current project's snapshot rows, unresolved keeps the output unchanged), `list [--all]`, `resolve --id N [--by K]`; open rows surface in the hot snapshot (cap `state_snapshot_max`) and stale ones are proposed for resolution by `maintain --stale-state` (approval-gated) — recorded unconditionally, no claim gate |
-| `flint maintain` | Curate: check thresholds, invalidate, merge, `--merge-audit` duplicate pair report (multiset Dice, cost-estimated, listing only), `--recall-audit` bad-recall feedback report (listing only — each item carries a report-only `recommend` field, `supersede`·`expire`·`hold`; disposition always via the approval-required subcommands), `--age-audit` staleness report with `suggested_vol` (claim · source defaults, proposal-only), `--age-audit --apply-vol [--yes]` apply the vol suggestions as tag merges (dry-run without `--yes` — approval-gated), `--reaffirm` validity refresh, `--recheck` conditions review, `--gc [--shallow] --yes` dolt garbage collection (operator command — disconnects all sessions; reconnect + schema recheck in the same run), (`--tui` interactive review, opt-in) |
-| `flint distill --out DIR` | Emit recall-scored unstamped insights as one aggregate markdown file (`--min-score` overrides `distill_min_score`; emitted rows stamp `distilled_at`, reruns yield the remainder — ADR-0018) |
-| `flint audit --limit n` | Show last n commits |
-| `flint backup` | Dump to SQL with sha256 checksum (`--encrypt` age at-rest, `--mask` redacted) |
-| `flint restore --file f` | Restore from backup (`--drill` rehearses recovery) |
-| `flint sync` | Sync knowledge with a Doltgres remote — `remote add/list/remove` (url masked), `push`/`pull [--dry]`; merge conflicts exit 1 with guidance |
-| `flint profile` | Profile verdict: evidence + recommendation, `--apply normal\|minimal` |
-| `flint status` | Schema version, pending count, hot p95 |
-| `flint mcp` | MCP server (read·write·hot·pending·approve·work tools) |
-| `flint pending` | Pending review queue with verdicts (promote·merge·expire·hold, `--json`) |
-| `flint compact` | Record a compact summary as pending knowledge (PostCompact hook) |
-| `flint nudge` | Session-end distillation reminder for markers left by compact (`--clear` closes) |
-| `flint doctor --check c` | Health checks (30 checks, subset via `--check`, fail → exit 1) |
-| `flint report --days n` | Daily intake·zero_pct·p95·stale report (`--html` static dashboard) |
-| `flint diff <from> <to>` | Compare knowledge between two as-of points |
-| `flint teardown` | Undo setup (hooks/config; `--purge` also removes data) |
-| `flint version` | Print version |
+Commands and exit codes are in the [CLI contract](docs/contracts/cli.md). `flint help` prints the live list. `flint sync` moves knowledge to a Doltgres remote; unused entries decay daily.
 
 **Exit codes:** 0 success (zero-hit `read` also exits 0 — silent in text mode, `{"hits":0}` with `--json`) · 1 error · 2 storage failure · exit 3 — invalid input (valueless trailing flags, bad `--status` / `--as-of` values, schema violations on `write`).
 
@@ -227,7 +198,7 @@ flint is open-source software released under the [MIT License](LICENSE).
 ---
 
 <p align="center">
-  <em>Human notes in Obsidian. Agent memory in flint.</em>
+  <em>Agents keep memory in flint.</em>
   <br/><br/>
   <strong>F L I N T</strong>
 </p>

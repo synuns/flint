@@ -1,61 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 240" font-family="-apple-system, 'Segoe UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <title>One session cycle — inject, work, record, verify, then the next session</title>
   <style>
+    .ink { fill:#1C202B; }
+    .sub { fill:#535672; }
+    .spark { fill:#23C988; stroke:#23C988; }
+    .ring { fill:none; stroke:#1C202B; stroke-width:1.25; }
+    .back { fill:none; stroke:#23C988; stroke-width:3; stroke-linecap:round; }
     @media (prefers-color-scheme: dark) {
-      .ink { fill:#e6edf3; } .sub { fill:#8b949e; } .box { stroke:#3d444d; fill:#151b23; }
-      .arrow { stroke:#8b949e; } .arrowh { fill:#8b949e; }
-      .num { fill:#58a6ff; font-weight:700; } .bg { fill:#0d1117; }
-      .loop { stroke:#58a6ff44; } .looph { fill:#58a6ff; }
-    }
-    @media (prefers-color-scheme: light) {
-      .ink { fill:#1f2328; } .sub { fill:#656d76; } .box { stroke:#d0d7de; fill:#f6f8fa; }
-      .arrow { stroke:#656d76; } .arrowh { fill:#656d76; }
-      .num { fill:#0969da; font-weight:700; } .bg { fill:#ffffff; }
-      .loop { stroke:#0969da44; } .looph { fill:#0969da; }
+      .ink { fill:#ECEBE6; }
+      .sub { fill:#A6ABA3; }
+      .ring { stroke:#A6ABA3; }
     }
   </style>
-  <rect class="bg" width="880" height="240" rx="8"/>
 
-  <!-- Title -->
-  <text class="ink" x="440" y="30" text-anchor="middle" font-size="14" font-weight="700">One session — the cycle of accumulating memory</text>
+  <circle class="ring" cx="480" cy="230" r="116"/>
+  <path class="back" d="M364 230 A116 116 0 0 1 480 114"/>
+  <circle class="spark" cx="480" cy="114" r="5.5"/>
+  <circle class="ink" cx="596" cy="230" r="3.5"/>
+  <circle class="ink" cx="480" cy="346" r="3.5"/>
+  <circle class="ink" cx="364" cy="230" r="3.5"/>
 
-  <!-- Phase 1: Session Start -->
-  <rect class="box" x="40" y="60" width="160" height="80" rx="10"/>
-  <text class="num" x="120" y="86" text-anchor="middle" font-size="12">1</text>
-  <text class="ink" x="120" y="106" text-anchor="middle" font-size="12" font-weight="600">Session Start</text>
-  <text class="sub" x="120" y="122" text-anchor="middle" font-size="10">hot — context injection</text>
+  <text x="480" y="62" text-anchor="middle" font-size="16" font-weight="600">
+    <tspan class="spark" font-weight="700">1</tspan>
+    <tspan class="ink" dx="8">Session Start</tspan>
+  </text>
+  <text class="sub" x="480" y="84" text-anchor="middle" font-size="13">hot — context injection</text>
 
-  <!-- Arrow 1→2 -->
-  <line class="arrow" x1="200" y1="100" x2="240" y2="100" stroke-width="2"/>
-  <polygon class="arrowh" points="240,100 234,96 234,104"/>
+  <text x="624" y="224" font-size="16" font-weight="600">
+    <tspan class="sub" font-weight="700">2</tspan>
+    <tspan class="ink" dx="8">Work</tspan>
+  </text>
+  <text class="sub" x="624" y="246" font-size="13">read — recall, decide, build</text>
 
-  <!-- Phase 2: Work -->
-  <rect class="box" x="250" y="60" width="160" height="80" rx="10"/>
-  <text class="num" x="330" y="86" text-anchor="middle" font-size="12">2</text>
-  <text class="ink" x="330" y="106" text-anchor="middle" font-size="12" font-weight="600">Work</text>
-  <text class="sub" x="330" y="122" text-anchor="middle" font-size="10">read — recall, decide, build</text>
+  <text x="480" y="386" text-anchor="middle" font-size="16" font-weight="600">
+    <tspan class="sub" font-weight="700">3</tspan>
+    <tspan class="ink" dx="8">Session End</tspan>
+  </text>
+  <text class="sub" x="480" y="408" text-anchor="middle" font-size="13">write — record (idempotent)</text>
 
-  <!-- Arrow 2→3 -->
-  <line class="arrow" x1="410" y1="100" x2="450" y2="100" stroke-width="2"/>
-  <polygon class="arrowh" points="450,100 444,96 444,104"/>
+  <text x="336" y="224" text-anchor="end" font-size="16" font-weight="600">
+    <tspan class="ink">Verify</tspan>
+    <tspan class="sub" dx="8" font-weight="700">4</tspan>
+  </text>
+  <text class="sub" x="336" y="246" text-anchor="end" font-size="13">audit, restore drill</text>
 
-  <!-- Phase 3: Record -->
-  <rect class="box" x="460" y="60" width="160" height="80" rx="10"/>
-  <text class="num" x="540" y="86" text-anchor="middle" font-size="12">3</text>
-  <text class="ink" x="540" y="106" text-anchor="middle" font-size="12" font-weight="600">Session End</text>
-  <text class="sub" x="540" y="122" text-anchor="middle" font-size="10">write — record (idempotent)</text>
+  <text class="ink" x="480" y="224" text-anchor="middle" font-size="22" font-weight="700">One session</text>
+  <text class="sub" x="480" y="250" text-anchor="middle" font-size="13">accumulating memory</text>
 
-  <!-- Arrow 3→4 -->
-  <line class="arrow" x1="620" y1="100" x2="660" y2="100" stroke-width="2"/>
-  <polygon class="arrowh" points="660,100 654,96 654,104"/>
-
-  <!-- Phase 4: Verify -->
-  <rect class="box" x="670" y="60" width="160" height="80" rx="10"/>
-  <text class="num" x="750" y="86" text-anchor="middle" font-size="12">4</text>
-  <text class="ink" x="750" y="106" text-anchor="middle" font-size="12" font-weight="600">Verify</text>
-  <text class="sub" x="750" y="122" text-anchor="middle" font-size="10">audit · restore drill</text>
-
-  <!-- Feedback loop: Verify → Session Start (memory compounds) -->
-  <path class="loop" d="M750 140 C750 190 120 190 120 140" fill="none" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <polygon class="looph" points="120,140 116,148 124,148" opacity="0.6"/>
-  <text class="sub" x="440" y="185" text-anchor="middle" font-size="10" opacity="0.7">memory compounds → next session starts smarter</text>
+  <text class="sub" x="480" y="460" text-anchor="middle" font-size="13" font-weight="600">memory compounds → next session starts smarter</text>
 </svg>
