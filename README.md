@@ -2,10 +2,7 @@
   <br/>
   ◯ ─────────── ◯
   <br/><br/>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/flint-logo-dark.svg">
-    <img src="assets/flint-logo.svg" width="120" alt="flint logo">
-  </picture>
+  <img src="assets/flint-mark.svg" width="120" alt="flint logo">
   <br/><br/>
   <strong>F L I N T</strong>
   <br/><br/>
