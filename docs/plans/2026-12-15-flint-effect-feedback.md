@@ -143,7 +143,7 @@ func TestParseGitLogKeepsDate(t *testing.T) {
 **Steps:** 1 테스트 · 2 FAIL · 3 fields[1] 폐기 제거·필드 추가 · 4 PASS
 
 ### T5 thresholds 2종 + TUNING §2 · Complexity 2 (O-4) · Est. context 20k
-**Owns:** lib/store/thresholds.go, lib/store/thresholds_test.go, docs/TUNING.md
+**Owns:** lib/store/thresholds.go, lib/store/thresholds_test.go, docs/TUNING.md , lib/wire/threshold_meta_test.go
 **Components:** 1 · **LOC owned:** 40 · **Tests:** fast · **Kind:** mechanical · **Model:** haiku · **Est. time:** 2 min
 **Produces:** `RetrospectRecurrenceMinDice float64`(retrospect_recurrence_min_dice · 0.45)·`RetrospectRecurrenceMinDays int`(retrospect_recurrence_min_days · 30)·TUNING §2 retrospect 4키
 e.g. 기본 로드 -> 0.45 · 30
@@ -273,7 +273,7 @@ func TestRenderDeterministic(t *testing.T) {
 **Steps:** 1 페이크 테스트 · 2 FAIL · 3 집합 일치 판정·JSON/--text 렌더(조건 순 고정) · 4 PASS
 
 ### T10 와이어링·문서 · Complexity 3 (O-4) · Est. context 30k
-**Owns:** lib/cli/bench.go(신규), lib/cli/bench_test.go(신규), lib/cli/exit_contract_v101_test.go, lib/cli/wire_v08_test.go, lib/cli/write_versions_test.go, internal/doclint/test_delete_skip_test.go, lib/wire/registry.go, lib/i18n/i18n.go, docs/contracts/cli.md, Makefile, docs/BENCHMARK.md(신규)
+**Owns:** lib/cli/bench.go(신규), lib/cli/bench_test.go(신규), lib/cli/exit_contract_v101_test.go, lib/cli/wire_v08_test.go, lib/cli/write_versions_test.go, internal/doclint/test_delete_skip_test.go, lib/wire/registry.go, lib/wire/usage_registry_test.go, lib/wire/run.go, lib/i18n/i18n.go, docs/contracts/cli.md, Makefile, docs/BENCHMARK.md(신규)
 **Components:** 1 · **LOC owned:** 120 · **Tests:** fast · **Model:** sonnet · **Est. time:** 3 min
 **Consumes:** `runConditions`(T8) · `judgeBench`·`renderBench`(T9 — JSON 예시)
 **Produces:** `Register("bench", RunBench)` · usageOrder 행 · `make bench` · cli.md 계약행 · BENCHMARK.md(방법론)
