@@ -17,7 +17,7 @@ any one of them drifts:
 | 2 | release badge | `release-vX.Y.Z-blue` in `README.md` and `README.ko.md` |
 | 3 | `flint-plugin/.claude-plugin/plugin.json` | `version` field |
 | 4 | `docs/HISTORY.md` | a `### vX.Y.Z` entry |
-| 5 | `internal/doclint/versions_test.go` | the `TestVersion0XYZMilestone` contract row |
+| 5 | `internal/doclint/versions_test.go` | the `TestVersion0XYZMilestone` contract row (v1.47.2 → `TestVersion01472Milestone`) |
 
 The README highlight line (`> vX.Y.Z · …`) must use a version label no
 earlier highlight uses — the gate rejects duplicates.
@@ -30,7 +30,8 @@ make release        # docs-sync → release-gate → build
 
 `release-gate` also sweeps gofmt, commentlint, docs contract sync, e2e
 (when a local engine is up), and cosign sign-verify of the previous
-release's `checksums.txt` against the embedded public key.
+release's `checksums.txt` against the embedded public key (when cosign
+and the key are available).
 
 ## What CI does on merge (automatic)
 
@@ -43,7 +44,7 @@ release's `checksums.txt` against the embedded public key.
 3. cosign-signs `checksums.txt` (`.sig` asset) when the signing key is
    configured
 4. publishes to the MCP Registry
-5. attaches SLSA build provenance (`gh attestation verify`)
+5. attaches SLSA build provenance (users verify with `gh attestation verify`)
 6. updates the in-repo Homebrew formula and pushes to `main`
 
 Manual fallback: pushing a `vX.Y.Z` tag directly runs the same deploy.
