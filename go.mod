@@ -2,6 +2,8 @@ module github.com/synuns/flint
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/jackc/pgx/v5 v5.12.0
 	golang.org/x/text v0.44.0 // NFKC 정규화(v0.10.0 R2 — 기존 indirect 승격)
