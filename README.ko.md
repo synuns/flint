@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 하네스">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI 상태"></a>
-  <img src="https://img.shields.io/badge/release-v1.49.0-blue" alt="v1.49.0">
+  <img src="https://img.shields.io/badge/release-v1.50.0-blue" alt="v1.50.0">
 </p>
 <p align="center">
   <sub>8종은 자동 등록(A급) 하니스 기준 — 전체 지원 목록은 아래 <a href="#에이전트--어댑터">어댑터 표</a>에 있습니다.</sub>
@@ -48,6 +48,7 @@ flint는 이걸 바꿉니다. 에이전트가 무언가 배우면 — 결정, �
 
 사람은 Obsidian에 노트를 남깁니다. 에이전트는 flint에 기억을 남깁니다 — 불과 도구를 얻기 위해 두드리는 부싯돌처럼.
 
+> v1.50.0 · 회상 유입 — 회고 채굴 M5 1단계(`flint retrospect` — 인시던트·git log→pending 적입, dry-run 기본·--add-source 등록) · 파견 조정 M6(brief work_state 블록·bridge/LOOP 파견 템플릿 계약) · 게이트 반전 관측 M2 1차(`pending --shadow-promote`) · 교정 패턴 Go 단일 소스·hooks.md UserPromptSubmit 절 · thresholds 2키·rollup 메트릭 2종 · [전체 변경 이력](docs/HISTORY.md)
 > v1.49.0 · 회상 기준선 — 회상 기준선 M4a(claim 혼합 합성 코퍼스·mRR·bytes 상한 게이트) · claim 재분류 M1-a(approve active 행 갱신·커밋 계약·조용한 no-op 수리·cli.md) · 제안기 M1-b(한/영 어휘·33쌍 채점 기준선 1.0) · 하네스 수리(프로브 타임아웃 120s·어댑터 인수 절단 ARG_MAX 255) · plans 색인 등록 · 이 릴리스는 미발행 병합(기억 품질 v1.48 후보·대시보드 pencil 재구축·구조 체계 archlint)을 함께 싣는다 · [전체 변경 이력](docs/HISTORY.md)
 > v1.47.2 · DROP 파생화 — 뷰 자기수리 경량 강화: reapplyViews의 DROP 목록을 viewNames(views.sql) 파생으로 교체해 목록 이원화 재발 경로 차단(발행 후 독립 감사 발견)·open_work_state 드리프트 회귀 테스트 추가 · [전체 변경 이력](docs/HISTORY.md)
 > v1.45.0 · 컴포넌트 충실도 재구축 — 설계 프레임 대조 대시보드 컴포넌트별 재구축: 히어로 다크 패널·`[flint]` 모노 헤드라인·기억 루프 파이프라인 카드(전이율 모노)·잔디 팔레트/툴팁·패널 3종 분리(serve_panels·도넛 중앙 카운트·승인 행 리스트)·탭 5상태 정합(스코프 CSS)·태블릿 2열+승인 wide 리스트·모바일 아코디언·경보 톤(is-alert)·탑바 다중 DB 팝오버·i18n 216키·감시관 게이트 · [전체 변경 이력](docs/HISTORY.md)
