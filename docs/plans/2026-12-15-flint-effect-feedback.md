@@ -211,7 +211,7 @@ func TestBenchCorpusValid(t *testing.T) {
 **Notes:** 전부 중성 합성 — 개인 표현 금지.
 
 ### T8 조건 러너 · Complexity 6 (O-1) · Est. context 28k
-**Owns:** lib/cli/bench_runner.go(신규), lib/cli/bench_runner_test.go(신규)
+**Owns:** lib/cli/bench_runner.go(신규), lib/cli/bench_runner_test.go(신규), data/bench_corpus.jsonl, data/bench_corpus_test.go, .gitignore
 **Components:** 2 · **LOC owned:** 160 · **Tests:** slow · **Model:** sonnet · **Est. time:** 4.5 min
 **Consumes:** `BenchCorpusJSONL() string`(T7)
 **Produces:** `runConditions(dsn string, corpus string) ([]ConditionLog, error)` · `ConditionLog{Condition string, ResolvedIDs, MissedIDs [][]int64, DupBlocked, VaultRows, Bytes, StaleRecalls int}`
@@ -246,7 +246,7 @@ func TestRunnerNaiveGrows(t *testing.T) {
 **Notes:** 운영 코드 분기 없음 — 조건은 드라이버 조합.
 
 ### T9 판정·출력 · Complexity 4 (O-2) · Est. context 26k
-**Owns:** lib/cli/bench_judge.go(신규), lib/cli/bench_judge_test.go(신규)
+**Owns:** lib/cli/bench_judge.go(신규), lib/cli/bench_judge_test.go(신규), lib/cli/bench_runner.go
 **Components:** 1 · **LOC owned:** 110 · **Tests:** fast · **Model:** sonnet · **Est. time:** 3 min
 **Consumes:** `ConditionLog`(T8 — 페이크·예시 값)
 **Produces:** `judgeBench(logs []ConditionLog) BenchResult` · `renderBench(r BenchResult, text bool, w io.Writer)` · `BenchResult{Condition string, Resolved, Total, DupBlocked, VaultRows, Bytes, StaleRecalls int}`
@@ -273,7 +273,7 @@ func TestRenderDeterministic(t *testing.T) {
 **Steps:** 1 페이크 테스트 · 2 FAIL · 3 집합 일치 판정·JSON/--text 렌더(조건 순 고정) · 4 PASS
 
 ### T10 와이어링·문서 · Complexity 3 (O-4) · Est. context 30k
-**Owns:** lib/cli/bench.go(신규), docs/contracts/cli.md, Makefile, docs/BENCHMARK.md(신규)
+**Owns:** lib/cli/bench.go(신규), lib/cli/bench_test.go(신규), lib/cli/exit_contract_v101_test.go, lib/cli/wire_v08_test.go, lib/cli/write_versions_test.go, internal/doclint/test_delete_skip_test.go, lib/wire/registry.go, lib/i18n/i18n.go, docs/contracts/cli.md, Makefile, docs/BENCHMARK.md(신규)
 **Components:** 1 · **LOC owned:** 120 · **Tests:** fast · **Model:** sonnet · **Est. time:** 3 min
 **Consumes:** `runConditions`(T8) · `judgeBench`·`renderBench`(T9 — JSON 예시)
 **Produces:** `Register("bench", RunBench)` · usageOrder 행 · `make bench` · cli.md 계약행 · BENCHMARK.md(방법론)
