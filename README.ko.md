@@ -317,6 +317,7 @@ flint는 여러분의 코딩 세션 안에서 동작하므로, 제약 조건은 
 | `flint tuning` | 임계값 키 조회·오버라이드(`list`/`get`/`set`/`reset`; 자율 튜닝 표면 `auto off\|shadow`·`what-if`·`status`); TTY 무인수 호출은 대화형 폼 진입(서브커맨드·플래그·비TTY·FLINT_NO_TUI는 현행 모드 유지·`--tui` 강제) |
 | `flint write <kind>` | 표준 입력에서 지식 기록 (멱등) |
 | `flint import [path]` | 규칙 파일(CLAUDE.md 등)을 pending 지식으로 변환(`--commit`); `--format jsonl\|pam` 지식 재이식·수입(jsonl 왕복·PAM v1.0) |
+| `flint retrospect [path]` | 루프 산출물을 pending 지식으로 채굴 — `--source git\|incident\|all`(기본 all; 인시던트 JSONL 경로는 위치 인자 또는 `--add-source` 등록, git은 `--since 기간`); dry-run 기본(후보 JSONL + 요약), `--commit` 시 공유 claim·근거 게이트로 적입(`origin retrospect:*`, content-hash 멱등, `retrospect_budget` 상한·`retrospect_min_runes` 하한) |
 | `flint export [--format f]` | 지식 export jsonl·md·txt·csv·pam(PAM v1.0 표준 memory-store; `--status`·`--tag`·`--since` 필터, `--out` 파일 + `.sha256` 사이드카, PAM `--sign` Ed25519 서명 — 스펙 §18) |
 | `flint index [--vault p]` | 마크다운 볼트를 `vault_files`에 색인(스냅숏-디프, 디프마다 배치 1커밋; `--vault` 경로 저장, `--limit` 스캔 상한) |
 | `flint read <query>` | 회상 뷰로 활성 지식 검색 (claim `event` 행 제외 — 명시 조회는 `--claim <decision\|procedure\|lesson\|event>`; 색인된 볼트 행은 지식 블록 뒤에 추가); TTY 무인수 호출은 대화형 브라우저 진입(쿼리 입력·결과 목록·상세 전환); 옵트인 `--related N`은 무방향 지식 링크 이웃을 뒤에 추가(상한 5)·`--why`는 행별 근거 부록(토큰 tier·RRF 신호·제로히트 사유) — 플래그 모드 출력은 불변 |

@@ -43,9 +43,14 @@ func CountPending(ctx context.Context, st wire.Store) (int, error) {
 
 func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Reader, stdout io.Writer) int {
 	jsonMode := false
+	shadowMode := false
 	for _, a := range args {
 		if a == "--json" {
 			jsonMode = true
+			continue
+		}
+		if a == "--shadow-promote" {
+			shadowMode = true
 			continue
 		}
 		fmt.Fprintln(stdout, wire.ErrLine(wire.UsageErrorf(i18n.T("err.unknown_flag")+" — "+i18n.T("usage.pending.json"), wire.MaskToken(a))))
@@ -56,6 +61,16 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		return store.MapExit(err)
 	}
 	th := WriteThresholds(ctx, st)
+	if shadowMode {
+		rep, err := ShadowPromote(ctx, st, th, time.Now().UTC())
+		if err != nil {
+			fmt.Fprintln(stdout, wire.ErrLine(err))
+			return store.MapExit(err)
+		}
+		fmt.Fprintf(stdout, "{\"status\":\"shadow\",\"would_promote\":%d,\"expire\":%d,\"merge\":%d,\"hold\":%d,\"ids\":%q}\n",
+			rep.WouldPromote, rep.Expire, rep.Merge, rep.Hold, shadowReportIDs(rep.IDs))
+		return 0
+	}
 	rows, err := wire.QueryOnce(ctx, st, `
 		SELECT id, topic, summary, origin, valid_at, COALESCE(claim, '')
 		FROM knowledge WHERE status = 'pending' AND invalid_at IS NULL

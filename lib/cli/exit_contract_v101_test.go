@@ -91,6 +91,11 @@ var exitContractProbes = []exitProbe{
 	{"state", []string{"open", "--project", "abc"}, 3, "v1.38.0 T3 무효 숫자"},
 	{"state", []string{"resolve"}, 3, "v1.38.0 T3 --id 필수"},
 	{"state", []string{"resolve", "--id", "abc"}, 3, "v1.38.0 T3 무효 숫자"},
+
+	{"retrospect", []string{"--bogus"}, 3, "unknown flag"},
+	{"retrospect", []string{"--budget"}, 3, "값 누락"},
+	{"retrospect", []string{"--budget", "abc"}, 3, "무효 숫자"},
+	{"retrospect", []string{"--source", "bogus"}, 3, "무효 source"},
 }
 
 var quietAbsorb = map[string]string{

@@ -376,7 +376,7 @@ keys). The full list and defaults of `diag_*` tuning keys: docs/TUNING.md §2.
 ## 4.9 Long-baseline observability (schema v13, v1.19.0)
 
 The observation-based metering layer. This section is the single
-documentation source for the three rollup metrics, the freshness check,
+documentation source for the five rollup metrics, the freshness check,
 and the coverage check; the num/den definitions follow the §4 report
 definitions (ops/report.go EffectOutput) — the report stays the precise
 computation, the rollup is the long baseline past the daily-counter
@@ -392,7 +392,7 @@ core of the C1 what-if). Hit rows stay 0 (the scan runs on the zero-hit
 path only); scan failure keeps 0 (quiet, §13). The query body is never
 stored.
 
-### weekly_rollups (A2 gate · A3) — metric 3종
+### weekly_rollups (A2 gate · A3) — metric 5종
 
 Once a day (a 24h meta gate, stamped only on success), the
 **fully-elapsed** UTC Monday week is aggregated from raw read_events
@@ -408,6 +408,8 @@ cleaned before the rollup confirms).
 | `zero_pct` | zero-hit rows in the week | in-window read_events count |
 | `fallback_pct` | fallback rows in the week (read_events `fallback` flag) | same den |
 | `pair_pct` | reads followed within `pair_window_minutes` (default 30) by a knowledge write (`ingested_at` in (0, window] after the read) | same den |
+| `retrospect_in` | knowledge rows with origin prefix `retrospect:` and status pending or active — a snapshot count at rollup time (no week window; retrospect mining) | 1 |
+| `retrospect_promoted` | knowledge rows with the same origin prefix and status active — snapshot (the promoted share of mined candidates is retrospect_promoted over retrospect_in at consumption) | 1 |
 
 **pair_pct approximation note** — the rollup's pairing is the
 **time-window approximation** of the report-precise formula: report
