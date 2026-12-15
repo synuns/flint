@@ -10,8 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
-
+	"github.com/synuns/flint/lib/backup"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -348,7 +347,7 @@ func stubBackupKeyFns(t *testing.T, keyPath string, keyErr error) {
 	prevPath := BackupKeyPathFn
 	prevEnsure := ensureKeyFn
 	BackupKeyPathFn = func() string { return keyPath }
-	ensureKeyFn = func(string) (*age.X25519Identity, error) { return nil, keyErr }
+	ensureKeyFn = func(string) (*backup.Key, error) { return nil, keyErr }
 	t.Cleanup(func() {
 		BackupKeyPathFn = prevPath
 		ensureKeyFn = prevEnsure

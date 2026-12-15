@@ -19,25 +19,46 @@ var ErrEncryptKeyMissing = errors.New("backup encrypt: identity key file missing
 
 var ErrEncryptKeyCorrupt = errors.New("backup encrypt: identity key file corrupt — generating a new key would make existing ciphertext undecryptable (manual check: RUNBOOK)")
 
-func LoadIdentity(path string) (*age.X25519Identity, error) {
+type Key struct {
+	Identity  age.Identity
+	text      string
+	recipient age.Recipient
+}
+
+func (k *Key) Recipient() age.Recipient { return k.recipient }
+
+func (k *Key) String() string { return k.text }
+
+func keyOf(id age.Identity, text string) (*Key, error) {
+	switch t := id.(type) {
+	case *age.X25519Identity:
+		return &Key{Identity: t, text: text, recipient: t.Recipient()}, nil
+	case *age.HybridIdentity:
+		return &Key{Identity: t, text: text, recipient: t.Recipient()}, nil
+	}
+	return nil, ErrEncryptKeyCorrupt
+}
+
+func LoadIdentity(path string) (*Key, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, ErrEncryptKeyMissing
 	}
-	id, err := age.ParseX25519Identity(strings.TrimSpace(string(b)))
-	if err != nil {
+	s := strings.TrimSpace(string(b))
+	ids, err := age.ParseIdentities(strings.NewReader(s))
+	if err != nil || len(ids) != 1 {
 		return nil, ErrEncryptKeyCorrupt
 	}
-	return id, nil
+	return keyOf(ids[0], s)
 }
 
-func EnsureIdentity(path string) (*age.X25519Identity, error) {
-	if id, err := LoadIdentity(path); err == nil {
-		return id, nil
+func EnsureIdentity(path string) (*Key, error) {
+	if k, err := LoadIdentity(path); err == nil {
+		return k, nil
 	} else if !errors.Is(err, ErrEncryptKeyMissing) {
 		return nil, err
 	}
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateHybridIdentity()
 	if err != nil {
 		return nil, fmt.Errorf("backup encrypt: generate key: %w", err)
 	}
@@ -61,14 +82,14 @@ func EnsureIdentity(path string) (*age.X25519Identity, error) {
 		os.Remove(path)
 		return nil, fmt.Errorf("backup encrypt: write key: %w", err)
 	}
-	return id, nil
+	return &Key{Identity: id, text: id.String(), recipient: id.Recipient()}, nil
 }
 
-func reloadIdentityRetry(path string) (*age.X25519Identity, error) {
+func reloadIdentityRetry(path string) (*Key, error) {
 	var lastErr error
 	for i := 0; i < 3; i++ {
-		if id, err := LoadIdentity(path); err == nil {
-			return id, nil
+		if k, err := LoadIdentity(path); err == nil {
+			return k, nil
 		} else {
 			lastErr = err
 		}
@@ -81,7 +102,7 @@ func dirOf(path string) string {
 	return filepath.Dir(path)
 }
 
-func EncryptTo(dst io.Writer, plaintext []byte, recipient *age.X25519Recipient) error {
+func EncryptTo(dst io.Writer, plaintext []byte, recipient age.Recipient) error {
 	w, err := age.Encrypt(dst, recipient)
 	if err != nil {
 		return fmt.Errorf("backup encrypt: %w", err)
@@ -92,7 +113,7 @@ func EncryptTo(dst io.Writer, plaintext []byte, recipient *age.X25519Recipient) 
 	return w.Close()
 }
 
-func DecryptFrom(src io.Reader, identity *age.X25519Identity) ([]byte, error) {
+func DecryptFrom(src io.Reader, identity age.Identity) ([]byte, error) {
 	r, err := age.Decrypt(src, identity)
 	if err != nil {
 		return nil, fmt.Errorf("backup decrypt: %w", err)
