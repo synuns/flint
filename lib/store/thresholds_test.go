@@ -434,3 +434,54 @@ func TestThresholdsRetrospectOverride(t *testing.T) {
 		t.Errorf("retrospect_min_runes 오버라이드=%d, want 5", th.RetrospectMinRunes)
 	}
 }
+
+func TestTaskLearnThresholds(t *testing.T) {
+	th := DefaultThresholds()
+	if th.TaskRepeatMin != 3 || th.PatternConfidence != 0.6 || th.StateEchoMax != 3 {
+		t.Fatalf("기본값 불일치: %+v", th)
+	}
+}
+
+func TestTaskLearnThresholdsMeta(t *testing.T) {
+	if m, ok := ThresholdMetaByKey("task_repeat_min"); !ok || m.Default != 3 || m.Type != "int-neg" {
+		t.Errorf("task_repeat_min 메타=%+v ok=%v, want 기본 3·int-neg", m, ok)
+	}
+	if m, ok := ThresholdMetaByKey("pattern_confidence"); !ok || m.Default != 0.6 || m.Type != "ratio" {
+		t.Errorf("pattern_confidence 메타=%+v ok=%v, want 기본 0.6·ratio", m, ok)
+	}
+	if m, ok := ThresholdMetaByKey("state_echo_max"); !ok || m.Default != 3 || m.Type != "count" {
+		t.Errorf("state_echo_max 메타=%+v ok=%v, want 기본 3·count", m, ok)
+	}
+}
+
+func TestTaskLearnThresholdsOverride(t *testing.T) {
+	th, err := ParseThresholds([][2]any{
+		{"task_repeat_min", "-1"},
+		{"pattern_confidence", "0.9"},
+		{"state_echo_max", "5"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if th.TaskRepeatMin != -1 {
+		t.Errorf("task_repeat_min 오버라이드=%d, want -1", th.TaskRepeatMin)
+	}
+	if th.PatternConfidence != 0.9 {
+		t.Errorf("pattern_confidence 오버라이드=%v, want 0.9", th.PatternConfidence)
+	}
+	if th.StateEchoMax != 5 {
+		t.Errorf("state_echo_max 오버라이드=%d, want 5", th.StateEchoMax)
+	}
+
+	bad, err := ParseThresholds([][2]any{
+		{"task_repeat_min", "-2"},
+		{"pattern_confidence", "1.5"},
+		{"state_echo_max", "-1"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.TaskRepeatMin != 3 || bad.PatternConfidence != 0.6 || bad.StateEchoMax != 3 {
+		t.Errorf("불량값 폴백=%d/%v/%d, want 3/0.6/3", bad.TaskRepeatMin, bad.PatternConfidence, bad.StateEchoMax)
+	}
+}

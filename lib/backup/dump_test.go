@@ -56,6 +56,9 @@ func TestSQLLiteral(t *testing.T) {
 		{"it's", "'it''s'"},
 		{"a\nb", "'a\nb'"},
 		{"back\\slash", "'back\\slash'"},
+		{map[string]any{"a": 1}, `'{"a":1}'`},
+		{[]any{"x", 2.5}, `'["x",2.5]'`},
+		{map[string]any{"k": "it's"}, `'{"k":"it''s"}'`},
 	}
 	for _, c := range cases {
 		if got := sqlLit(c.in); got != c.want {

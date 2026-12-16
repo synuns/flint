@@ -3,6 +3,7 @@ package backup
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"regexp"
@@ -315,6 +316,9 @@ func sqlLit(v any) string {
 		return "'" + x.Format("2006-01-02 15:04:05.999999999-07:00") + "'"
 	case []byte:
 		return "'\\x" + hex.EncodeToString(x) + "'"
+	case map[string]any, []any:
+		b, _ := json.Marshal(v)
+		return "'" + strings.ReplaceAll(string(b), "'", "''") + "'"
 	default:
 		return fmt.Sprintf("%v", x)
 	}

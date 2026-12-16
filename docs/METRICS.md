@@ -527,6 +527,22 @@ snapshot, not an effect metric; the success pair (zero_near_pct down
 with hit_pct and the read count unchanged) is judged at the apply
 phase with the independent-metric pair, not here.
 
+## 4.12 Procedure echo — recall accounting (task-recurrence learning)
+
+A `state open` echo that surfaces an active procedure appends
+`recall_events` for the echoed rows — the recall-accounting source
+(schema v12; a 24h cooldown per knowledge_id, the same accounting a
+`read` hit performs, recall score being a derived value of those
+events). This is a deliberate join, not
+a new metric: echo exposure flows into the existing Tier 1 recall
+indicators (G3 `reuse_pct`, decay ranking, recall-audit) through the
+shared source, so **no separate echo metric is registered** (the
+no-derived-ratio rule holds; any echo-read conversion reading would
+be a future collection candidate, judged then). The `flint hot`
+snapshot's ` procedure=#K` prefix is read-only — it does **not**
+account as recall (per-injection accounting would make decay
+impossible), preserving the hot-hint exemption convention.
+
 ## 5. Prohibitions
 
 1. Never report read/write volumes as effect (principle 2).

@@ -105,10 +105,14 @@ type Thresholds struct {
 
 	StateStaleDays   int
 	StateSnapshotMax int
+	StateEchoMax     int
+	TaskRepeatMin    int
 
 	WorkStateResolvedRetentionD int
 
 	VaultDigestConfidence float64
+
+	PatternConfidence float64
 
 	RetrospectBudget   int
 	RetrospectMinRunes int
@@ -215,10 +219,14 @@ var thresholdMetas = []ThresholdMeta{
 
 	{"StateStaleDays", "state_stale_days", 14, "days", false, false, "maintain --stale-state", ""},
 	{"StateSnapshotMax", "state_snapshot_max", 3, "count", false, false, "hot", ""},
+	{"StateEchoMax", "state_echo_max", 3, "count", false, false, "state open echo cap", ""},
+	{"TaskRepeatMin", "task_repeat_min", 3, "int-neg", false, false, "state open task repeat threshold", ""},
 
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},
 
 	{"VaultDigestConfidence", "vault_digest_confidence", 0.6, "ratio", true, false, "write vault_digest source default confidence", ""},
+
+	{"PatternConfidence", "pattern_confidence", 0.6, "ratio", true, false, "write pattern source default confidence", ""},
 
 	{"RetrospectBudget", "retrospect_budget", 50, "int", true, false, "retrospect per-run landing cap", ""},
 	{"RetrospectMinRunes", "retrospect_min_runes", 40, "int", true, false, "retrospect candidate min body runes", ""},

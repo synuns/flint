@@ -113,6 +113,10 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		return 3
 	}
 
+	if approveRowIsStub(ctx, st, id) {
+		fmt.Fprintln(stdout, `{"error":"stub_procedure","id":`+strconv.Itoa(id)+`}`)
+		return 3
+	}
 	pre, preFound := approveRowStatus(ctx, st, id)
 	_, err := ApproveWithClaim(ctx, st, id, claimFlag)
 	if err != nil {
@@ -183,6 +187,18 @@ func init() { wire.Register("approve", RunApprove) }
 type approveRowState struct {
 	status string
 	claim  string
+}
+
+func approveRowIsStub(ctx context.Context, st wire.Store, id int) bool {
+	if st == nil {
+		return false
+	}
+	rows, err := wire.QueryOnce(ctx, st,
+		`SELECT payload->>'stub' FROM knowledge WHERE id = $1`, []any{id})
+	if err != nil || len(rows) == 0 || len(rows[0]) == 0 || rows[0][0] == nil {
+		return false
+	}
+	return claimString(rows[0][0]) == "true"
 }
 
 func approveRowStatus(ctx context.Context, st wire.Store, id int) (approveRowState, bool) {

@@ -56,11 +56,11 @@ var frozenThresholdKeys = []string{
 
 	"collection_freshness_hours", "plugin_version_gap_minors",
 
-	"state_stale_days", "state_snapshot_max",
+	"state_stale_days", "state_snapshot_max", "state_echo_max", "task_repeat_min",
 
 	"work_state_resolved_retention_days",
 
-	"vault_digest_confidence",
+	"vault_digest_confidence", "pattern_confidence",
 
 	"retrospect_budget", "retrospect_min_runes",
 }

@@ -166,5 +166,5 @@ func briefWorkStateLines(ctx context.Context, st wire.Store, budget int) []strin
 		}
 	}
 	th := loadThresholdsOnce(ctx, st)
-	return hotSnapshotLines(th, budget, hotSnapshotStateRows(ctx, st), projectID, time.Now().UTC())
+	return hotSnapshotLines(th, budget, hotSnapshotStateRows(ctx, st), projectID, time.Now().UTC(), hotProcedureHints(ctx, st))
 }

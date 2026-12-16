@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/i18n"
 	"github.com/synuns/flint/lib/query"
 	"github.com/synuns/flint/lib/render"
@@ -397,7 +398,42 @@ func hotSnapshotStateRows(ctx context.Context, st wire.Store) []map[string]any {
 	return nil
 }
 
-func hotSnapshotLines(th store.Thresholds, budget int, rows []map[string]any, currentProjectID int, now time.Time) []string {
+type procedureHintQuery interface {
+	ProceduresForTask(ctx context.Context, stateHash string, limit int) ([]db.ProcMatch, error)
+}
+
+type procedureHints struct {
+	ctx   context.Context
+	query procedureHintQuery
+}
+
+func hotProcedureHints(ctx context.Context, st wire.Store) procedureHints {
+	if q, ok := st.(procedureHintQuery); ok {
+		return procedureHints{ctx: ctx, query: q}
+	}
+	return procedureHints{}
+}
+
+func hotProcedureSuffix(h procedureHints, task string, limit int, cache map[string]string) string {
+	if h.query == nil || limit <= 0 {
+		return ""
+	}
+	if sfx, ok := cache[task]; ok {
+		return sfx
+	}
+	sfx := ""
+	if procs, err := h.query.ProceduresForTask(h.ctx, db.WorkStateHash(db.NormalizeWorkTask(task)), limit); err == nil && len(procs) > 0 {
+		ids := make([]string, 0, len(procs))
+		for _, p := range procs {
+			ids = append(ids, "#"+strconv.Itoa(p.ID))
+		}
+		sfx = " procedure=" + strings.Join(ids, ",")
+	}
+	cache[task] = sfx
+	return sfx
+}
+
+func hotSnapshotLines(th store.Thresholds, budget int, rows []map[string]any, currentProjectID int, now time.Time, hints ...procedureHints) []string {
 	staleDays, snapMax := th.StateStaleDays, th.StateSnapshotMax
 	if staleDays <= 0 {
 		staleDays = store.DefaultThresholds().StateStaleDays
@@ -432,12 +468,21 @@ func hotSnapshotLines(th store.Thresholds, budget int, rows []map[string]any, cu
 		fresh = fresh[:snapMax]
 	}
 	cap := hotSnapshotRuneCap(budget)
+	echoMax := th.StateEchoMax
+	if echoMax <= 0 {
+		echoMax = store.DefaultThresholds().StateEchoMax
+	}
+	var hint procedureHints
+	if len(hints) > 0 {
+		hint = hints[0]
+	}
+	suffixCache := map[string]string{}
 	lines := make([]string, 0, len(fresh))
 	used := 0
 	for _, row := range fresh {
 		task, _ := row["task"].(string)
 		next, _ := row["next_action"].(string)
-		ln := hotSnapshotKind + "|" + hotSnapshotCell(task) + "|" + hotSnapshotCell(next)
+		ln := hotSnapshotKind + "|" + hotSnapshotCell(task) + "|" + hotSnapshotCell(next) + hotProcedureSuffix(hint, task, echoMax, suffixCache)
 		if n := utf8.RuneCountInString(ln); used+n > cap {
 			ln = hotTruncate(ln, cap-used)
 			n = utf8.RuneCountInString(ln)
@@ -519,7 +564,7 @@ func RunHot(ctx context.Context, st wire.Store, args []string, stdin io.Reader, 
 			projectID = id
 		}
 	}
-	snap := hotSnapshotLines(th, budget, hotSnapshotStateRows(ctx, st), projectID, time.Now().UTC())
+	snap := hotSnapshotLines(th, budget, hotSnapshotStateRows(ctx, st), projectID, time.Now().UTC(), hotProcedureHints(ctx, st))
 
 	var lines []string
 	if full {
