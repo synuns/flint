@@ -30,7 +30,7 @@ var testBaseline = []testBaselineRow{
 	{"internal/doclint", 33, 4, 7},
 	{"internal/testengine", 4, 4, 0},
 	{"lib/backup", 10, 2, 0},
-	{"lib/cli", 92, 49, 11},
+	{"lib/cli", 93, 50, 11},
 	{"lib/db", 43, 4, 0},
 	{"lib/engine", 5, 0, 0},
 	{"lib/i18n", 1, 0, 0},
