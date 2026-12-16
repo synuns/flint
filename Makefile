@@ -20,7 +20,7 @@ NEXT_TAG ?= $(shell cur=$$(git describe --tags --abbrev=0 2>/dev/null); if [ -n 
 # `flint version`·goreleaser 빌드가 같은 형식(0.13.0)을 출력한다.
 LDFLAGS := -s -w -X github.com/synuns/flint/lib/cli.version=$(VERSION_NU) -X github.com/synuns/flint/lib/cli.commit=$(GIT_COMMIT)
 
-.PHONY: test tidy up down test-up test-down build install seed e2e release release-gate ci lint docs-sync
+.PHONY: test tidy up down test-up test-down build install seed e2e bench release release-gate ci lint docs-sync
 
 test:
 	FLINT_TEST_DSN='$(FLINT_TEST_DSN)' go test ./...
@@ -112,6 +112,10 @@ seed: build
 # e2e(T11): 실 Doltgres 필수, 빌드 태그로 분리
 e2e:
 	FLINT_TEST_DSN='$(FLINT_TEST_DSN)' go test -tags e2e ./tests/e2e/
+
+bench: build
+	@if ! FLINT_TEST_DSN='$(FLINT_TEST_DSN)' ./bin/flint bench --text; then \
+		echo "힌트: 격리 엔진이 필요합니다 — make test-up"; exit 1; fi
 
 # 릴리스(T33): 빌드 후 태그 push 안내만 — 실제 태그·push는 사용자 확인 후 수행.
 # 안내 태그는 NEXT_TAG(최신 태그 +패치) — 이미 존재하는 태그를 지시하지

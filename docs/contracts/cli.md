@@ -405,6 +405,18 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   owning row and become effective on promotion; `read --related <id>`
   shows active links only (a pending link stays hidden until its owning
   row is promoted).
+- Benchmark (effect-feedback track 3 — `flint bench`): a deterministic
+  end-to-end benchmark against the **isolated test engine only**. The DSN
+  comes from `$FLINT_TEST_DSN` (the dedicated test-engine DSN — see the
+  Makefile `FLINT_TEST_DSN` default); the command
+  **refuses to run when that DSN equals the operational DSN**
+  (`FLINT_DSN` · config `engine_url`/`dsn` — exit 1, one error JSON
+  line). `flint bench --text` prints one row per condition
+  (flint · naive · none); `--json` emits
+  `{"version":"bench-1","results":[...]}`; combining `--text` and
+  `--json` (or any unknown flag) is exit 3. Judgement is deterministic
+  exact-match — no LLM judge. Methodology: docs/BENCHMARK.md;
+  `make bench` (manual target — not part of `make ci`).
 
 ## Boundaries
 

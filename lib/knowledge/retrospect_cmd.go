@@ -9,16 +9,20 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/synuns/flint/lib/i18n"
+	"github.com/synuns/flint/lib/query"
 	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
 
 const retrospectSourcesKey = "retrospect_sources"
 
+const gitLogFormat = "%x1e%H%x1f%as%x1f%s%x1f%b"
+
 var retrospectGitLog = func(ctx context.Context, since string) (string, error) {
-	args := []string{"log", "--format=%x1e%H%x1f%as%x1f%s%x1f%b"}
+	args := []string{"log", "--format=" + gitLogFormat}
 	if since != "" {
 		args = append(args, "--since="+since)
 	}
@@ -29,16 +33,25 @@ var retrospectGitLog = func(ctx context.Context, since string) (string, error) {
 	return string(out), nil
 }
 
+var retrospectGitLogDir = func(ctx context.Context, dir string) (string, error) {
+	out, err := exec.CommandContext(ctx, "git", "-C", dir, "log", "--format="+gitLogFormat).Output()
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
 func init() { wire.Register("retrospect", RunRetrospect) }
 
 type retrospectArgs struct {
-	source    string
-	since     string
-	budget    int
-	budgetSet bool
-	commit    bool
-	addSource string
-	paths     []string
+	source     string
+	since      string
+	budget     int
+	budgetSet  bool
+	commit     bool
+	recurrence bool
+	addSource  string
+	paths      []string
 }
 
 func retrospectUsageErr(stdout io.Writer, format string, a ...any) int {
@@ -59,6 +72,8 @@ func parseRetrospectArgs(args []string) (retrospectArgs, bool, string) {
 		switch {
 		case a == "--commit":
 			ra.commit = true
+		case a == "--recurrence":
+			ra.recurrence = true
 		case a == "--dry-run", a == "--json":
 		case a == "--source":
 			v, ok := value(i, a)
@@ -187,6 +202,71 @@ func retrospectDryStates(ctx context.Context, st wire.Store, items []SourcedItem
 	return states, nil
 }
 
+const recurrenceLessonSQL = "SELECT id, origin, ingested_at, topic, summary FROM knowledge WHERE invalid_at IS NULL AND status = 'active' AND claim = 'lesson' AND origin LIKE 'retrospect:git:%' ORDER BY id"
+
+func runRecurrence(ctx context.Context, st wire.Store, sources []string, th store.Thresholds, w io.Writer) int {
+	rows, err := wire.QueryOnce(ctx, st, recurrenceLessonSQL, nil)
+	if err != nil {
+		fmt.Fprintln(w, wire.ErrLine(err))
+		return store.MapExit(err)
+	}
+	var items []SourcedItem
+	scanned := 0
+	for _, src := range sources {
+		log, err := retrospectGitLogDir(ctx, src)
+		if err != nil {
+			continue
+		}
+		scanned++
+		items = append(items, ParseGitLog(log)...)
+	}
+	now := time.Now().UTC()
+	var blocked, recurred, insufficient int
+	for _, row := range rows {
+		id, _ := row[0].(int64)
+		origin, _ := row[1].(string)
+		ts, _ := row[2].(time.Time)
+		topic, _ := row[3].(string)
+		summary, _ := row[4].(string)
+		ingestDate := ts.UTC().Format("2006-01-02")
+		lessonText := topic + " " + summary
+		var before, after int
+		for _, it := range items {
+			if it.Date == "" || it.Claim != "lesson" {
+				continue
+			}
+			if query.BigramDiceMultiset(lessonText, it.Topic) < th.RetrospectRecurrenceMinDice {
+				continue
+			}
+			if it.Date < ingestDate {
+				before++
+			} else {
+				after++
+			}
+		}
+		verdict := "insufficient"
+		if after > 0 {
+			verdict = "recurred"
+		} else if scanned > 0 && int(now.Sub(ts.UTC()).Hours()/24) >= th.RetrospectRecurrenceMinDays {
+			verdict = "blocked"
+		}
+		switch verdict {
+		case "recurred":
+			recurred++
+		case "blocked":
+			blocked++
+		default:
+			insufficient++
+		}
+		fmt.Fprintf(w, `{"id":%d,"origin":%q,"ingested_at":%q,"before_n":%d,"after_n":%d,"verdict":%q}`+"\n",
+			id, origin, ts.UTC().Format(time.RFC3339), before, after, verdict)
+	}
+	fmt.Fprintf(w, `{"status":"recurrence","lessons":%d,"blocked":%d,"recurred":%d,"insufficient":%d,"min_days":%d,"min_dice":%s}`+"\n",
+		len(rows), blocked, recurred, insufficient, th.RetrospectRecurrenceMinDays,
+		strconv.FormatFloat(th.RetrospectRecurrenceMinDice, 'f', -1, 64))
+	return 0
+}
+
 func RunRetrospect(ctx context.Context, st wire.Store, args []string, stdin io.Reader, stdout io.Writer) int {
 	if err := st.Ping(ctx); err != nil {
 		fmt.Fprintln(stdout, wire.ErrLine(err))
@@ -228,6 +308,22 @@ func RunRetrospect(ctx context.Context, st wire.Store, args []string, stdin io.R
 	if err != nil {
 		fmt.Fprintln(stdout, wire.ErrLine(err))
 		return store.MapExit(err)
+	}
+	if ra.recurrence {
+		seen := map[string]bool{}
+		var sources []string
+		for _, s := range append(ra.paths, retrospectRegisteredSources(ctx, st)...) {
+			if s != "" && !seen[s] {
+				seen[s] = true
+				sources = append(sources, s)
+			}
+		}
+		if len(sources) == 0 {
+			detail, _ := json.Marshal(i18n.T("err.retrospect_nosource"))
+			fmt.Fprintln(stdout, `{"status":"error","reason":"no source","detail":`+string(detail)+`}`)
+			return 3
+		}
+		return runRecurrence(ctx, st, sources, th, stdout)
 	}
 	budget := th.RetrospectBudget
 	if ra.budgetSet {

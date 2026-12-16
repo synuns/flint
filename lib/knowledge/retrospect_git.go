@@ -65,7 +65,7 @@ func ParseGitLog(log string) []SourcedItem {
 		if len(fields) != 4 {
 			continue
 		}
-		hash, subject, body := fields[0], fields[2], fields[3]
+		hash, date, subject, body := fields[0], fields[1], fields[2], fields[3]
 		if subject == "" || body == "" {
 			continue
 		}
@@ -82,6 +82,7 @@ func ParseGitLog(log string) []SourcedItem {
 			Topic:   gitTopic(subject),
 			Summary: gitSummary(subject, body),
 			Claim:   claim,
+			Date:    date,
 		})
 	}
 	return items
