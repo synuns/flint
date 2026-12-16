@@ -27,7 +27,7 @@
 |---|---|
 | 해결률(exact-match) | S2 질의의 회상 id 집합이 정답 id 집합과 정확히 일치한 비율 — 부분 일치는 인정하지 않는다(M4a 관례) |
 | 재발견 차단 | 동일 지식 재기록(s2_dup)이 중복으로 차단된 수 |
-| 주입 bytes | 세션 주입(hot) 바이트 수 |
+| 주입 bytes | 벤치 read 경로 bytes — 벤치 질의가 유발한 read 트래픽(read_events)의 바이트 합 |
 | vault 행 수 | 종료 시점 knowledge 행 수 |
 | stale 회수 | 폐기(invalidate) 대상이 된 지식의 회수 수 |
 

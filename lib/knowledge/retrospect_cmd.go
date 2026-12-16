@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,13 @@ var retrospectGitLogDir = func(ctx context.Context, dir string) (string, error) 
 		return "", err
 	}
 	return string(out), nil
+}
+
+var retrospectIsGitRepo = func(ctx context.Context, dir string) bool {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+		return true
+	}
+	return exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--git-dir").Run() == nil
 }
 
 func init() { wire.Register("retrospect", RunRetrospect) }
@@ -238,9 +246,12 @@ func runRecurrence(ctx context.Context, st wire.Store, sources []string, th stor
 			if query.BigramDiceMultiset(lessonText, it.Topic) < th.RetrospectRecurrenceMinDice {
 				continue
 			}
+			if it.Ref != "" && strings.HasSuffix(origin, it.Ref) {
+				continue
+			}
 			if it.Date < ingestDate {
 				before++
-			} else {
+			} else if it.Date > ingestDate {
 				after++
 			}
 		}
@@ -323,7 +334,17 @@ func RunRetrospect(ctx context.Context, st wire.Store, args []string, stdin io.R
 			fmt.Fprintln(stdout, `{"status":"error","reason":"no source","detail":`+string(detail)+`}`)
 			return 3
 		}
-		return runRecurrence(ctx, st, sources, th, stdout)
+		var repos []string
+		for _, s := range sources {
+			if retrospectIsGitRepo(ctx, s) {
+				repos = append(repos, s)
+			}
+		}
+		if len(repos) == 0 {
+			fmt.Fprintln(stdout, `{"status":"error","reason":"no git source","detail":"recurrence scans git repositories only: register a git repository with --add-source"}`)
+			return 3
+		}
+		return runRecurrence(ctx, st, repos, th, stdout)
 	}
 	budget := th.RetrospectBudget
 	if ra.budgetSet {

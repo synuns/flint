@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -145,6 +146,83 @@ func TestParseRetrospectRecurrenceFlag(t *testing.T) {
 	ra, ok, bad := parseRetrospectArgs([]string{"--recurrence"})
 	if !ok || bad != "" || !ra.recurrence {
 		t.Fatalf("ra=%+v ok=%v bad=%q", ra, ok, bad)
+	}
+}
+
+func synthOneCommitRepo(t *testing.T, msg, dt string) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	exec.Command("git", "init", dir).Run()
+	c := exec.Command("git", "-C", dir, "commit", "--allow-empty", "-m", msg, "--date", dt)
+	c.Env = append(os.Environ(),
+		"GIT_AUTHOR_DATE="+dt, "GIT_COMMITTER_DATE="+dt,
+		"GIT_AUTHOR_NAME=demo", "GIT_AUTHOR_EMAIL=demo@example.com",
+		"GIT_COMMITTER_NAME=demo", "GIT_COMMITTER_EMAIL=demo@example.com")
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %s", msg, out)
+	}
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "--short=7", "HEAD").Output()
+	if err != nil {
+		t.Fatalf("rev-parse: %v", err)
+	}
+	hash := strings.TrimSpace(string(out))
+	if len(hash) > 7 {
+		hash = hash[:7]
+	}
+	return dir, hash
+}
+
+func TestRecurrenceSameDayOwnCommitNotRecurred(t *testing.T) {
+	today := time.Now().UTC().Format("2006-01-02")
+	dir, hash := synthOneCommitRepo(t, "fix: demo parser off-by-one add test", today+"T12:00:00Z")
+	f := &fakeStore{rows: [][]any{{
+		int64(31), "retrospect:git:git:" + hash, time.Now().UTC(),
+		"fix demo parser off-by-one add test", "fix demo parser off-by-one add test 합성 데모 회귀 본문",
+	}}}
+	var b bytes.Buffer
+	if code := runRecurrence(context.Background(), f, []string{dir}, store.DefaultThresholds(), &b); code != 0 {
+		t.Fatalf("code %d out %s", code, b.String())
+	}
+	if v := recurrenceVerdicts(t, b.String())["recurred"]; v != nil {
+		t.Fatalf("당일 채굴 lesson의 자기 원천 커밋은 recurred 아니어야 함: %s", b.String())
+	}
+}
+
+func TestRecurrenceOwnOriginCommitAfterIngestNotRecurred(t *testing.T) {
+	dir, hash := synthOneCommitRepo(t, "fix: demo parser off-by-one add test", "2026-12-12T10:00:00")
+	f := &fakeStore{rows: [][]any{{
+		int64(32), "retrospect:git:git:" + hash, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC),
+		"fix demo parser off-by-one add test", "fix demo parser off-by-one add test 합성 데모 회귀 본문",
+	}}}
+	var b bytes.Buffer
+	if code := runRecurrence(context.Background(), f, []string{dir}, store.DefaultThresholds(), &b); code != 0 {
+		t.Fatalf("code %d out %s", code, b.String())
+	}
+	if v := recurrenceVerdicts(t, b.String())["recurred"]; v != nil {
+		t.Fatalf("lesson 자신의 origin 커밋은 recurred로 계산되지 않아야 함: %s", b.String())
+	}
+}
+
+func TestRecurrenceJSONLOnlySourceExit3(t *testing.T) {
+	jsonl := filepath.Join(t.TempDir(), "incidents.jsonl")
+	if err := os.WriteFile(jsonl, []byte("{\"kind\":\"tool\"}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rows := newTestStore(t).rows
+	f := &fakeStore{rows: rows}
+	f.queryFn = func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "FROM meta") {
+			return [][]any{{jsonl}}, nil
+		}
+		return rows, nil
+	}
+	var b bytes.Buffer
+	code := RunRetrospect(context.Background(), f, []string{"--recurrence"}, nil, &b)
+	if code != 3 {
+		t.Fatalf("code = %d, want 3: %s", code, b.String())
+	}
+	if !strings.Contains(b.String(), `"reason":"no git source"`) {
+		t.Fatalf("no git source 안내 부재: %s", b.String())
 	}
 }
 

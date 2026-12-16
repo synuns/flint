@@ -224,17 +224,21 @@ report effect section (the `effect` object) is the single source.
 ### G8 recall use — self-report (v1.51.0)
 
 - **used_pct** = `100 × Σkind='used' / Σkind='hot'` — windowed (report
-  `--days` window, floor-truncated integer, zero denominator → 0): the
-  share of hot-injected knowledge that the agent itself tagged as used in
-  a session decision. The numerator comes from the session-end
-  used_knowledge tag (the SKILL.md exit contract — the agent passes the
-  ids of recalls it actually used); the denominator is the hot-injection
-  population of the same window (knowledge_reads kind='hot'). The report
-  effect section is the precise source (EffectOutput `used_pct`); the
-  §4.9 weekly_rollups `used_pct` is the long-baseline rollup of the same
-  formula. This is a **self-report signal** — the agent's own attribution
-  of what it used, not an observed behavior. Evidence tier: **Tier 2
-  correlation** (§3) — never narrated as causation (§5).
+  `--days` window, floor-truncated integer, zero denominator → 0). The
+  numerator comes from the session-end used_knowledge tag (the SKILL.md
+  exit contract — the agent passes the ids of recalls it actually used,
+  whatever the recall channel); the denominator is the hot-injection
+  population of the same window (knowledge_reads kind='hot'). The two
+  populations are not nested — a used tag can reference knowledge that
+  was read-recalled (kind='read') or never hot-injected — so this is an
+  **unconstrained ratio that may exceed 100**: read it as usage intensity
+  against the injection baseline, not as a bounded share of hot-injected
+  knowledge. The report effect section is the precise source
+  (EffectOutput `used_pct`); the §4.9 weekly_rollups `used_pct` is the
+  long-baseline rollup of the same formula. This is a **self-report
+  signal** — the agent's own attribution of what it used, not an observed
+  behavior. Evidence tier: **Tier 2 correlation** (§3) — never narrated
+  as causation (§5).
 
 ### Regression ground metrics (v1.37.0)
 

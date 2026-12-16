@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 )
 
 type BenchResult struct {
@@ -14,10 +15,12 @@ type BenchResult struct {
 	VaultRows    int    `json:"vault_rows"`
 	Bytes        int    `json:"bytes"`
 	StaleRecalls int    `json:"stale_recalls"`
+	DropError    string `json:"drop_error,omitempty"`
 }
 
 func judgeBench(logs []ConditionLog) BenchResult {
 	var r BenchResult
+	var drops []string
 	for _, l := range logs {
 		if r.Condition == "" {
 			r.Condition = l.Condition
@@ -26,6 +29,9 @@ func judgeBench(logs []ConditionLog) BenchResult {
 		r.VaultRows += l.VaultRows
 		r.Bytes += l.Bytes
 		r.StaleRecalls += l.StaleRecalls
+		if l.DropErr != "" {
+			drops = append(drops, l.DropErr)
+		}
 		for _, missed := range l.MissedIDs {
 			r.Total++
 			if len(missed) == 0 {
@@ -33,6 +39,7 @@ func judgeBench(logs []ConditionLog) BenchResult {
 			}
 		}
 	}
+	r.DropError = strings.Join(drops, "; ")
 	return r
 }
 

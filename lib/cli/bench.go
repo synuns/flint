@@ -44,7 +44,7 @@ func RunBench(ctx context.Context, st Store, args []string, stdin io.Reader, std
 		return 3
 	}
 	dsn := benchTestDSN()
-	if dsn == ResolveDSN() {
+	if benchDSNEqual(dsn, ResolveDSN()) {
 		fmt.Fprintln(stdout, wire.ErrLine(fmt.Errorf("bench: DSN equals the operational engine — point FLINT_TEST_DSN at the isolated test engine")))
 		return 1
 	}

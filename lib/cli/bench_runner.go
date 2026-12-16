@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +26,7 @@ type ConditionLog struct {
 	VaultRows    int
 	Bytes        int
 	StaleRecalls int
+	DropErr      string
 }
 
 type benchWrite struct {
@@ -123,8 +125,37 @@ func toInt64(v any) (int64, bool) {
 	return 0, false
 }
 
+func benchNormalizeDSN(dsn string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(dsn))
+	if err != nil {
+		return "", err
+	}
+	host := u.Hostname()
+	if host == "localhost" {
+		host = "127.0.0.1"
+	}
+	port := u.Port()
+	if port == "" {
+		port = "5432"
+	}
+	name := strings.TrimSuffix(strings.TrimPrefix(u.Path, "/"), "/")
+	return strings.Join([]string{u.Scheme, u.User.String(), host, port, name}, "|"), nil
+}
+
+func benchDSNEqual(a, b string) bool {
+	na, err := benchNormalizeDSN(a)
+	if err != nil {
+		return false
+	}
+	nb, err := benchNormalizeDSN(b)
+	if err != nil {
+		return false
+	}
+	return na == nb
+}
+
 func runConditions(dsn string, corpus string) ([]ConditionLog, error) {
-	if opsDSN := wire.LoadConfigDSN(); opsDSN != "" && dsn == opsDSN {
+	if opsDSN := wire.LoadConfigDSN(); opsDSN != "" && benchDSNEqual(dsn, opsDSN) {
 		return nil, fmt.Errorf("bench: refusing the operational DSN (config engine_url)")
 	}
 	c, err := parseBenchCorpus(corpus)
@@ -174,24 +205,29 @@ var benchDropDBFn = func(ctx context.Context, adminDSN, dbName string) error {
 	return err
 }
 
-func benchRunCondition(dsn, cond string, run func(context.Context, Store, benchCorpus) (ConditionLog, error), c benchCorpus) (ConditionLog, error) {
+func benchRunCondition(dsn, cond string, run func(context.Context, Store, benchCorpus) (ConditionLog, error), c benchCorpus) (log ConditionLog, err error) {
 	ctx := context.Background()
 	condDSN, dbName, err := benchConditionDSN(dsn, cond)
 	if err != nil {
-		return ConditionLog{}, err
+		return log, err
 	}
 	if err := seedEnsureDBFn(ctx, dsn, dbName); err != nil {
-		return ConditionLog{}, fmt.Errorf("create database: %w", err)
+		return log, fmt.Errorf("create database: %w", err)
 	}
-	defer func() { _ = benchDropDBFn(ctx, dsn, dbName) }()
+	defer func() {
+		if dErr := benchDropDBFn(ctx, dsn, dbName); dErr != nil {
+			log.DropErr = fmt.Sprintf("drop database %s: %v", dbName, dErr)
+			fmt.Fprintln(os.Stderr, "bench: "+log.DropErr)
+		}
+	}()
 	st, err := newStore(ctx, condDSN)
 	if err != nil {
-		return ConditionLog{}, err
+		return log, err
 	}
 	defer st.Close()
-	log, err := run(ctx, st, c)
+	log, err = run(ctx, st, c)
 	if err != nil {
-		return ConditionLog{}, err
+		return log, err
 	}
 	log.Condition = cond
 	return log, nil
@@ -247,6 +283,8 @@ func benchReadIDs(ctx context.Context, st Store, q string, limit int) ([]int64, 
 	}
 	return ids, nil
 }
+
+var benchReadIDsFn = benchReadIDs
 
 func benchResolveWant(want, got []int64) (resolved, missed []int64) {
 	gotSet := map[int64]bool{}
@@ -346,21 +384,25 @@ func benchRunFlint(ctx context.Context, st Store, c benchCorpus) (ConditionLog, 
 	return log, nil
 }
 
+func benchWantIDs(wantIDs []int64, labels map[int64]int64) []int64 {
+	want := make([]int64, 0, len(wantIDs))
+	for _, id := range wantIDs {
+		if real := labels[id]; real != 0 {
+			want = append(want, real)
+		} else {
+			want = append(want, id)
+		}
+	}
+	return want
+}
+
 func benchScoreQueries(ctx context.Context, st Store, c benchCorpus, labels map[int64]int64, log *ConditionLog) error {
 	for _, q := range c.Queries {
-		got, err := benchReadIDs(ctx, st, q.Query, len(q.WantIDs))
+		got, err := benchReadIDsFn(ctx, st, q.Query, len(q.WantIDs))
 		if err != nil {
 			return err
 		}
-		want := make([]int64, 0, len(q.WantIDs))
-		for _, id := range q.WantIDs {
-			if real := labels[id]; real != 0 {
-				want = append(want, real)
-			} else {
-				want = append(want, id)
-			}
-		}
-		resolved, missed := benchResolveWant(want, got)
+		resolved, missed := benchResolveWant(benchWantIDs(q.WantIDs, labels), got)
 		log.ResolvedIDs = append(log.ResolvedIDs, resolved)
 		log.MissedIDs = append(log.MissedIDs, missed)
 	}
@@ -405,29 +447,22 @@ func benchInvalidate(ctx context.Context, st Store, c benchCorpus, labels map[in
 			return fmt.Errorf("maintain supersede: exit %d: %s", code, strings.TrimSpace(buf.String()))
 		}
 	}
-	for _, q := range c.Queries {
-		wantSubject := false
-		for _, inv := range c.Invals {
-			for _, id := range q.WantIDs {
-				if id == inv.SubjectID {
-					wantSubject = true
-				}
+	return benchStaleRecalls(ctx, st, c, labels, log)
+}
+
+func benchStaleRecalls(ctx context.Context, st Store, c benchCorpus, labels map[int64]int64, log *ConditionLog) error {
+	for _, inv := range c.Invals {
+		subject := labels[inv.SubjectID]
+		for _, q := range c.Queries {
+			got, err := benchReadIDsFn(ctx, st, q.Query, 0)
+			if err != nil {
+				return err
 			}
-		}
-		if !wantSubject {
-			continue
-		}
-		got, err := benchReadIDs(ctx, st, q.Query, 0)
-		if err != nil {
-			return err
-		}
-		gotSet := map[int64]bool{}
-		for _, id := range got {
-			gotSet[id] = true
-		}
-		for _, inv := range c.Invals {
-			if gotSet[labels[inv.SubjectID]] {
-				log.StaleRecalls++
+			for _, id := range got {
+				if id == subject {
+					log.StaleRecalls++
+					break
+				}
 			}
 		}
 	}
@@ -504,36 +539,15 @@ func benchRunNaive(ctx context.Context, st Store, c benchCorpus) (ConditionLog, 
 
 func benchScoreQueriesNaive(ctx context.Context, st Store, c benchCorpus, labels map[int64]int64, log *ConditionLog) error {
 	for _, q := range c.Queries {
-		got, err := benchReadIDs(ctx, st, q.Query, len(q.WantIDs))
+		got, err := benchReadIDsFn(ctx, st, q.Query, len(q.WantIDs))
 		if err != nil {
 			return err
 		}
-		want := make([]int64, 0, len(q.WantIDs))
-		for _, id := range q.WantIDs {
-			if real := labels[id]; real != 0 {
-				want = append(want, real)
-			}
-		}
-		resolved, missed := benchResolveWant(want, got)
+		resolved, missed := benchResolveWant(benchWantIDs(q.WantIDs, labels), got)
 		log.ResolvedIDs = append(log.ResolvedIDs, resolved)
 		log.MissedIDs = append(log.MissedIDs, missed)
 	}
-	for _, inv := range c.Invals {
-		subject := labels[inv.SubjectID]
-		for _, q := range c.Queries {
-			got, err := benchReadIDs(ctx, st, q.Query, 0)
-			if err != nil {
-				return err
-			}
-			for _, id := range got {
-				if id == subject {
-					log.StaleRecalls++
-					break
-				}
-			}
-		}
-	}
-	return nil
+	return benchStaleRecalls(ctx, st, c, labels, log)
 }
 
 func benchRunNone(ctx context.Context, st Store, c benchCorpus) (ConditionLog, error) {
