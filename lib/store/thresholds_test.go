@@ -419,6 +419,13 @@ func TestThresholdsRetrospectDefaults(t *testing.T) {
 	}
 }
 
+func TestThresholdDefaultsRecurrence(t *testing.T) {
+	th := DefaultThresholds()
+	if th.RetrospectRecurrenceMinDice != 0.45 || th.RetrospectRecurrenceMinDays != 30 {
+		t.Fatalf("got %v %v", th.RetrospectRecurrenceMinDice, th.RetrospectRecurrenceMinDays)
+	}
+}
+
 func TestThresholdsRetrospectOverride(t *testing.T) {
 	th, err := ParseThresholds([][2]any{
 		{"retrospect_budget", "10"},

@@ -12,6 +12,7 @@
 | **운영** | [RUNBOOK.md](RUNBOOK.md) | 진단·복구·감사 등 운영 절차 |
 | | [TUNING.md](TUNING.md) | 임계값 튜닝 가이드(기본값 + meta 오버라이드) |
 | | [METRICS.md](METRICS.md) | 효과 계측 기준(지표 정의·라벨) |
+| | [BENCHMARK.md](BENCHMARK.md) | e2e 벤치마크 방법론(조건 3종·결정론 판정) |
 | | [PERF.md](PERF.md) | 성능 측정 관례·벤치마크 |
 | | [BREW.md](BREW.md) | Homebrew 배포(repo 내 formula·CI 자동 갱신) |
 | | [dashboard/](dashboard/) | 대시보드 컴포넌트 문서 |

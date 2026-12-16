@@ -9,6 +9,20 @@ func gitRecord(hash, date, subject, body string) string {
 	return hash + "\x1f" + date + "\x1f" + subject + "\x1f" + body
 }
 
+func TestParseGitLogKeepsDate(t *testing.T) {
+	items := ParseGitLog("\x1eabc1234\x1f2026-11-01\x1ffix: demo parser off-by-one test\x1f본문\n")
+	if items[0].Date != "2026-11-01" {
+		t.Fatalf("got %q", items[0].Date)
+	}
+}
+
+func TestParseGitLogEmptyDate(t *testing.T) {
+	items := ParseGitLog("\x1eabc1234\x1f\x1ffix: demo parser test\x1f본문\n")
+	if len(items) != 1 || items[0].Date != "" {
+		t.Fatalf("got %+v", items)
+	}
+}
+
 func TestParseGitLogClassifies(t *testing.T) {
 	log := strings.Join([]string{
 		gitRecord("abc1234567", "2026-12-01", "fix: 인코딩 회귀 테스트 추가", "재발 방지 회귀 테스트"),
