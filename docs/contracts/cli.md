@@ -405,13 +405,16 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   `flint-plugin/hooks/correction_filter.sh` is a shell filter and cannot
   read the Go registry — its correction-marker list stays a separate
   local concern the registry does not govern.
-- Procedure contract (task-recurrence learning): a knowledge write with
-  `claim='procedure'` whose payload does not set `stub=true` must carry
-  the three contract keys — `trigger` (when to apply), `steps` (what, in
-  order), `guards` (what to avoid) — a violation is a validation
+- Procedure contract (task-recurrence learning): a `write --source
+  pattern` with `claim='procedure'` whose payload does not set
+  `stub=true` must carry the three contract keys — `trigger` (when to
+  apply), `steps` (what, in order), `guards` (what to avoid) — a
+  violation is a validation
   failure, exit 3 (the stub exemption covers machine-deposited
-  candidates only, which have no body). This gates the shape of
-  "helpful knowledge" at every write source, not just `pattern`.
+  candidates only, which have no body). The gate is scoped to the
+  `pattern` channel deliberately: procedure writes through other
+  sources are exempt by design (the channel the recurrence circuit
+  owns is the one it polices).
 - Vault digest contract (v1.47.0, spec §2 A2): no new command and no new
   hook — the entry is an agent contract. Trigger: the agent has touched a
   vault original (`flint index --vault` scan · read recall) and the user
