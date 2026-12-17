@@ -55,16 +55,16 @@ func (s *curationLoopStore) Merge(ctx context.Context, fromID, toID int) error {
 }
 
 type curationLoopAuditJSON struct {
-	Status  string `json:"status"`
-	MinBad  int    `json:"min_bad"`
-	Count   int    `json:"count"`
-	Items   []struct {
+	Status string `json:"status"`
+	MinBad int    `json:"min_bad"`
+	Count  int    `json:"count"`
+	Items  []struct {
 		ID        int    `json:"id"`
 		Topic     string `json:"topic"`
 		BadRecall int    `json:"bad_recall"`
 		Recommend string `json:"recommend"`
 	} `json:"items"`
-	Summary string `json:"summary"`
+	Summary  string `json:"summary"`
 	Clusters *[]struct {
 		Source string `json:"source"`
 		Claim  string `json:"claim"`

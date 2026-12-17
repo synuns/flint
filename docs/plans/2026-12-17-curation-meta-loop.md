@@ -129,8 +129,10 @@ gantt
   T6 통합 루프 :t6, 102, 102s
   section lane 2
   T2 db 무용 클러스터 집계 :t2, 0, 102s
+  T12 계약 갱신 편입 :t12, 102, 102s
   section lane 3
   T3 write source=curation :t3, 0, 102s
+  T13 readonly 경화 편입 :t13, 102, 102s
   section lane 4
   T4 maintain_recall 확장 :t4, 0, 102s
   section lane 5
@@ -300,6 +302,26 @@ func TestCurationKindsRecurrence(t *testing.T) {
 **Produces:** 대항 평가 수리(fix-curation) 산출 편입 — ReportDay.DupCuration 필드·buildDailyFlatFields "dup_curation" setter·diagnosis dup_curation 합산·레지스트리 기대치 갱신
 **Review Focus:** `TestReportCountersDerived` 녹색·`TestMeteringKindRegistryHomogeneity` 녹색·`TestDiagnoseMeteringSilent` 녹색
 **Steps:** 1 수리분 검증, 2 테스트, 3 보고
+
+### T12 계약 갱신 편입 · Complexity 1 (O-1) · Est. context 18k
+
+**Owns:** lib/wire/threshold_meta_test.go, lib/cli/write_versions_test.go
+**Components:** 1 · **LOC owned:** 10 · **Tests:** fast
+**Model:** sonnet
+**Est. time:** 1 min
+**Produces:** ① frozenThresholdKeys에 curation 2키 등록표 순서 삽입(78 정합) ② TestWriteDupCountsOnceEach exists-hash 출력 단언 갱신({"status":"duplicate","warnings":["unknown tag: hook"]} — 소스 태그는 run-2 계약) — fixer 수리분 편입
+**Review Focus:** `TestThresholdRegistrySingleSource`·`TestWriteDupCountsOnceEach` 녹색, go test ./lib/... 전체 녹색
+**Steps:** 1 수리분 검증, 2 커밋 편입
+
+### T13 readonly 경화 편입 · Complexity 1 (O-1) · Est. context 18k
+
+**Owns:** lib/knowledge/retrospect_recurrence_test.go
+**Components:** 1 · **LOC owned:** 15 · **Tests:** fast
+**Model:** sonnet
+**Est. time:** 1 min
+**Produces:** TestRecurrenceReadonly/NoInsertsBeyondDailyCounters 서브테스트 — 카운터 외 INSERT 관측 시 실패(최종 리뷰 tier-2 경화, fixer 수리분 편입)
+**Review Focus:** `TestRecurrenceReadonly`·`TestRecurrenceBumpsCuration` 녹색
+**Steps:** 1 수리분 검증, 2 커밋 편입
 
 ### Review Focus
 
