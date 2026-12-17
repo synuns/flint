@@ -72,6 +72,11 @@ func TestSlowSupersedeParallelBeyondPoolV1202(t *testing.T) {
 	if err := r.Migrate(ctx); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
+	for _, g := range SchemaGates() {
+		if err := g.Ensure(ctx, r); err != nil {
+			t.Fatalf("schema gate v%d: %v", g.Version, err)
+		}
+	}
 
 	const parallel = 14
 	recs := make([]map[string]any, 0, parallel*2)
