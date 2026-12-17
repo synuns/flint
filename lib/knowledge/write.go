@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/i18n"
@@ -1165,7 +1166,37 @@ func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string
 	r.recKinds = append(r.recKinds, kval)
 }
 
+func writeFloorsGate(topic string, summary string, th store.Thresholds) *store.SchemaError {
+	if utf8.RuneCountInString(topic) < th.WriteMinTopicRunes {
+		return &store.SchemaError{Field: "topic",
+			Expect: fmt.Sprintf("at least %d runes", th.WriteMinTopicRunes)}
+	}
+	if utf8.RuneCountInString(summary) < th.WriteMinSummaryRunes {
+		return &store.SchemaError{Field: "summary",
+			Expect: fmt.Sprintf("at least %d runes", th.WriteMinSummaryRunes)}
+	}
+	return nil
+}
+
+func (r *writeState) validateFloors() int {
+	if r.kind != "knowledge" {
+		return 0
+	}
+	for _, p := range r.payloads {
+		topic, _ := p["topic"].(string)
+		summary, _ := p["summary"].(string)
+		if se := writeFloorsGate(topic, summary, r.th); se != nil {
+			fmt.Fprintln(r.stdout, wire.ErrLine(se))
+			return 3
+		}
+	}
+	return 0
+}
+
 func (r *writeState) validateAndDedupe() int {
+	if code := r.validateFloors(); code != 0 {
+		return code
+	}
 	for i, p := range r.payloads {
 
 		if r.source == "correction" && r.kind == "knowledge" {

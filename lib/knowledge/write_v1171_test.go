@@ -68,7 +68,7 @@ func TestWriteEchoNoExtraThresholdLoad(t *testing.T) {
 		return nil, nil
 	}}
 	out, code := run(t, f, []string{"knowledge"},
-		`{"topic":"v1171 에코 데모","summary":"합성 데모 행","confidence":0.9}`)
+		`{"topic":"v1171 에코 데모","summary":"합성 데모 표본 행","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}

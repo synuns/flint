@@ -123,6 +123,9 @@ type Thresholds struct {
 	CurationClusterMin int
 
 	CurationConfidence float64
+
+	WriteMinTopicRunes   int
+	WriteMinSummaryRunes int
 }
 
 type ThresholdMeta struct {
@@ -243,6 +246,9 @@ var thresholdMetas = []ThresholdMeta{
 	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit curation cluster candidate accrual floor", ""},
 
 	{"CurationConfidence", "curation_confidence", 0.6, "ratio", true, false, "write curation source default confidence", ""},
+
+	{"WriteMinTopicRunes", "write_min_topic_runes", 2, "int", true, false, "write gate min topic runes", ""},
+	{"WriteMinSummaryRunes", "write_min_summary_runes", 8, "int", true, false, "write gate min summary runes", ""},
 }
 
 var thresholdIntRanges = map[string][2]int{

@@ -66,6 +66,8 @@ var frozenThresholdKeys = []string{
 	"retrospect_recurrence_min_dice", "retrospect_recurrence_min_days",
 
 	"curation_cluster_min", "curation_confidence",
+
+	"write_min_topic_runes", "write_min_summary_runes",
 }
 
 func TestStaleThresholdDefaultsOverride(t *testing.T) {
