@@ -472,6 +472,23 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   `--json` (or any unknown flag) is exit 3. Judgement is deterministic
   exact-match — no LLM judge. Methodology: docs/BENCHMARK.md;
   `make bench` (manual target — not part of `make ci`).
+- Write length floors (v1.53.0, agentic-curation M1 D1): a knowledge write
+  whose topic is shorter than `write_min_topic_runes` (default 2) runes, or
+  whose summary is shorter than `write_min_summary_runes` (default 8)
+  runes, is a validation failure — exit 3 through the existing
+  `SchemaError` shape with `field` `topic` | `summary` (the invalid
+  `--status` · `--limit` class). Length counts runes
+  (`utf8.RuneCountInString`), not bytes. The gate runs before hashing and
+  batch staging: a multi-payload write with one violating payload rejects
+  the whole batch — nothing is staged (no partial apply).
+- Hot headline visibility (v1.53.0, agentic-curation M1 D4): the `flint
+  hot` headline gains two derived segments after `pending` — `· oldest
+  pending +Nd` (whole days since the oldest pending row's `valid_at`) and
+  `· conflict N` (conflict-candidate pairs, the `--conflict-suspects`
+  judgment recomputed at query time — nothing stored). Each segment prints
+  only when its value is above 0 — a 0-value headline stays byte-identical
+  to the previous output — and neither prints in the minimal exposure
+  profile. Existing segments and exit codes are unchanged.
 
 ## Boundaries
 

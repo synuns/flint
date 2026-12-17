@@ -163,6 +163,8 @@ line through the existing set/reset standard path above.
 | `retrospect_min_runes` | 40 | minimum body runes of a `flint retrospect` candidate — shorter bodies are skipped as too thin to verify | retrospect candidate min body runes |
 | `retrospect_recurrence_min_dice` | 0.45 | subject-match floor of `flint retrospect --recurrence` — a git commit counts as a recurrence of a lesson only when its dice similarity against the lesson subject is at or above this (the `ratio` convention of `suggest_min_score`) | retrospect --recurrence subject match |
 | `retrospect_recurrence_min_days` | 30 | verdict-window days of `flint retrospect --recurrence` — the after-window that separates `recurred` from `blocked`; a window shorter than this yields `insufficient` instead of a verdict | retrospect --recurrence verdict window |
+| `write_min_topic_runes` | 2 | write-gate minimum topic runes (v1.53.0, agentic-curation M1) — a topic below the floor is a validation failure exit 3 with field `topic`; length counts runes, not bytes, and a batch containing one violating payload is rejected whole (nothing staged) | write length gate |
+| `write_min_summary_runes` | 8 | write-gate minimum summary runes — a summary below the floor is exit 3 with field `summary` (the `write_min_topic_runes` contract) | write length gate |
 
 Diagnostics layer-B rules inherit reads from existing doctor keys (avoiding
 duplicate keys — see the `zero_near_warn_pct` · `pending_age_days` rows).

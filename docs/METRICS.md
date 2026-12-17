@@ -284,7 +284,11 @@ report effect section (the `effect` object) is the single source.
   that survived into the actual output) — the source of the dead_pct
   consistency guard. **--full is a manual path**: the session-start hook
   wiring is headline-only (counts only, no injection), so this table being
-  empty is normal in ordinary operation (stated v0.24.0).
+  empty is normal in ordinary operation (stated v0.24.0). The headline's
+  derived visibility segments (oldest-pending days · conflict-candidate
+  pairs, agentic-curation M1 D4) stay on this counts-only side of the
+  contract — computed at query time, no event, counter, or metric is
+  registered for them.
 - Retention: read_events · session_starts 14 days (same policy as daily
   counters), hot_events 30 days (aligned with the guard window). Pruned on
   rollover. Instrumentation failures pass silently (§13 — losing usage
