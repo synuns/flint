@@ -458,7 +458,7 @@ never blocks operation.
 ### diagnose metering_silent — coverage (A5)
 
 The registry-vs-observed set difference (the Prometheus `absent()`
-convention): the unified observation-kind registry (35 keys — usage 15 ·
+convention): the unified observation-kind registry (36 keys — usage 16 ·
 curation 17 · bytes 3) minus the report window sums. Registered kinds
 with a zero total over the 30-day window (a code constant — no
 thresholds key, TUNING §2) are dead-wiring candidates, reported
@@ -637,6 +637,7 @@ measured operational numbers are cited (§5.4).
 | `usage:dup_gap` | dup mirror key — gap source | daily_retention_days (default 14) |
 | `usage:dup_pattern` | dup mirror key — pattern source | daily_retention_days (default 14) |
 | `usage:dup_vault_digest` | dup mirror key — vault_digest source | daily_retention_days (default 14) |
+| `usage:dup_curation` | dup mirror key — curation source | daily_retention_days (default 14) |
 | `usage:brief` | brief generation (brief.go) | daily_retention_days (default 14) |
 | `usage:echo_link` | write path — echo-neighbor relation confirmed in the same write's relations payload (v1.47.0 D1) | daily_retention_days (default 14) |
 | `usage:vault_digest_write` | write path — vault_digest source deposit committed (v1.47.0 D2) | daily_retention_days (default 14) |
