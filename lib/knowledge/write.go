@@ -266,7 +266,7 @@ func applyPatternDefaults(p map[string]any, def float64) {
 	}
 }
 
-func attachPatternTaskHash(ctx context.Context, st wire.Store, p map[string]any) {
+func attachPatternTaskHash(ctx context.Context, st wire.Store, p map[string]any, fallbackSession string) {
 	if _, ok := p["task_hash"]; ok {
 		return
 	}
@@ -275,6 +275,9 @@ func attachPatternTaskHash(ctx context.Context, st wire.Store, p map[string]any)
 		return
 	}
 	session, _ := p["session_label"].(string)
+	if session == "" {
+		session = fallbackSession
+	}
 	delete(p, "session_label")
 	h, err := ts.LatestOpenTaskHash(ctx, session)
 	if err == nil && h != "" {
@@ -839,10 +842,12 @@ type writeState struct {
 	echoCands       []EchoCandidate
 	seen            map[string]bool
 	batched         bool
+	suggested       []bool
 	stagedN         []map[string]any
 	stagedH         []string
 	stagedL         [][]linkSpec
 	stagedK         []string
+	stagedS         []bool
 	recLinks        [][]linkSpec
 	recKinds        []string
 	pendLinks       []pendLink
@@ -921,6 +926,7 @@ func parseWriteRequest(ctx context.Context, st wire.Store, args []string, stdin 
 		tierCaps: store.DefaultTierCaps(),
 		recs:     make([]map[string]any, 0, len(payloads)), dropped: map[string]bool{},
 		seen: map[string]bool{}, batched: len(payloads) > 1,
+		suggested: make([]bool, len(payloads)),
 		state: "active", correctionQuota: -1,
 	}
 
@@ -957,7 +963,7 @@ func parseWriteRequest(ctx context.Context, st wire.Store, args []string, stdin 
 	return r, 0
 }
 
-func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string) {
+func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string, suggested bool) {
 	if r.correctionQuota == 0 {
 		if !r.capWarned {
 			r.warnings = append(r.warnings, fmt.Sprintf(
@@ -970,8 +976,11 @@ func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string
 		r.correctionQuota--
 	}
 	n["kind"] = r.kind
-	if EnforceClaimPending(n)["status"] == "pending" && r.state != "pending" {
-		r.state = "pending"
+	if suggested || EnforceClaimPending(n)["status"] == "pending" {
+		n["status"] = store.StatusPending
+		if r.state != "pending" {
+			r.state = "pending"
+		}
 	}
 	for k := range n {
 		if !kindColumns[r.kind][k] && k != "kind" {
@@ -997,7 +1006,13 @@ func (r *writeState) validateAndDedupe() int {
 
 		if r.source == "pattern" && r.kind == "knowledge" {
 			applyPatternDefaults(p, r.th.PatternConfidence)
-			attachPatternTaskHash(r.ctx, r.st, p)
+			attachPatternTaskHash(r.ctx, r.st, p, r.session)
+			if !validClaims[normalizeClaim(claimString(p["claim"]))] {
+				if c := normalizeClaim(suggestClaimFn(claimString(p["topic"]), claimString(p["summary"]))); c != "" {
+					p["claim"] = c
+					r.suggested[i] = true
+				}
+			}
 		}
 
 		if se := validateFieldBytes(p); se != nil {
@@ -1106,6 +1121,7 @@ func (r *writeState) validateAndDedupe() int {
 				r.stagedH = append(r.stagedH, h)
 				r.stagedL = append(r.stagedL, specs)
 				r.stagedK = append(r.stagedK, kval)
+				r.stagedS = append(r.stagedS, r.suggested[i])
 				continue
 			}
 			existsMeta, exists, err := lookupHash(r.ctx, r.st, h)
@@ -1162,7 +1178,7 @@ func (r *writeState) validateAndDedupe() int {
 			}
 		}
 		n["kind"] = r.kind
-		r.finalizeRec(n, specs, kval)
+		r.finalizeRec(n, specs, kval, r.suggested[i])
 	}
 	return 0
 }
@@ -1192,7 +1208,7 @@ func (r *writeState) resolveStaged() int {
 			n["status"] = r.state
 			r.hash = r.stagedH[i]
 			r.markDerivative(n)
-			r.finalizeRec(n, r.stagedL[i], r.stagedK[i])
+			r.finalizeRec(n, r.stagedL[i], r.stagedK[i], r.stagedS[i])
 		}
 	}
 	return 0
