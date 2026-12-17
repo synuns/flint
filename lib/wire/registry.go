@@ -22,6 +22,7 @@ var nilStoreCommands = map[string]bool{
 	"update":   true,
 	"seed":     true,
 	"engine":   true,
+	"bench":    true,
 }
 
 func nilStoreCommand(cmd string) bool {
@@ -48,7 +49,7 @@ var usageOrder = []string{
 	"distill",
 	"done", "compact", "nudge", "seed", "engine", "setup", "teardown", "version", "mcp",
 	"index",
-	"audit", "diff", "update", "tuning", "import", "retrospect",
+	"audit", "diff", "update", "tuning", "import", "retrospect", "bench",
 }
 
 func hiddenFromUsage(name string) bool {

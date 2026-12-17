@@ -123,6 +123,7 @@ type EffectOutput struct {
 	SurvivedPct       int        `json:"survived_pct"`
 	BadRecallPct      int        `json:"bad_recall_pct"`
 	HotReadChainPct   int        `json:"hot_read_chain_pct"`
+	UsedPct           int        `json:"used_pct"`
 	Cost              EffectCost `json:"cost"`
 }
 
@@ -905,6 +906,7 @@ func collectEffect(ctx context.Context, st wire.Store, days int, th store.Thresh
 	g.Wait()
 	hasSessions := serr == nil && len(starts) > 0
 	collectHotReadChain(out, recalls, windowStart, pairWindow)
+	out.Effect.UsedPct = collectUsedPct(recalls)
 
 	if hasSessions {
 		if len(recalls) > 0 {
@@ -1384,6 +1386,19 @@ func collectHotReadChain(out *ReportOutput, recalls []RecallRow, windowStart tim
 		}
 	}
 	out.Effect.HotReadChainPct = PctOf(chained, hotRows)
+}
+
+func collectUsedPct(rows []RecallRow) int {
+	var used, hot int
+	for _, r := range rows {
+		switch r.Kind {
+		case "used":
+			used++
+		case "hot":
+			hot++
+		}
+	}
+	return PctOf(used, hot)
 }
 
 func ChainPct(evs []ReadEventRow, writes []WriteRow, topics map[int]string, window time.Duration) int {

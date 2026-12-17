@@ -37,6 +37,7 @@ starting from metrics produces vanity metrics).
 | G4 recall-first habit | sessions start with recall, not just recording | writes follow reads within a short window | `read_write_pairs` · `pair_pct` | read_events × knowledge |
 | G5 minimal injection | bytes entering context stay minimal within budget | measured output bytes across the three surfaces (read · hot · brief) | `bytes.<surface>.bytes_14d` · `avg_bytes` · `cost` (p95 · savings lower bound · injection cost) | daily counters (bytes, v1.1.0) · read_events.bytes · hot_events (v1.2.0) |
 | G6 recall fate | recalled knowledge survives over time | still active 7 days after recall | `survived_pct` · `bad_recall_pct` | knowledge_reads × knowledge (schema v10, v1.2.0) |
+| G8 recall use | recalled knowledge gets used in session decisions | the agent self-reports at session end which recalls it used (used_knowledge tag) | `used_pct` | knowledge_reads kind='used' |
 
 The dup counter was consumed only through the "defect" frame (dup_pct) until
 v0.18. From this document on, the same counter is also read as G2's positive
@@ -220,6 +221,25 @@ report effect section (the `effect` object) is the single source.
   separating abstention from retrieval failure before any injection
   correlation is read.
 
+### G8 recall use — self-report (v1.51.0)
+
+- **used_pct** = `100 × Σkind='used' / Σkind='hot'` — windowed (report
+  `--days` window, floor-truncated integer, zero denominator → 0). The
+  numerator comes from the session-end used_knowledge tag (the SKILL.md
+  exit contract — the agent passes the ids of recalls it actually used,
+  whatever the recall channel); the denominator is the hot-injection
+  population of the same window (knowledge_reads kind='hot'). The two
+  populations are not nested — a used tag can reference knowledge that
+  was read-recalled (kind='read') or never hot-injected — so this is an
+  **unconstrained ratio that may exceed 100**: read it as usage intensity
+  against the injection baseline, not as a bounded share of hot-injected
+  knowledge. The report effect section is the precise source
+  (EffectOutput `used_pct`); the §4.9 weekly_rollups `used_pct` is the
+  long-baseline rollup of the same formula. This is a **self-report
+  signal** — the agent's own attribution of what it used, not an observed
+  behavior. Evidence tier: **Tier 2 correlation** (§3) — never narrated
+  as causation (§5).
+
 ### Regression ground metrics (v1.37.0)
 
 - **recall_ground_pass** / **recall_ground_total** — the synthetic
@@ -376,7 +396,7 @@ keys). The full list and defaults of `diag_*` tuning keys: docs/TUNING.md §2.
 ## 4.9 Long-baseline observability (schema v13, v1.19.0)
 
 The observation-based metering layer. This section is the single
-documentation source for the five rollup metrics, the freshness check,
+documentation source for the six rollup metrics, the freshness check,
 and the coverage check; the num/den definitions follow the §4 report
 definitions (ops/report.go EffectOutput) — the report stays the precise
 computation, the rollup is the long baseline past the daily-counter
@@ -392,7 +412,7 @@ core of the C1 what-if). Hit rows stay 0 (the scan runs on the zero-hit
 path only); scan failure keeps 0 (quiet, §13). The query body is never
 stored.
 
-### weekly_rollups (A2 gate · A3) — metric 5종
+### weekly_rollups (A2 gate · A3) — metric 6종
 
 Once a day (a 24h meta gate, stamped only on success), the
 **fully-elapsed** UTC Monday week is aggregated from raw read_events
@@ -410,6 +430,7 @@ cleaned before the rollup confirms).
 | `pair_pct` | reads followed within `pair_window_minutes` (default 30) by a knowledge write (`ingested_at` in (0, window] after the read) | same den |
 | `retrospect_in` | knowledge rows with origin prefix `retrospect:` and status pending or active — a snapshot count at rollup time (no week window; retrospect mining) | 1 |
 | `retrospect_promoted` | knowledge rows with the same origin prefix and status active — snapshot (the promoted share of mined candidates is retrospect_promoted over retrospect_in at consumption) | 1 |
+| `used_pct` | knowledge_reads kind='used' rows in the week (session-end used_knowledge tags) | knowledge_reads kind='hot' rows in the week |
 
 **pair_pct approximation note** — the rollup's pairing is the
 **time-window approximation** of the report-precise formula: report
@@ -629,7 +650,7 @@ measured operational numbers are cited (§5.4).
 | read_events | one row per read (hits · zero · near · fallback · session · ids · first_rank · bytes · zero_reason · source · near_score) | events_retention_days (default 14) |
 | session_starts | one row per SessionStart hook fire | events_retention_days (default 14) |
 | hot_events | one row per hot --full injection | hot_events_retention_days (default 30) |
-| knowledge_reads | per-item recall history (kind hot or read) | knowledge_reads_retention_days (default 14) |
+| knowledge_reads | per-item recall history (kind hot · read · used) | knowledge_reads_retention_days (default 14) |
 | weekly_rollups | daily rollup pass over the fully-elapsed UTC week (§4.9 A2) | not pruned |
 | tuning_predictions | append-only shadow round rows (§4.10) | not pruned |
 | meta counters (daily · pb_ · last_ · gate stamps) | RecordUsageCount · RecordBytes · BumpCurationCounter · playbook and rollover gates | daily keys daily_retention_days (default 14); gate stamps cumulative |

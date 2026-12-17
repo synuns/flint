@@ -16,6 +16,7 @@ type SourcedItem struct {
 	Topic   string
 	Summary string
 	Claim   string
+	Date    string
 }
 
 const incidentBufferMax = 64 << 10
