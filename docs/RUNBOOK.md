@@ -776,13 +776,14 @@ DB 잔재)과 레거시 DB가 운영 엔진에 남아 있다. **사람 운영자
   조회 자체를 생략해 출력이 바이트 단위 동일. 소비자: hot·brief
   랭킹·maintain --decay-audit. `:vol:immutable:` 면제가 우선(면제행은
   감쇠 자체가 없으므로 survived 무의미).
-- **케이스 등록표 10종(단일 원천)**: 입구 케이스 전부가 Go 등록표
+- **케이스 등록표 11종(단일 원천)**: 입구 케이스 전부가 Go 등록표
   (lib/knowledge/pipeline.go)에 존재하고 아래 매트릭스는 그 파생
   렌더링이다(문서-코드 어긋남은 계약 테스트가 차단). source 보유
   케이스는 sourceRegistry와 정합. v1.17.0 에코 케이스 추가(관측·
   판정 지원 — source 없음). v1.47.0 볼트 문서 소화 케이스 추가
   (에이전트 계약 — 원문 복사 금지). v1.51.0 반복 과업 절차 후보
-  추가(기계 stub — 동일 과업 반복 임계 교차).
+  추가(기계 stub — 동일 과업 반복 임계 교차). v1.52.0 캡처 정책
+  메타 후보 추가(무용 클러스터 임계 교차 — 캡처 계약 개선 제안).
 
 | 케이스 | 입구 신호 | source | 태그 | confidence | 구현 |
 | --- | --- | --- | --- | --- | --- |
@@ -796,6 +797,7 @@ DB 잔재)과 레거시 DB가 운영 엔진에 남아 있다. **사람 운영자
 | 에코 검토 | write 응답 echo 필드 — 근접 활성 행 duplicates/contradicts 보고 | — | — | 관측 | v1.17.0 |
 | 볼트 문서 소화 | 에이전트 계약 — vault 원본 접촉 후 claim 단위 요약 적립(원문 복사 금지) | vault_digest | — | 0.6 | v1.47.0 |
 | 반복 과업 절차 후보 | 동일 state_hash 인스턴스가 task_repeat_min 최초 교차 — 절차 stub 자동 적립 | pattern | pattern | 0.6 | v1.51.0 |
+| 캡처 정책 메타 후보 | recall-audit 무용 (source×claim) 클러스터가 curation_cluster_min 최초 교차 | curation | curation | 0.6 | v1.52.0 |
 
 ## 지식화 파이프라인 4단계 — 에코(write 시점 모순 감지)·관측 키 (v1.17.0)
 

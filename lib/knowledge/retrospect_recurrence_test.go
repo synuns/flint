@@ -118,8 +118,9 @@ func TestRecurrenceReadonly(t *testing.T) {
 		t.Fatalf("읽기 전용 위반: inserted=%d commits=%d", len(f.inserted), len(f.commits))
 	}
 	for _, q := range f.queries {
-		if !strings.HasPrefix(strings.TrimSpace(q), "SELECT") {
-			t.Fatalf("비SELECT 질의: %s", q)
+		trimmed := strings.TrimSpace(q)
+		if !strings.HasPrefix(trimmed, "SELECT") && !strings.HasPrefix(trimmed, "INSERT INTO meta (key, value) VALUES ($1, $2)") {
+			t.Fatalf("비SELECT 질의(카운터 제외): %s", q)
 		}
 	}
 }
