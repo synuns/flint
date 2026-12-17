@@ -927,7 +927,7 @@ func parseWriteRequest(ctx context.Context, st wire.Store, args []string, stdin 
 		recs:     make([]map[string]any, 0, len(payloads)), dropped: map[string]bool{},
 		seen: map[string]bool{}, batched: len(payloads) > 1,
 		suggested: make([]bool, len(payloads)),
-		state: "active", correctionQuota: -1,
+		state:     "active", correctionQuota: -1,
 	}
 
 	if rows, err := wire.QueryOnce(ctx, st,
