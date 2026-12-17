@@ -264,6 +264,7 @@ func runRecurrence(ctx context.Context, st wire.Store, sources []string, th stor
 		switch verdict {
 		case "recurred":
 			recurred++
+			BumpCurationCounter(ctx, st, "recurrence_recurred", 1)
 		case "blocked":
 			blocked++
 		default:
