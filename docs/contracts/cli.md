@@ -483,7 +483,11 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   the whole batch — nothing is staged (no partial apply).
 - Hot headline visibility (v1.53.0, agentic-curation M1 D4): the `flint
   hot` headline gains two derived segments after `pending` — `· oldest
-  pending +Nd` (whole days since the oldest pending row's `valid_at`) and
+  pending +Nd` (whole days since the oldest `pending` row among the
+  headline query's own rows — the headline query returns `ts`, not
+  `valid_at`, so the age is measured on `ts` (`ingested_at` for pending
+  rows): a display approximation that can understate an imported row's
+  `valid_at` age) and
   `· conflict N` (conflict-candidate pairs, the `--conflict-suspects`
   judgment recomputed at query time — nothing stored). Each segment prints
   only when its value is above 0 — a 0-value headline stays byte-identical

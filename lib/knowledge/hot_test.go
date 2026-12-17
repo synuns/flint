@@ -376,6 +376,29 @@ func TestHotMinimalUnchanged(t *testing.T) {
 	}
 }
 
+func TestHotOldestPendingDays(t *testing.T) {
+	now := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	rows := [][]any{
+		{"decision", "d", "s", now.Add(-40 * 24 * time.Hour), 7, 3, nil, nil},
+		{"pending", "p-3d", "s", now.Add(-3 * 24 * time.Hour), 8, 0, nil, nil},
+		{"pending", "p-9d", "s", now.Add(-9 * 24 * time.Hour), 9, 2, nil, nil},
+		{"pending", "p-half", "s", now.Add(-60 * time.Hour), 10, 1, nil, nil},
+		{"pending", "p-badts", "s", "not-a-time", 11, 0, nil, nil},
+	}
+	if got := hotOldestPendingDays(rows, now); got != 9 {
+		t.Fatalf("hotOldestPendingDays = %d, want 9(pending 최대·decision 제외·반나절 버림)", got)
+	}
+	full := [][]any{
+		{"pending", "p-va", "s", now.Add(-1 * 24 * time.Hour), 12, now.Add(-20 * 24 * time.Hour), nil, nil, nil, nil},
+	}
+	if got := hotOldestPendingDays(full, now); got != 20 {
+		t.Fatalf("valid_at 우선 경로 = %d, want 20", got)
+	}
+	if got := hotOldestPendingDays(nil, now); got != 0 {
+		t.Fatalf("빈 행 = %d, want 0", got)
+	}
+}
+
 func mustTime(t *testing.T, s string) time.Time {
 	t.Helper()
 	v, err := time.Parse(time.RFC3339, s)
