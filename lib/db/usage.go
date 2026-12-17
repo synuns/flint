@@ -63,7 +63,7 @@ var MeteringKindRegistry = []MeteringKindGroup{
 		"maintain_supersede", "maintain_expire", "maintain_prune_rows",
 		"import_added", "import_skipped", "correction_approved", "correction_preference", "correction_fact",
 		"gap_approved", "survived_sessions", "merge_audit_pairs",
-		"recall_audit_listed", "recall_audit_disposed"}},
+		"recall_audit_listed", "recall_audit_disposed", "recurrence_recurred"}},
 	{"bytes", []string{"read", "hot", "brief"}},
 }
 
