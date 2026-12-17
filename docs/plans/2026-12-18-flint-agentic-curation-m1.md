@@ -1,5 +1,7 @@
 # flint agentic-curation M1 — 쓰기 게이트·dup 상태 수반·hot 가시성 (2026-12-18)
 
+상태: active
+
 **Spec:** docs/plans/2026-12-18-flint-agentic-curation.md (§5 D1·D2·D4, §10 M1)
 **Goal:** Tier 0 잔여 3종 — 쓰기 길이 하한 exit 3 게이트, 무효 행 해시의 재적립 흡수 수리, hot 헤드라인 가시성(최고령 pending 일수·충돌 후보 수).
 **Architecture:** lib/store(임계 등록) → lib/knowledge(쓰기 게이트·hot 렌더) → lib/db(해시 조회·무효화 SQL·게이트) → lib/ops(충돌 후보 계수) → docs(계약 갱신).
