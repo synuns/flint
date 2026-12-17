@@ -1396,8 +1396,8 @@ func TestFreshSchemaUntouched(t *testing.T) {
 	if err := r.EnsureSchemaV22(ctx); err != nil {
 		t.Fatalf("EnsureSchemaV22 on fresh schema: %v", err)
 	}
-	if v := readVersion(t, r); v != "22" {
-		t.Fatalf("schema_version = %q, want 22", v)
+	if v := readVersion(t, r); v != "23" {
+		t.Fatalf("schema_version = %q, want 23", v)
 	}
 	assertLegacyColumnsGone(t, r)
 

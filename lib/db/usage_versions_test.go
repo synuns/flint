@@ -598,6 +598,24 @@ func TestRecordUsageCountDupGapKind(t *testing.T) {
 	}
 }
 
+func TestRecordUsageCountDupPatternAndVaultDigestKinds(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	cleanUsageKeys(t, r)
+	today := time.Now().UTC().Format("2006-01-02")
+	for _, kind := range []string{"dup_pattern", "dup_vault_digest"} {
+		if err := r.RecordUsageCount(ctx, kind, "", 1); err != nil {
+			t.Fatalf("RecordUsageCount(%s): %v", kind, err)
+		}
+		if got := flatDailyValue(t, r, kind, today); got != 1 {
+			t.Fatalf("daily:%s:%s = %d, want 1 (RecordDups 누락 kind 미등록)", kind, today, got)
+		}
+	}
+	if err := r.RecordUsageCount(ctx, "dup_patterns", "", 1); err == nil {
+		t.Fatal("RecordUsageCount(dup_patterns) 성공 — 미등록 kind 거부 없음")
+	}
+}
+
 func TestUsageSuggestCountInvariant(t *testing.T) {
 	want := map[string]bool{
 		"TestPruneGateDueOpensAfter24h":         true,

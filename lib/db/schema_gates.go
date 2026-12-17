@@ -2,7 +2,7 @@ package db
 
 import "context"
 
-const LatestSchemaVersion = 22
+const LatestSchemaVersion = 23
 
 type SchemaGate struct {
 	Version int
@@ -32,5 +32,6 @@ func SchemaGates() []SchemaGate {
 		{20, func(ctx context.Context, r *Repo) error { return r.EnsureSchemaV20(ctx) }},
 		{21, func(ctx context.Context, r *Repo) error { return r.EnsureSchemaV21(ctx) }},
 		{22, func(ctx context.Context, r *Repo) error { return r.EnsureSchemaV22(ctx) }},
+		{23, func(ctx context.Context, r *Repo) error { return r.EnsureSchemaV23(ctx) }},
 	}
 }

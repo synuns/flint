@@ -89,6 +89,51 @@ func TestPatternFailThenSuccess(t *testing.T) {
 	}
 }
 
+func TestPatternEvidence(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	if _, err := r.InsertBatch(ctx, []map[string]any{
+		patRec("demo parser off-by-one", "경계 값 파서 수정", ":process:", "pat-ev-1"),
+		patRec("demo parser off-by-one", "경계 값 파서 재수정", ":process:", "pat-ev-2"),
+		patRec("회고 양식 정리", "공유 없는 토픽", ":process:", "pat-ev-3"),
+		patRec("회고 양식 정리", "공유 없는 토픽 2", ":process:", "pat-ev-4"),
+	}); err != nil {
+		t.Fatalf("InsertBatch: %v", err)
+	}
+	got := r.PatternEvidence(ctx, "fix demo parser off by one")
+	if len(got) != 1 || got[0] != "repeat-success:demo parser off-by-one" {
+		t.Fatalf("want [repeat-success:demo parser off-by-one], got %v", got)
+	}
+	if v := r.PatternEvidence(ctx, "align widgets"); v != nil {
+		t.Fatalf("want nil for no shared words, got %v", v)
+	}
+}
+
+func TestPatternEvidenceCapThree(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+	recs := make([]map[string]any, 0, 10)
+	for i := 0; i < 5; i++ {
+		topic := "demo 주제-" + string(rune('a'+i))
+		for j := 0; j < 2; j++ {
+			recs = append(recs, patRec(topic, "반복 기록", ":process:",
+				"pat-ev-cap-"+string(rune('a'+i))+"-"+string(rune('0'+j))))
+		}
+	}
+	if _, err := r.InsertBatch(ctx, recs); err != nil {
+		t.Fatalf("InsertBatch: %v", err)
+	}
+	got := r.PatternEvidence(ctx, "demo 확인")
+	if len(got) != 3 {
+		t.Fatalf("want cap 3, got %d (%v)", len(got), got)
+	}
+	for _, ev := range got {
+		if !strings.HasPrefix(ev, "repeat-success:demo ") {
+			t.Fatalf("unexpected evidence %q", ev)
+		}
+	}
+}
+
 func TestPatternCapTwenty(t *testing.T) {
 	r := newTestRepo(t)
 	ctx := context.Background()

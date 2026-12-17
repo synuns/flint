@@ -247,7 +247,8 @@ func TestDiagnosisReportExposure(t *testing.T) {
 }
 
 var frozenMeteringKindGroups = map[string][]string{
-	"usage": {"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief",
+	"usage": {"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap",
+		"dup_pattern", "dup_vault_digest", "brief",
 		"echo_link", "vault_digest_write", "vault_digest_approve"},
 	"curation": {"approve_done", "approve_not_found", "approve_supersede_err",
 		"maintain_supersede", "maintain_expire", "maintain_prune_rows",
@@ -266,8 +267,8 @@ func TestMeteringKindRegistryHomogeneity(t *testing.T) {
 		}
 		total += len(want)
 	}
-	if total != 32 {
-		t.Errorf("합집합 %d키, want 32키", total)
+	if total != 34 {
+		t.Errorf("합집합 %d키, want 34키", total)
 	}
 	if db.MeteringKinds("bogus") != nil {
 		t.Error("미지 그룹에 비nil 반환 — 그룹 구분 붕괴 소지")
@@ -281,6 +282,7 @@ func silentDaysFixture(n int) []ReportDay {
 			Date:  fmt.Sprintf("2026-10-%02d", i+1),
 			Write: 2, Hook: 1, Manual: 1, Mcp: 0, Dup: 1,
 			DupHook: 1, DupManual: 1, DupMcp: 1, DupCorrection: 1, DupGap: 1,
+			DupPattern: 1, DupVaultDigest: 1,
 			Hot: 2, Read: 5, Brief: 1,
 			ReadBytes: 100, HotBytes: 100, BriefBytes: 50,
 		}

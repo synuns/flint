@@ -22,6 +22,16 @@ type workStateStore interface {
 	ListOpenWorkState(ctx context.Context, projectID int, limit int) []map[string]any
 }
 
+type taskEchoStore interface {
+	workStateStore
+	TaskInstanceCount(ctx context.Context, stateHash string) (int, error)
+	ProceduresForTask(ctx context.Context, stateHash string, limit int) ([]db.ProcMatch, error)
+	MarkProceduresRecalled(ctx context.Context, ids []int) error
+	PatternEvidence(ctx context.Context, task string) []string
+}
+
+var landPatternCandidate = LandPatternCandidate
+
 const stateListLimit = 50
 
 func stateUsage() string {
@@ -129,7 +139,49 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 		fmt.Fprintln(stdout, wire.ErrLine(oerr))
 		return store.MapExit(oerr)
 	}
-	fmt.Fprintf(stdout, "{\"id\":%d,\"status\":%s}\n", id, wire.QuoteJSON(status))
+	var b strings.Builder
+	fmt.Fprintf(&b, "{\"id\":%d,\"status\":%s", id, wire.QuoteJSON(status))
+	if ts, ok := st.(taskEchoStore); ok {
+		task, _ := rec["task"].(string)
+		hash := db.WorkStateHash(db.NormalizeWorkTask(task))
+		th := loadThresholdsOnce(ctx, st)
+		echoMax := th.StateEchoMax
+		if echoMax <= 0 {
+			echoMax = store.DefaultThresholds().StateEchoMax
+		}
+		repeatMin := th.TaskRepeatMin
+		if repeatMin == 0 {
+			repeatMin = store.DefaultThresholds().TaskRepeatMin
+		}
+		if instances, ierr := ts.TaskInstanceCount(ctx, hash); ierr == nil {
+			fmt.Fprintf(&b, ",\"instances\":%d", instances)
+			procs, perr := ts.ProceduresForTask(ctx, hash, echoMax)
+			if perr == nil {
+				b.WriteString(",\"procedures\":[")
+				ids := make([]int, 0, len(procs))
+				for i, p := range procs {
+					if i > 0 {
+						b.WriteString(",")
+					}
+					fmt.Fprintf(&b, "{\"id\":%d,\"topic\":%s}", p.ID, wire.QuoteJSON(p.Topic))
+					ids = append(ids, p.ID)
+				}
+				b.WriteString("]")
+				if len(ids) > 0 {
+					_ = ts.MarkProceduresRecalled(ctx, ids)
+				} else if status == "open" && repeatMin > 0 && instances >= repeatMin {
+					_, _ = landPatternCandidate(ctx, st, map[string]any{
+						"task":      task,
+						"task_hash": hash,
+						"instances": instances,
+						"evidence":  ts.PatternEvidence(ctx, task),
+					})
+				}
+			}
+		}
+	}
+	b.WriteString("}\n")
+	fmt.Fprint(stdout, b.String())
 	return 0
 }
 

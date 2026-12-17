@@ -62,3 +62,32 @@ func (r *Repo) PatternCandidates(ctx context.Context) ([]Pattern, error) {
 	}
 	return pats, nil
 }
+
+func wordSet(s string) map[string]struct{} {
+	words := map[string]struct{}{}
+	for _, w := range strings.Fields(s) {
+		words[w] = struct{}{}
+	}
+	return words
+}
+
+func (r *Repo) PatternEvidence(ctx context.Context, task string) []string {
+	pats, err := r.PatternCandidates(ctx)
+	if err != nil {
+		return nil
+	}
+	taskWords := wordSet(NormalizeWorkTask(task))
+	var out []string
+	for _, p := range pats {
+		if len(out) >= 3 {
+			break
+		}
+		for w := range wordSet(NormalizeWorkTask(p.Topic)) {
+			if _, ok := taskWords[w]; ok {
+				out = append(out, p.Kind+":"+p.Topic)
+				break
+			}
+		}
+	}
+	return out
+}

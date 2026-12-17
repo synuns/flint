@@ -39,6 +39,7 @@ type ReportDay struct {
 	DupCorrection  int    `json:"dup_correction"`
 	DupGap         int    `json:"dup_gap"`
 	DupVaultDigest int    `json:"dup_vault_digest"`
+	DupPattern     int    `json:"dup_pattern"`
 	Hot            int    `json:"hot"`
 	Read           int    `json:"read"`
 
@@ -566,6 +567,7 @@ func buildDailyFlatFields() map[string]func(*ReportDay, int) {
 		"dup_correction":   func(d *ReportDay, n int) { d.DupCorrection = n },
 		"dup_gap":          func(d *ReportDay, n int) { d.DupGap = n },
 		"dup_vault_digest": func(d *ReportDay, n int) { d.DupVaultDigest = n },
+		"dup_pattern":      func(d *ReportDay, n int) { d.DupPattern = n },
 		"hot":              func(d *ReportDay, n int) { d.Hot = n },
 		"read":             func(d *ReportDay, n int) { d.Read = n },
 		"brief":            func(d *ReportDay, n int) { d.Brief = n },

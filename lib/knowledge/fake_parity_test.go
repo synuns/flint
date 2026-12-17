@@ -36,6 +36,9 @@ var (
 	_ recallReplayStore      = (*fakeApprove)(nil)
 	_ pendingSummaryStore    = (*fakeApprove)(nil)
 	_ workStateStore         = (*fakeApprove)(nil)
+	_ taskEchoStore          = (*echoStoreFake)(nil)
+	_ taskHashLookupStore    = (*patternHashFake)(nil)
+	_ procedureHintQuery     = (*hotHintFake)(nil)
 
 	_ approveStore        = (*approveStoreFake)(nil)
 	_ staleSessionStore   = (*doneFake)(nil)

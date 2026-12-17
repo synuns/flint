@@ -270,6 +270,28 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   (a soft reference — NULL when omitted). An open row untouched for
   `state_stale_days` leaves the hot snapshot, and `maintain --stale-state`
   proposes its resolution (approval-gated, the decay-audit pattern).
+- Task-recurrence echo (procedure learning): the `state open` response
+  gains two **optional additive fields** — `instances` (count of
+  work_state rows with the same normalized `state_hash`) and
+  `procedures` (active knowledge rows with `claim='procedure'` and a
+  matching `payload.task_hash`, `{"id":K,"topic":T}` objects, capped at
+  `state_echo_max`, default 3, ranked by recall score). Existing fields
+  and exit codes are unchanged; a lookup failure omits the affected
+  field only (the state-open philosophy — echo never fails the open).
+  When `instances` reaches `task_repeat_min` (default 3, **-1 disables**,
+  int-neg) with no matching procedures, one stub candidate
+  (`source=pattern`, `claim='procedure'`, `payload.stub=true`,
+  confidence `pattern_confidence`, default 0.6) accrues as pending —
+  once per threshold crossing (content-hash idempotency guards
+  re-accrual on later opens). Stub candidates are placeholders, not
+  promotion targets: agents deposit real procedures as new rows (the
+  trigger/steps/guards contract below), and stubs expire in pending
+  review. A successful echo appends `recall_events` for the echoed
+  rows (recall accounting — schema v12 source, 24h cooldown per
+  knowledge_id; no separate
+  metric). The `flint hot` work_state snapshot line prefixes
+  ` procedure=#K` for matching active procedures (read-only, no recall
+  accounting).
 - MCP `flint_work` — the same work-state surface as one tool with an
   `action` field: `open` · `update` · `resolve` · `list`.
 - Read claim filter (v1.38.0): `flint read` defaults to the
@@ -378,10 +400,21 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   | `correction` | user correction — agent contract (B-path) · hook filter (A-path), tag `correction` | 0.7 |
   | `gap` | machine channel — recall-failure accumulation crossing `gap_query_threshold`, tag `gap-candidate` | 0.4 |
   | `vault_digest` | vault document digestion — claim-granularity summary deposit after touching the vault original (raw copy refused) | 0.6 (`vault_digest_confidence`) |
+  | `pattern` | machine channel — task-recurrence threshold crossing (state-open instance count reaching `task_repeat_min`), stub candidate; also the agent channel for real procedure writes carrying `task_hash`, tag `pattern` | 0.6 (`pattern_confidence`) |
 
   `flint-plugin/hooks/correction_filter.sh` is a shell filter and cannot
   read the Go registry — its correction-marker list stays a separate
   local concern the registry does not govern.
+- Procedure contract (task-recurrence learning): a `write --source
+  pattern` with `claim='procedure'` whose payload does not set
+  `stub=true` must carry the three contract keys — `trigger` (when to
+  apply), `steps` (what, in order), `guards` (what to avoid) — a
+  violation is a validation
+  failure, exit 3 (the stub exemption covers machine-deposited
+  candidates only, which have no body). The gate is scoped to the
+  `pattern` channel deliberately: procedure writes through other
+  sources are exempt by design (the channel the recurrence circuit
+  owns is the one it polices).
 - Vault digest contract (v1.47.0, spec §2 A2): no new command and no new
   hook — the entry is an agent contract. Trigger: the agent has touched a
   vault original (`flint index --vault` scan · read recall) and the user

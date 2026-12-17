@@ -18,6 +18,7 @@ var wantPipelineCaseIDs = []string{
 	"survived",
 	"echo",
 	"vault-digest",
+	"pattern",
 }
 
 func TestPipelineCaseRegistryComplete(t *testing.T) {
@@ -108,6 +109,7 @@ const wantPipelineCaseMatrix = `| 케이스 | 입구 신호 | source | 태그 | 
 | 검증된 성공 | 동일 (knowledge_id, session) 재회상 관측 | — | — | 관측 | v1.14.0 |
 | 에코 검토 | write 응답 echo 필드 — 근접 활성 행 duplicates/contradicts 보고 | — | — | 관측 | v1.17.0 |
 | 볼트 문서 소화 | 에이전트 계약 — vault 원본 접촉 후 claim 단위 요약 적립(원문 복사 금지) | vault_digest | — | 0.6 | v1.47.0 |
+| 반복 과업 절차 후보 | 동일 state_hash 인스턴스가 task_repeat_min 최초 교차 — 절차 stub 자동 적립 | pattern | pattern | 0.6 | v1.51.0 |
 `
 
 func TestPipelineCaseMatrixSnapshot(t *testing.T) {

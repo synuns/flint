@@ -1048,6 +1048,43 @@ func (r *Repo) ensureSchemaV22(ctx context.Context) error {
 	return nil
 }
 
+func (r *Repo) EnsureSchemaV23(ctx context.Context) error {
+	return Retry(ctx, func() error { return r.ensureSchemaV23(ctx) }, gateRetryBackoff)
+}
+
+func (r *Repo) ensureSchemaV23(ctx context.Context) error {
+	var version string
+	err := r.pool.QueryRow(ctx,
+		`SELECT value FROM meta WHERE key = 'schema_version'`).Scan(&version)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !isPgCode(err, "42P01") {
+		return fmt.Errorf("schema v23: check version: %w", err)
+	}
+	if isPgCode(err, "42P01") {
+		return nil
+	}
+	if n, perr := strconv.Atoi(version); perr == nil && n >= 23 {
+		return nil
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("schema v23: begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx,
+		`ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS payload jsonb NOT NULL DEFAULT '{}'`); err != nil {
+		return fmt.Errorf("schema v23: alter: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO meta (key, value) VALUES ('schema_version', '23')
+		 ON CONFLICT (key) DO UPDATE SET value = excluded.value`); err != nil {
+		return fmt.Errorf("schema v23: meta: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("schema v23: commit: %w", err)
+	}
+	return nil
+}
+
 const DoltLogRecentMessages = `SELECT message FROM dolt_log ORDER BY commit_order DESC LIMIT 3`
 
 func (r *Repo) Approve(ctx context.Context, id int, claim string) error {

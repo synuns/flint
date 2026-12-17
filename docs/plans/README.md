@@ -38,6 +38,7 @@
 | `2026-12-10-flint-recall-utility.md` | active | 회상 효용 계열 기획 — claim 재분류·회고 채굴(retrospect)·게이트 반전(하이브리드: 채널·페널티·shadow)·회상 확장(쿼리층 event 완화·미니 주입 ADR)·벤치마크(결정론 채점)·병렬 조정(브리프-라이트) M1~M6 | M4a+M1 빌드 진행(superlite/recall-utility 워크트리) — M5·M2·M3·M6 후속 편성 | 2026-12-10 |
 | `2026-12-10-recall-m4a-m1.md` | active | 회상 효용 M4a+M1 실행 계획 — 기준선 코퍼스(T1)·mRR·bytes 기준선(T2)·claim 재분류(T3)·제안기 어휘·채점(T4) taskgraph | SDD 진행 — 최종 리뷰·프리즈 단계 | 2026-12-10 |
 | `2026-12-15-recall-m5m6-shadow.md` | active | 회상 효용 2차·1차 편성 실행 계획 — M5 1단계(retrospect 어댑터·파이프라인·CLI)·M6(work_state·bridge 계약)·M2 shadow 1차 분·hooks.md 교정 단일 소스 T1~T10 taskgraph | SDD 진행 | 2026-12-15 |
+| `2026-12-16-task-procedure-learning.md` | active | 반복 과업 절차 학습 — state open 인스턴스 감지→pattern stub 적립→절차 계약(trigger/steps/guards)→echo 재사용·회상 계상 루프 T1~T8 taskgraph | SDD 진행 | 2026-12-16 |
 | `2026-12-15-flint-effect-feedback.md` | active | 실효체감 프로그램 — used 계기 완성(report·SKILL·METRICS)·retrospect --recurrence(재발 코호트)·결정론 e2e 벤치마크(bench 명령·조건 3종·BENCHMARK.md) T1~T3 | taskgraph 편성 중 | 2026-12-15 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |

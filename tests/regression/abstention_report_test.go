@@ -149,6 +149,8 @@ func TestAbstentionScored(t *testing.T) {
 	if dsn := regTestDSN(); dsn == groundOpsGuardDSN {
 		t.Fatalf("abstention DSN이 운영 DSN과 일치 — 엔진 격리 위반: %s", dsn)
 	}
+	unlock := drillLock(t)
+	defer unlock()
 	pool := regDrillDB(t)
 	defer pool.Close()
 	abstClearTables(t, pool)

@@ -27,7 +27,9 @@ var kindColumns = map[string]map[string]bool{
 
 		"conditions": true,
 
-		"source_path": true},
+		"source_path": true,
+
+		"payload": true},
 	"session": {"ts": true, "agent": true, "summary": true},
 
 	"project": {"name": true, "status": true, "updated": true, "note": true},
@@ -101,7 +103,7 @@ func checkTierCap(r *writeState, n map[string]any) error {
 	return store.CheckTierCap(r.tierCaps, channel, conf)
 }
 
-var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest"}
+var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest", "pattern"}
 
 func sourceList() string { return strings.Join(sourceRegistry, "|") }
 
@@ -214,6 +216,184 @@ func applyVaultDigestDefaults(p map[string]any, def float64) {
 	if _, ok := p["confidence"]; !ok {
 		p["confidence"] = def
 	}
+}
+
+type taskHashLookupStore interface {
+	LatestOpenTaskHash(ctx context.Context, session string) (string, error)
+}
+
+const patternTag = "pattern"
+
+const patternConfidenceCap = 0.79
+
+const patternTopicPrefix = "절차 후보: "
+
+const patternTopicRunes = 40
+
+const patternSummaryFmt = "반복 과업 %d회 — 절차 후보"
+
+func applyPatternDefaults(p map[string]any, def float64) {
+	if _, ok := p["confidence"]; !ok {
+		p["confidence"] = def
+	}
+	switch c := p["confidence"].(type) {
+	case float64:
+		if c > patternConfidenceCap {
+			p["confidence"] = patternConfidenceCap
+		}
+	case int:
+		if float64(c) > patternConfidenceCap {
+			p["confidence"] = patternConfidenceCap
+		}
+	}
+	switch tags := p["tags"].(type) {
+	case []any:
+		for _, t := range tags {
+			if s, ok := t.(string); ok && s == patternTag {
+				return
+			}
+		}
+		p["tags"] = append(tags, patternTag)
+	case []string:
+		for _, s := range tags {
+			if s == patternTag {
+				return
+			}
+		}
+		p["tags"] = append(tags, patternTag)
+	default:
+		p["tags"] = []any{patternTag}
+	}
+}
+
+func attachPatternTaskHash(ctx context.Context, st wire.Store, p map[string]any, fallbackSession string) {
+	if _, ok := p["task_hash"]; ok {
+		return
+	}
+	ts, ok := st.(taskHashLookupStore)
+	if !ok {
+		return
+	}
+	session, _ := p["session_label"].(string)
+	if session == "" {
+		session = fallbackSession
+	}
+	delete(p, "session_label")
+	h, err := ts.LatestOpenTaskHash(ctx, session)
+	if err == nil && h != "" {
+		p["task_hash"] = h
+	}
+}
+
+var procedureContractKeys = []string{"trigger", "steps", "guards"}
+
+func validateProcedureContract(rec map[string]any) error {
+	if claimString(rec["claim"]) != "procedure" {
+		return nil
+	}
+	if stub, _ := rec["stub"].(bool); stub {
+		return nil
+	}
+	for _, k := range procedureContractKeys {
+		if _, ok := rec[k]; !ok {
+			return &store.SchemaError{Field: k,
+				Expect: "procedure contract requires trigger/steps/guards (stub candidates exempt)"}
+		}
+	}
+	return nil
+}
+
+var procedurePayloadKeys = []string{"trigger", "steps", "guards", "stub", "task_hash", "evidence"}
+
+func packProcedurePayload(p map[string]any) {
+	pay, _ := p["payload"].(map[string]any)
+	if pay == nil {
+		pay = map[string]any{}
+	}
+	moved := false
+	for _, k := range procedurePayloadKeys {
+		if v, ok := p[k]; ok {
+			pay[k] = v
+			delete(p, k)
+			moved = true
+		}
+	}
+	if moved {
+		p["payload"] = pay
+	}
+}
+
+func patternInt(v any) int {
+	switch n := v.(type) {
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case float64:
+		return int(n)
+	}
+	return 0
+}
+
+func patternStrings(v any) []string {
+	switch t := v.(type) {
+	case []string:
+		return t
+	case []any:
+		out := make([]string, 0, len(t))
+		for _, e := range t {
+			if s, ok := e.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func LandPatternCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	task, _ := rec["task"].(string)
+	taskHash, _ := rec["task_hash"].(string)
+	instances := patternInt(rec["instances"])
+	topics := patternStrings(rec["evidence"])
+	th := WriteThresholds(ctx, st)
+	topic := patternTopicPrefix + render.TruncateRunes(task, patternTopicRunes)
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"task_hash":  taskHash,
+		"confidence": th.PatternConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		return meta.ID, nil
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(patternSummaryFmt, instances),
+		"tags":       []any{patternTag},
+		"confidence": th.PatternConfidence,
+		"claim":      "procedure",
+		"payload": map[string]any{
+			"claim":     "procedure",
+			"stub":      true,
+			"task_hash": taskHash,
+			"evidence": map[string]any{
+				"instances": instances,
+				"topics":    topics,
+			},
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "pattern")
+	if _, err := st.Commit(ctx, "knowledge: pattern candidate (task recurrence)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
 }
 
 const gapCandidateConfidence = 0.4
@@ -662,10 +842,12 @@ type writeState struct {
 	echoCands       []EchoCandidate
 	seen            map[string]bool
 	batched         bool
+	suggested       []bool
 	stagedN         []map[string]any
 	stagedH         []string
 	stagedL         [][]linkSpec
 	stagedK         []string
+	stagedS         []bool
 	recLinks        [][]linkSpec
 	recKinds        []string
 	pendLinks       []pendLink
@@ -744,7 +926,8 @@ func parseWriteRequest(ctx context.Context, st wire.Store, args []string, stdin 
 		tierCaps: store.DefaultTierCaps(),
 		recs:     make([]map[string]any, 0, len(payloads)), dropped: map[string]bool{},
 		seen: map[string]bool{}, batched: len(payloads) > 1,
-		state: "active", correctionQuota: -1,
+		suggested: make([]bool, len(payloads)),
+		state:     "active", correctionQuota: -1,
 	}
 
 	if rows, err := wire.QueryOnce(ctx, st,
@@ -780,7 +963,7 @@ func parseWriteRequest(ctx context.Context, st wire.Store, args []string, stdin 
 	return r, 0
 }
 
-func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string) {
+func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string, suggested bool) {
 	if r.correctionQuota == 0 {
 		if !r.capWarned {
 			r.warnings = append(r.warnings, fmt.Sprintf(
@@ -793,8 +976,11 @@ func (r *writeState) finalizeRec(n map[string]any, specs []linkSpec, kval string
 		r.correctionQuota--
 	}
 	n["kind"] = r.kind
-	if EnforceClaimPending(n)["status"] == "pending" && r.state != "pending" {
-		r.state = "pending"
+	if suggested || EnforceClaimPending(n)["status"] == "pending" {
+		n["status"] = store.StatusPending
+		if r.state != "pending" {
+			r.state = "pending"
+		}
 	}
 	for k := range n {
 		if !kindColumns[r.kind][k] && k != "kind" {
@@ -816,6 +1002,17 @@ func (r *writeState) validateAndDedupe() int {
 
 		if r.source == "vault_digest" && r.kind == "knowledge" {
 			applyVaultDigestDefaults(p, r.th.VaultDigestConfidence)
+		}
+
+		if r.source == "pattern" && r.kind == "knowledge" {
+			applyPatternDefaults(p, r.th.PatternConfidence)
+			attachPatternTaskHash(r.ctx, r.st, p, r.session)
+			if !validClaims[normalizeClaim(claimString(p["claim"]))] {
+				if c := normalizeClaim(suggestClaimFn(claimString(p["topic"]), claimString(p["summary"]))); c != "" {
+					p["claim"] = c
+					r.suggested[i] = true
+				}
+			}
 		}
 
 		if se := validateFieldBytes(p); se != nil {
@@ -848,6 +1045,15 @@ func (r *writeState) validateAndDedupe() int {
 			if kse != nil {
 				fmt.Fprintln(r.stdout, wire.ErrLine(kse))
 				return 3
+			}
+			if r.source == "pattern" {
+				if perr := validateProcedureContract(p); perr != nil {
+					fmt.Fprintln(r.stdout, wire.ErrLine(perr))
+					return 3
+				}
+			}
+			if claimString(p["claim"]) == "procedure" {
+				packProcedurePayload(p)
 			}
 			if sse := validateSourcePath(p); sse != nil {
 				fmt.Fprintln(r.stdout, wire.ErrLine(sse))
@@ -915,6 +1121,7 @@ func (r *writeState) validateAndDedupe() int {
 				r.stagedH = append(r.stagedH, h)
 				r.stagedL = append(r.stagedL, specs)
 				r.stagedK = append(r.stagedK, kval)
+				r.stagedS = append(r.stagedS, r.suggested[i])
 				continue
 			}
 			existsMeta, exists, err := lookupHash(r.ctx, r.st, h)
@@ -971,7 +1178,7 @@ func (r *writeState) validateAndDedupe() int {
 			}
 		}
 		n["kind"] = r.kind
-		r.finalizeRec(n, specs, kval)
+		r.finalizeRec(n, specs, kval, r.suggested[i])
 	}
 	return 0
 }
@@ -1001,7 +1208,7 @@ func (r *writeState) resolveStaged() int {
 			n["status"] = r.state
 			r.hash = r.stagedH[i]
 			r.markDerivative(n)
-			r.finalizeRec(n, r.stagedL[i], r.stagedK[i])
+			r.finalizeRec(n, r.stagedL[i], r.stagedK[i], r.stagedS[i])
 		}
 	}
 	return 0

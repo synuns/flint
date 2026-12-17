@@ -458,7 +458,7 @@ never blocks operation.
 ### diagnose metering_silent — coverage (A5)
 
 The registry-vs-observed set difference (the Prometheus `absent()`
-convention): the unified observation-kind registry (32 keys — usage 13 ·
+convention): the unified observation-kind registry (34 keys — usage 15 ·
 curation 16 · bytes 3) minus the report window sums. Registered kinds
 with a zero total over the 30-day window (a code constant — no
 thresholds key, TUNING §2) are dead-wiring candidates, reported
@@ -548,6 +548,22 @@ snapshot, not an effect metric; the success pair (zero_near_pct down
 with hit_pct and the read count unchanged) is judged at the apply
 phase with the independent-metric pair, not here.
 
+## 4.12 Procedure echo — recall accounting (task-recurrence learning)
+
+A `state open` echo that surfaces an active procedure appends
+`recall_events` for the echoed rows — the recall-accounting source
+(schema v12; a 24h cooldown per knowledge_id, the same accounting a
+`read` hit performs, recall score being a derived value of those
+events). This is a deliberate join, not
+a new metric: echo exposure flows into the existing Tier 1 recall
+indicators (G3 `reuse_pct`, decay ranking, recall-audit) through the
+shared source, so **no separate echo metric is registered** (the
+no-derived-ratio rule holds; any echo-read conversion reading would
+be a future collection candidate, judged then). The `flint hot`
+snapshot's ` procedure=#K` prefix is read-only — it does **not**
+account as recall (per-injection accounting would make decay
+impossible), preserving the hot-hint exemption convention.
+
 ## 5. Prohibitions
 
 1. Never report read/write volumes as effect (principle 2).
@@ -601,6 +617,8 @@ measured operational numbers are cited (§5.4).
 | `usage:dup_mcp` | dup mirror key — mcp source | daily_retention_days (default 14) |
 | `usage:dup_correction` | dup mirror key — correction source | daily_retention_days (default 14) |
 | `usage:dup_gap` | dup mirror key — gap source | daily_retention_days (default 14) |
+| `usage:dup_pattern` | dup mirror key — pattern source | daily_retention_days (default 14) |
+| `usage:dup_vault_digest` | dup mirror key — vault_digest source | daily_retention_days (default 14) |
 | `usage:brief` | brief generation (brief.go) | daily_retention_days (default 14) |
 | `usage:echo_link` | write path — echo-neighbor relation confirmed in the same write's relations payload (v1.47.0 D1) | daily_retention_days (default 14) |
 | `usage:vault_digest_write` | write path — vault_digest source deposit committed (v1.47.0 D2) | daily_retention_days (default 14) |

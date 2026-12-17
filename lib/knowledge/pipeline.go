@@ -100,6 +100,15 @@ var pipelineCases = []PipelineCase{
 		Confidence: vaultDigestConfidence(),
 		Since:      "v1.47.0",
 	},
+	{
+		ID:         "pattern",
+		Name:       "반복 과업 절차 후보",
+		Signal:     "동일 state_hash 인스턴스가 task_repeat_min 최초 교차 — 절차 stub 자동 적립",
+		Source:     "pattern",
+		Tag:        "pattern",
+		Confidence: patternConfidence(),
+		Since:      "v1.51.0",
+	},
 }
 
 func PipelineCases() []PipelineCase {
@@ -115,6 +124,15 @@ func PipelineCases() []PipelineCase {
 
 func vaultDigestConfidence() string {
 	m, ok := store.ThresholdMetaByKey("vault_digest_confidence")
+	f, isFloat := m.Default.(float64)
+	if !ok || !isFloat {
+		return "0.6"
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+func patternConfidence() string {
+	m, ok := store.ThresholdMetaByKey("pattern_confidence")
 	f, isFloat := m.Default.(float64)
 	if !ok || !isFloat {
 		return "0.6"

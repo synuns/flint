@@ -98,8 +98,8 @@ func TestRealDBV1390SessionChain(t *testing.T) {
 		`SELECT value FROM meta WHERE key = 'schema_version'`).Scan(&version); err != nil {
 		t.Fatalf("schema_version 조회: %v", err)
 	}
-	if version != "22" {
-		t.Fatalf("schema_version=%q, want 22", version)
+	if version != "23" {
+		t.Fatalf("schema_version=%q, want 23", version)
 	}
 
 	writeLabelFile(t, cfgDir, v1390Label)

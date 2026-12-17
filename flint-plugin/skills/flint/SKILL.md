@@ -84,6 +84,32 @@ contradicts 휴리스틱)이고 확정은 에이전트 몫이다 — 제안과 �
 같이 시작해 승격 시 함께 유효화되며 `flint read --related <id>`는
 active 링크만 표시한다(pending 링크는 승격까지 숨는다).
 
+## 반복 과업 절차화 — `source=pattern`
+
+`flint state open --task T` 응답은 반복 과업 신호를 함께 보고한다:
+`{"id":N,"status":S,"instances":C,"procedures":[{"id":K,"topic":T}...]}`.
+
+- **procedures가 제시되면** — 이 과업에 이미 승격된 절차가 있다는 뜻이다.
+  `flint read`로 해당 id의 본문을 확인하고, `trigger`가 지금 상황에 맞으면
+  `steps`를 순서대로 따르고 `guards`(이전 실패·주의)를 존중한다. 현재
+  상황과 맞지 않으면 무시한다 — 제시는 제안이고 판단은 에이전트 몫이다.
+- **instances가 임계(기본 3)에 도달했는데 procedures가 비어 있으면** —
+  같은 과업이 3회 반복됐지만 절차가 없다는 신호다. 이 세션에서 과업을
+  수행하며 절차를 의식적으로 정리하고, 세션 종료 write에서 실절차를
+  적립한다: 신규 행 · `--source pattern` · payload에 `claim:"procedure"`
+  기재(`task_hash`는 미기재 시 서버가 최근 open 과업에서 부착한다). 본문은
+  3키 계약을 갖춰야 한다(미충족 write는 exit 3으로 거부된다):
+  1. `trigger` — 언제 이 절차를 쓰는가
+  2. `steps` — 무엇을, 어떤 순서로 하는가(최소 단계)
+  3. `guards` — 무엇을 피하는가(이전 실패·주의)
+- **stub 후보(`payload.stub=true`)는 기계가 적립한 자리표시자다** — 본문이
+  없으므로 승격 대상이 아니다. 절차를 쓸 때 stub 행을 재사용하지 말고
+  신규 행으로 적립하며, stub 후보는 pending 검수(`flint read --status
+  pending`)에서 만료 처리한다. 계약 검증(3키)은 stub에 면제되지만 실절차
+  write에는 예외 없이 적용된다.
+- echo로 제시된 절차를 실제로 따랐다면 회상으로 자동 계상된다 — 별도
+  조치 불필요.
+
 ## MCP 세션
 
 MCP 클라이언트로 참여하는 세션에서는 셸 CLI 대신 MCP 도구를 사용한다:
@@ -162,7 +188,9 @@ Claude Code 표준 경로는 PostCompact이며 Stop 훅 stdin에
   correction은 payload 미지정 시 기본 confidence 0.7 · gap은 격차 후보
   적립용 기계 채널 — 회상 실패 누적 임계 도달 시 자동 적립).
   여기에 `vault_digest`(볼트 문서 소화 — 기본 confidence 0.6·
-  `source_path`에 원본 경로 기재)가 같은 채널로 등록되어 있다(위 절)
+  `source_path`에 원본 경로 기재)와 `pattern`(반복 과업 절차화 —
+  기본 confidence 0.6·실절차는 trigger/steps/guards 계약, 위 절)가
+  같은 채널로 등록되어 있다(위 절)
 - `flint hot` — 활성 프로젝트+pending+최근 결정 7일 (2,000자 상한),
   전체 펼침은 `flint hot --full`
   (pending 열람 — `flint read --status pending`, --as-of 병용 시 as-of 우선)
