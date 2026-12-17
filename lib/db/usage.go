@@ -56,7 +56,8 @@ type MeteringKindGroup struct {
 }
 
 var MeteringKindRegistry = []MeteringKindGroup{
-	{"usage", []string{"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap", "brief",
+	{"usage", []string{"write", "hot", "read", "dup", "dup_hook", "dup_manual", "dup_mcp", "dup_correction", "dup_gap",
+		"dup_pattern", "dup_vault_digest", "brief",
 		"echo_link", "vault_digest_write", "vault_digest_approve"}},
 	{"curation", []string{"approve_done", "approve_not_found", "approve_supersede_err",
 		"maintain_supersede", "maintain_expire", "maintain_prune_rows",
