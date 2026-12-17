@@ -58,7 +58,7 @@ func TestWriteDupMetaAbsent(t *testing.T) {
 	f := &fakeStore{exists: true}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"kind":"knowledge","topic":"t","summary":"s","confidence":0.9}`)
+		`{"kind":"knowledge","topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -118,7 +118,7 @@ func TestWriteSourceInvalidExit3(t *testing.T) {
 	f := &fakeStore{}
 	withRecorder(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge", "--source", "bad"},
-		`{"topic":"t","summary":"s","confidence":0.9}`)
+		`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 	if code != 3 {
 		t.Fatalf("exit=%d, want 3; out=%s", code, out)
 	}
@@ -134,7 +134,7 @@ func TestWriteRecordsUsage(t *testing.T) {
 	t.Run("default-manual", func(t *testing.T) {
 		rec := withRecorder(t, &fakeStore{})
 		_, code := mustRun(t, []string{"write", "knowledge"},
-			`{"topic":"t","summary":"s","confidence":0.9}`)
+			`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0", code)
 		}
@@ -145,7 +145,7 @@ func TestWriteRecordsUsage(t *testing.T) {
 	t.Run("source-hook", func(t *testing.T) {
 		rec := withRecorder(t, &fakeStore{})
 		_, code := mustRun(t, []string{"write", "knowledge", "--source", "hook"},
-			`{"topic":"t","summary":"s","confidence":0.9}`)
+			`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0", code)
 		}
@@ -157,7 +157,7 @@ func TestWriteRecordsUsage(t *testing.T) {
 		rec := withRecorder(t, &fakeStore{})
 		rec.err = errors.New("usage down")
 		out, code := mustRun(t, []string{"write", "knowledge"},
-			`{"topic":"t","summary":"s","confidence":0.9}`)
+			`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0(계측 실패 조용히); out=%s", code, out)
 		}
@@ -166,7 +166,7 @@ func TestWriteRecordsUsage(t *testing.T) {
 
 func TestWriteDupCountsOnceEach(t *testing.T) {
 
-	payload := `{"topic":"t","summary":"s","confidence":0.9}`
+	payload := `{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`
 	t.Run("exists-hash", func(t *testing.T) {
 		rec := withRecorder(t, &fakeStore{exists: true})
 		out, code := mustRun(t, []string{"write", "knowledge", "--source", "hook"}, payload)
@@ -186,7 +186,7 @@ func TestWriteDupCountsOnceEach(t *testing.T) {
 		newStore = func(ctx context.Context, dsn string) (Store, error) { return rec, nil }
 		t.Cleanup(func() { newStore = prev })
 		out, code := mustRun(t, []string{"write", "knowledge", "--source", "mcp"},
-			`{"topic":"t","summary":"s","confidence":0.9}`)
+			`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 		if code != 0 {
 			t.Fatalf("exit=%d out=%s, want 0", code, out)
 		}
@@ -204,7 +204,7 @@ func TestWriteNoUsageStoreNoop(t *testing.T) {
 	f := &fakeStore{}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge", "--source", "hook"},
-		`{"topic":"t","summary":"s","confidence":0.9}`)
+		`{"topic":"tv-demo-t","summary":"tv-demo-summary","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0(no-op 계측); out=%s", code, out)
 	}
@@ -255,7 +255,7 @@ func TestWriteDuplicateIncludesID(t *testing.T) {
 	ds := &dupIDStore{fakeStore: &fakeStore{}, id: 109}
 	withDupID(t, ds)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"dup-id","summary":"재전송","confidence":0.9}`)
+		`{"topic":"dup-id","summary":"합성 재전송 표본","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -270,8 +270,8 @@ func TestWriteDuplicateIncludesID(t *testing.T) {
 func TestWriteDuplicateMultiStaysBare(t *testing.T) {
 	ds := &dupIDStore{fakeStore: &fakeStore{}, id: 109}
 	withDupID(t, ds)
-	jsonl := `{"topic":"dup-m1","summary":"a","confidence":0.9}` + "\n" +
-		`{"topic":"dup-m2","summary":"b","confidence":0.9}`
+	jsonl := `{"topic":"dup-m1","summary":"alpha-01","confidence":0.9}` + "\n" +
+		`{"topic":"dup-m2","summary":"bravo-02","confidence":0.9}`
 	out, code := mustRun(t, []string{"write", "knowledge"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
