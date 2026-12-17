@@ -1869,6 +1869,11 @@ func TestMaintainRecallAuditRealSlow(t *testing.T) {
 	if err := ms.Migrate(ctx); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
+	for _, g := range db.SchemaGates() {
+		if err := g.Ensure(ctx, repo); err != nil {
+			t.Fatalf("schema gate v%d: %v", g.Version, err)
+		}
+	}
 	seed := func(hash, topic, summary string) map[string]any {
 		return map[string]any{
 			"kind": "knowledge", "topic": topic, "summary": summary, "tags": ":adr:",
