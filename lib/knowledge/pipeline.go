@@ -109,6 +109,15 @@ var pipelineCases = []PipelineCase{
 		Confidence: patternConfidence(),
 		Since:      "v1.51.0",
 	},
+	{
+		ID:         "curation",
+		Name:       "캡처 정책 메타 후보",
+		Signal:     "recall-audit 무용 (source×claim) 클러스터가 curation_cluster_min 최초 교차",
+		Source:     "curation",
+		Tag:        "curation",
+		Confidence: curationConfidence(),
+		Since:      "v1.52.0",
+	},
 }
 
 func PipelineCases() []PipelineCase {
@@ -133,6 +142,15 @@ func vaultDigestConfidence() string {
 
 func patternConfidence() string {
 	m, ok := store.ThresholdMetaByKey("pattern_confidence")
+	f, isFloat := m.Default.(float64)
+	if !ok || !isFloat {
+		return "0.6"
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+func curationConfidence() string {
+	m, ok := store.ThresholdMetaByKey("curation_confidence")
 	f, isFloat := m.Default.(float64)
 	if !ok || !isFloat {
 		return "0.6"
