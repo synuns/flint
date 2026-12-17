@@ -170,8 +170,8 @@ func TestWriteDupCountsOnceEach(t *testing.T) {
 	t.Run("exists-hash", func(t *testing.T) {
 		rec := withRecorder(t, &fakeStore{exists: true})
 		out, code := mustRun(t, []string{"write", "knowledge", "--source", "hook"}, payload)
-		if code != 0 || strings.TrimSpace(out) != `{"status":"duplicate"}` {
-			t.Fatalf("exit=%d out=%s, want duplicate/0", code, out)
+		if code != 0 || strings.TrimSpace(out) != `{"status":"duplicate","warnings":["unknown tag: hook"]}` {
+			t.Fatalf("exit=%d out=%s, want duplicate(hook 소스 태그 부착 경고 포함)/0", code, out)
 		}
 		want := []usageCall{{"write", "hook"}, {"dup", ""}, {"dup_hook", ""}}
 		if len(rec.calls) != 3 || rec.calls[0] != want[0] || rec.calls[1] != want[1] || rec.calls[2] != want[2] {

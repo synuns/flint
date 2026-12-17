@@ -118,10 +118,32 @@ func TestRecurrenceReadonly(t *testing.T) {
 		t.Fatalf("읽기 전용 위반: inserted=%d commits=%d", len(f.inserted), len(f.commits))
 	}
 	for _, q := range f.queries {
-		if !strings.HasPrefix(strings.TrimSpace(q), "SELECT") {
-			t.Fatalf("비SELECT 질의: %s", q)
+		trimmed := strings.TrimSpace(q)
+		if !strings.HasPrefix(trimmed, "SELECT") && !strings.HasPrefix(trimmed, "INSERT INTO meta (key, value) VALUES ($1, $2)") {
+			t.Fatalf("비SELECT 질의(카운터 제외): %s", q)
 		}
 	}
+	t.Run("NoInsertsBeyondDailyCounters", func(t *testing.T) {
+		dir := synthRecurrenceRepo(t)
+		f := newTestStore(t)
+		var b bytes.Buffer
+		if code := runRecurrence(context.Background(), f, []string{dir}, store.DefaultThresholds(), &b); code != 0 {
+			t.Fatalf("code %d out %s", code, b.String())
+		}
+		for _, qc := range f.queryLog {
+			trimmed := strings.TrimSpace(qc.SQL)
+			if !strings.HasPrefix(trimmed, "INSERT") {
+				continue
+			}
+			key := ""
+			if len(qc.Args) > 0 {
+				key, _ = qc.Args[0].(string)
+			}
+			if !strings.HasPrefix(trimmed, "INSERT INTO meta") || !strings.HasPrefix(key, "daily:") {
+				t.Fatalf("카운터 외 INSERT 관측: %s args %v", trimmed, qc.Args)
+			}
+		}
+	})
 }
 
 func TestRecurrenceGitFailSkips(t *testing.T) {

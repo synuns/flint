@@ -158,6 +158,7 @@ func silentMeteringKinds(out ReportOutput) []string {
 		counts["dup_gap"] += d.DupGap
 		counts["dup_pattern"] += d.DupPattern
 		counts["dup_vault_digest"] += d.DupVaultDigest
+		counts["dup_curation"] += d.DupCuration
 		counts["brief"] += d.Brief
 		bytes["read"] += d.ReadBytes
 		bytes["hot"] += d.HotBytes

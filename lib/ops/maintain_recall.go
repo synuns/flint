@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -68,6 +69,33 @@ type recallAuditItem struct {
 	Recommend string `json:"recommend"`
 }
 
+type curationClusterStore interface {
+	CurationClusters(ctx context.Context, minCount, minBad int) ([]db.CurationCluster, error)
+}
+
+var landCurationCandidates = knowledge.LandCurationCandidates
+
+type recallAuditCluster struct {
+	Source string `json:"source"`
+	Claim  string `json:"claim"`
+	Count  int    `json:"count"`
+}
+
+func curationProposal(c db.CurationCluster) string {
+	examples := make([]string, 0, 2)
+	for _, tp := range c.EvidenceTopics {
+		if len(examples) == 2 {
+			break
+		}
+		examples = append(examples, clampAgeTopic(render.Text(tp)))
+	}
+	if len(examples) == 0 {
+		return fmt.Sprintf("%s 유입 %s형 %d행 무회상 — 최소 추출 강화 검토", c.Source, c.Claim, c.Count)
+	}
+	return fmt.Sprintf("%s 유입 %s형 %d행 무회상(예: %s) — 최소 추출 강화 검토",
+		c.Source, c.Claim, c.Count, strings.Join(examples, ", "))
+}
+
 func recallAuditRecommend(bad, selfRecalls, floor int) string {
 	if bad < floor {
 		return "hold"
@@ -81,12 +109,16 @@ func recallAuditRecommend(bad, selfRecalls, floor int) string {
 func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, limit int) int {
 	minBad := store.DefaultThresholds().RecallAuditMinBad
 	minRec := store.DefaultThresholds().RecallAuditRecommendMin
+	clusterMin := store.DefaultThresholds().CurationClusterMin
 	if th, err := wire.LoadThresholds(ctx, ms); err == nil {
 		if th.RecallAuditMinBad > 0 {
 			minBad = th.RecallAuditMinBad
 		}
 		if th.RecallAuditRecommendMin > 0 {
 			minRec = th.RecallAuditRecommendMin
+		}
+		if th.CurationClusterMin != 0 {
+			clusterMin = th.CurationClusterMin
 		}
 	}
 	if limit <= 0 {
@@ -130,14 +162,43 @@ func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, l
 		items = items[:limit]
 	}
 
+	var clusters []recallAuditCluster
+	if clusterMin > 0 {
+		if cs, ok := ms.(curationClusterStore); ok {
+			if cc, cerr := cs.CurationClusters(ctx, clusterMin, minBad); cerr == nil {
+				clusters = make([]recallAuditCluster, 0, len(cc))
+				candRecs := make([]map[string]any, 0, len(cc))
+				for _, c := range cc {
+					clusters = append(clusters, recallAuditCluster{Source: c.Source, Claim: c.Claim, Count: c.Count})
+					if c.Count >= clusterMin {
+						candRecs = append(candRecs, map[string]any{
+							"source":   c.Source,
+							"claim":    c.Claim,
+							"count":    c.Count,
+							"evidence": c.Evidence,
+							"proposal": curationProposal(c),
+						})
+					}
+				}
+				if len(candRecs) > 0 {
+					if _, lerr := landCurationCandidates(ctx, ms, candRecs); lerr != nil {
+						fmt.Fprintf(os.Stderr, "[flint] curation candidate accrual: %v\n", lerr)
+					}
+				}
+			}
+		}
+	}
+
 	knowledge.BumpCurationCounter(ctx, ms, "recall_audit_listed", len(items))
 	out, mErr := json.Marshal(struct {
-		Status  string            `json:"status"`
-		MinBad  int               `json:"min_bad"`
-		Count   int               `json:"count"`
-		Items   []recallAuditItem `json:"items"`
-		Summary string            `json:"summary"`
+		Status   string               `json:"status"`
+		MinBad   int                  `json:"min_bad"`
+		Count    int                  `json:"count"`
+		Items    []recallAuditItem    `json:"items"`
+		Summary  string               `json:"summary"`
+		Clusters []recallAuditCluster `json:"clusters,omitempty"`
 	}{Status: "recall-audit", MinBad: minBad, Count: len(items), Items: items,
+		Clusters: clusters,
 		Summary: fmt.Sprintf("%d bad-recall row(s) (min %d) — dispose via maintain --invalidate/--supersede/--reaffirm (approval required)",
 			len(items), minBad)})
 	if mErr != nil {

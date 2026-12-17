@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -834,8 +835,11 @@ func TestReclassifyCommitMessage(t *testing.T) {
 
 func TestCurationCounterKindsV1170(t *testing.T) {
 
-	if len(curationCounterKinds) != 16 {
-		t.Fatalf("curationCounterKinds count=%d, want 16", len(curationCounterKinds))
+	if len(curationCounterKinds) != 17 {
+		t.Fatalf("curationCounterKinds count=%d, want 17", len(curationCounterKinds))
+	}
+	if !curationCounterKinds["recurrence_recurred"] {
+		t.Errorf("curationCounterKinds에 %q 미등록", "recurrence_recurred")
 	}
 	for _, k := range []string{"correction_approved", "gap_approved", "survived_sessions"} {
 		if !curationCounterKinds[k] {
@@ -844,5 +848,12 @@ func TestCurationCounterKindsV1170(t *testing.T) {
 	}
 	if curationCounterKinds["typo_kind"] {
 		t.Error("미지원 종류가 등록된 것으로 집계됨")
+	}
+}
+
+func TestCurationKindsRecurrence(t *testing.T) {
+	kinds := db.MeteringKinds("curation")
+	if !slices.Contains(kinds, "recurrence_recurred") {
+		t.Fatalf("recurrence_recurred 미등록: %v", kinds)
 	}
 }

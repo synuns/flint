@@ -103,7 +103,7 @@ func checkTierCap(r *writeState, n map[string]any) error {
 	return store.CheckTierCap(r.tierCaps, channel, conf)
 }
 
-var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest", "pattern"}
+var sourceRegistry = []string{"hook", "manual", "mcp", "correction", "gap", "vault_digest", "pattern", "curation"}
 
 func sourceList() string { return strings.Join(sourceRegistry, "|") }
 
@@ -212,10 +212,32 @@ func applyCorrectionOrigin(p, n map[string]any) {
 	}
 }
 
+func applySourceTag(p map[string]any, tag string) {
+	switch tags := p["tags"].(type) {
+	case []any:
+		for _, t := range tags {
+			if s, ok := t.(string); ok && s == tag {
+				return
+			}
+		}
+		p["tags"] = append(tags, tag)
+	case []string:
+		for _, s := range tags {
+			if s == tag {
+				return
+			}
+		}
+		p["tags"] = append(tags, tag)
+	default:
+		p["tags"] = []any{tag}
+	}
+}
+
 func applyVaultDigestDefaults(p map[string]any, def float64) {
 	if _, ok := p["confidence"]; !ok {
 		p["confidence"] = def
 	}
+	applySourceTag(p, "vault_digest")
 }
 
 type taskHashLookupStore interface {
@@ -394,6 +416,156 @@ func LandPatternCandidate(ctx context.Context, st wire.Store, rec map[string]any
 		return ids[0], err
 	}
 	return ids[0], nil
+}
+
+const curationTag = "curation"
+
+const curationConfidenceCap = 0.79
+
+const curationTopicPrefix = "캡처 정책: "
+
+const curationSummaryFmt = "무용 클러스터 %d행 — 캡처 정책 후보"
+
+const curationEvidenceCap = 5
+
+func applyCurationDefaults(p map[string]any, def float64) {
+	if _, ok := p["confidence"]; !ok {
+		p["confidence"] = def
+	}
+	switch c := p["confidence"].(type) {
+	case float64:
+		if c > curationConfidenceCap {
+			p["confidence"] = curationConfidenceCap
+		}
+	case int:
+		if float64(c) > curationConfidenceCap {
+			p["confidence"] = curationConfidenceCap
+		}
+	}
+	switch tags := p["tags"].(type) {
+	case []any:
+		for _, t := range tags {
+			if s, ok := t.(string); ok && s == curationTag {
+				return
+			}
+		}
+		p["tags"] = append(tags, curationTag)
+	case []string:
+		for _, s := range tags {
+			if s == curationTag {
+				return
+			}
+		}
+		p["tags"] = append(tags, curationTag)
+	default:
+		p["tags"] = []any{curationTag}
+	}
+}
+
+func curationInts(v any) []int {
+	switch t := v.(type) {
+	case []int:
+		return t
+	case []any:
+		out := make([]int, 0, len(t))
+		for _, e := range t {
+			switch n := e.(type) {
+			case int:
+				out = append(out, n)
+			case float64:
+				out = append(out, int(n))
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func LandCurationCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	ids, err := LandCurationCandidates(ctx, st, []map[string]any{rec})
+	if len(ids) == 0 {
+		return 0, err
+	}
+	return ids[0], err
+}
+
+func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[string]any) ([]int, error) {
+	if len(recs) == 0 {
+		return nil, nil
+	}
+	th := WriteThresholds(ctx, st)
+	ids := make([]int, len(recs))
+	type pending struct {
+		n     map[string]any
+		index int
+	}
+	batch := make([]pending, 0, len(recs))
+	for i, rec := range recs {
+		source, _ := rec["source"].(string)
+		claim, _ := rec["claim"].(string)
+		count := patternInt(rec["count"])
+		proposal, _ := rec["proposal"].(string)
+		evidence := curationInts(rec["evidence"])
+		if len(evidence) > curationEvidenceCap {
+			evidence = evidence[:curationEvidenceCap]
+		}
+		topic := curationTopicPrefix + source + " " + claim
+		axes := map[string]any{"source": source, "claim": claim}
+		h := store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+		}))
+		if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+			ids[i] = meta.ID
+			continue
+		}
+		n := store.Normalize("knowledge", map[string]any{
+			"topic":      topic,
+			"summary":    fmt.Sprintf(curationSummaryFmt, count),
+			"tags":       []any{curationTag},
+			"confidence": th.CurationConfidence,
+			"claim":      "decision",
+			"payload": map[string]any{
+				"claim":    "decision",
+				"axes":     axes,
+				"count":    count,
+				"evidence": evidence,
+				"proposal": proposal,
+			},
+		})
+		n["kind"] = "knowledge"
+		n["content_hash"] = h
+		n["status"] = store.StatusPending
+		batch = append(batch, pending{n: n, index: i})
+	}
+	if len(batch) == 0 {
+		return ids, nil
+	}
+	rows := make([]map[string]any, 0, len(batch))
+	for _, b := range batch {
+		rows = append(rows, b.n)
+	}
+	newIDs, err := st.InsertBatch(ctx, rows)
+	if err != nil {
+		return ids, err
+	}
+	for j, b := range batch {
+		if j < len(newIDs) {
+			ids[b.index] = newIDs[j]
+		}
+	}
+	if cs, ok := st.(UsageCountStore); ok {
+		_ = cs.RecordUsageCount(ctx, "write", "curation", len(batch))
+	} else {
+		for i := 0; i < len(batch); i++ {
+			RecordUsage(ctx, st, "write", "curation")
+		}
+	}
+	if _, err := st.Commit(ctx, "knowledge: curation candidate (capture policy)"); err != nil {
+		return ids, err
+	}
+	return ids, nil
 }
 
 const gapCandidateConfidence = 0.4
@@ -1004,6 +1176,14 @@ func (r *writeState) validateAndDedupe() int {
 			applyVaultDigestDefaults(p, r.th.VaultDigestConfidence)
 		}
 
+		if r.source == sourceHook && r.kind == "knowledge" {
+			applySourceTag(p, sourceHook)
+		}
+
+		if r.source == "mcp" && r.kind == "knowledge" {
+			applySourceTag(p, "mcp")
+		}
+
 		if r.source == "pattern" && r.kind == "knowledge" {
 			applyPatternDefaults(p, r.th.PatternConfidence)
 			attachPatternTaskHash(r.ctx, r.st, p, r.session)
@@ -1013,6 +1193,10 @@ func (r *writeState) validateAndDedupe() int {
 					r.suggested[i] = true
 				}
 			}
+		}
+
+		if r.source == "curation" && r.kind == "knowledge" {
+			applyCurationDefaults(p, r.th.CurationConfidence)
 		}
 
 		if se := validateFieldBytes(p); se != nil {

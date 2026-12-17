@@ -492,3 +492,46 @@ func TestTaskLearnThresholdsOverride(t *testing.T) {
 		t.Errorf("불량값 폴백=%d/%v/%d, want 3/0.6/3", bad.TaskRepeatMin, bad.PatternConfidence, bad.StateEchoMax)
 	}
 }
+
+func TestCurationThresholds(t *testing.T) {
+	th := DefaultThresholds()
+	if th.CurationClusterMin != 3 || th.CurationConfidence != 0.6 {
+		t.Fatalf("기본값 불일치: %+v", th)
+	}
+}
+
+func TestCurationThresholdsMeta(t *testing.T) {
+	if m, ok := ThresholdMetaByKey("curation_cluster_min"); !ok || m.Default != 3 || m.Type != "int-neg" {
+		t.Errorf("curation_cluster_min 메타=%+v ok=%v, want 기본 3·int-neg", m, ok)
+	}
+	if m, ok := ThresholdMetaByKey("curation_confidence"); !ok || m.Default != 0.6 || m.Type != "ratio" {
+		t.Errorf("curation_confidence 메타=%+v ok=%v, want 기본 0.6·ratio", m, ok)
+	}
+}
+
+func TestCurationThresholdsOverride(t *testing.T) {
+	th, err := ParseThresholds([][2]any{
+		{"curation_cluster_min", "-1"},
+		{"curation_confidence", "0.9"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if th.CurationClusterMin != -1 {
+		t.Errorf("curation_cluster_min 오버라이드=%d, want -1", th.CurationClusterMin)
+	}
+	if th.CurationConfidence != 0.9 {
+		t.Errorf("curation_confidence 오버라이드=%v, want 0.9", th.CurationConfidence)
+	}
+
+	bad, err := ParseThresholds([][2]any{
+		{"curation_cluster_min", "-2"},
+		{"curation_confidence", "1.5"},
+	})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.CurationClusterMin != 3 || bad.CurationConfidence != 0.6 {
+		t.Errorf("불량값 폴백=%d/%v, want 3/0.6", bad.CurationClusterMin, bad.CurationConfidence)
+	}
+}

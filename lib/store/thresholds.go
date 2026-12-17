@@ -119,6 +119,10 @@ type Thresholds struct {
 
 	RetrospectRecurrenceMinDice float64
 	RetrospectRecurrenceMinDays int
+
+	CurationClusterMin int
+
+	CurationConfidence float64
 }
 
 type ThresholdMeta struct {
@@ -235,6 +239,10 @@ var thresholdMetas = []ThresholdMeta{
 	{"RetrospectMinRunes", "retrospect_min_runes", 40, "int", true, false, "retrospect candidate min body runes", ""},
 	{"RetrospectRecurrenceMinDice", "retrospect_recurrence_min_dice", 0.45, "ratio", true, false, "retrospect --recurrence subject match floor", ""},
 	{"RetrospectRecurrenceMinDays", "retrospect_recurrence_min_days", 30, "int", true, false, "retrospect --recurrence verdict window days", ""},
+
+	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit curation cluster candidate accrual floor", ""},
+
+	{"CurationConfidence", "curation_confidence", 0.6, "ratio", true, false, "write curation source default confidence", ""},
 }
 
 var thresholdIntRanges = map[string][2]int{
