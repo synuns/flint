@@ -253,3 +253,37 @@ func TestStateOpenEcho(t *testing.T) {
 		}
 	})
 }
+
+func TestStateOpenDefaultsGuard(t *testing.T) {
+	task := "릴리스 게이트 확인"
+	injectLand(t)
+
+	t.Run("메타 부재 신규 DB는 기본 임계로 echo·적립", func(t *testing.T) {
+		f := &echoStoreFake{instances: 3}
+		landCallsReset()
+		m := echoOpen(t, f, task)
+		calls := landCallsReset()
+		if len(f.procLimits) != 1 || f.procLimits[0] != 3 {
+			t.Fatalf("절차 조회 limit=%v, want 기본 state_echo_max=3", f.procLimits)
+		}
+		if len(calls) != 1 {
+			t.Fatalf("land 호출=%d회, want 1(기본 task_repeat_min=3 적립)", len(calls))
+		}
+		if m["instances"] != float64(3) {
+			t.Fatalf("instances=%v, want 3", m["instances"])
+		}
+	})
+
+	t.Run("임계를 건너뛴 카운트도 적립", func(t *testing.T) {
+		f := echoFake(&echoStoreFake{instances: 5})
+		landCallsReset()
+		echoOpen(t, f, task)
+		calls := landCallsReset()
+		if len(calls) != 1 {
+			t.Fatalf("land 호출=%d회, want 1(5는 임계 3 이상)", len(calls))
+		}
+		if calls[0]["instances"] != 5 {
+			t.Fatalf("land instances=%v, want 5", calls[0]["instances"])
+		}
+	})
+}

@@ -145,9 +145,17 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 		task, _ := rec["task"].(string)
 		hash := db.WorkStateHash(db.NormalizeWorkTask(task))
 		th := loadThresholdsOnce(ctx, st)
+		echoMax := th.StateEchoMax
+		if echoMax <= 0 {
+			echoMax = store.DefaultThresholds().StateEchoMax
+		}
+		repeatMin := th.TaskRepeatMin
+		if repeatMin == 0 {
+			repeatMin = store.DefaultThresholds().TaskRepeatMin
+		}
 		if instances, ierr := ts.TaskInstanceCount(ctx, hash); ierr == nil {
 			fmt.Fprintf(&b, ",\"instances\":%d", instances)
-			procs, perr := ts.ProceduresForTask(ctx, hash, th.StateEchoMax)
+			procs, perr := ts.ProceduresForTask(ctx, hash, echoMax)
 			if perr == nil {
 				b.WriteString(",\"procedures\":[")
 				ids := make([]int, 0, len(procs))
@@ -161,7 +169,7 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 				b.WriteString("]")
 				if len(ids) > 0 {
 					_ = ts.MarkProceduresRecalled(ctx, ids)
-				} else if status == "open" && th.TaskRepeatMin > 0 && instances == th.TaskRepeatMin {
+				} else if status == "open" && repeatMin > 0 && instances >= repeatMin {
 					_, _ = landPatternCandidate(ctx, st, map[string]any{
 						"task":      task,
 						"task_hash": hash,
