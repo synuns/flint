@@ -336,6 +336,27 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   report-only — disposition stays with the approval-required maintain
   subcommands (the decay-audit pattern; re-confirm is excluded and
   planned for v1.40.0).
+- Recall-audit clusters (curation meta loop): the recall-audit response
+  gains an **optional additive `clusters` field** — useless-row
+  aggregation by (source × claim), each
+  `{"source":S,"claim":C,"count":N,"bad_recall":N,"evidence":[ids]}`
+  (evidence capped at 5 ids, ascending). Existing fields (status ·
+  min_bad · count · items · summary) and exit codes are unchanged; an
+  aggregation failure omits the field only. When a cluster's count
+  reaches `curation_cluster_min` (default 3, **-1 disables**, int-neg),
+  one pending meta candidate accrues — `source=curation`,
+  `claim='decision'`, topic `캡처 정책: <source> <claim>`, payload
+  {axes, count, evidence, `proposal` (a capture-contract amendment
+  sentence)} — idempotent by lookupHash (hash input topic+axes+
+  confidence; count·evidence excluded, so accumulation never
+  re-accrues). A candidate accrual failure is ignored — the
+  recommendation output is unchanged. Machine-deposited proposals are
+  advisory: the SKILL.md capture-contract reflection is a human/agent
+  read (no machine doc edits). Companion observation: each
+  `retrospect --recurrence` `recurred` verdict bumps the curation
+  counter `recurrence_recurred` (the JSONL output is unchanged) —
+  recurrence evidence joins the same curation account without a new
+  command surface.
 - Read recall signal (v1.39.0): the `read` fallback re-ranking fuses
   each row's recall count as one additive RRF signal (the fifth, after
   match · read_count · jamo · topic — recall-proven rows rank higher on
@@ -401,6 +422,7 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   | `gap` | machine channel — recall-failure accumulation crossing `gap_query_threshold`, tag `gap-candidate` | 0.4 |
   | `vault_digest` | vault document digestion — claim-granularity summary deposit after touching the vault original (raw copy refused) | 0.6 (`vault_digest_confidence`) |
   | `pattern` | machine channel — task-recurrence threshold crossing (state-open instance count reaching `task_repeat_min`), stub candidate; also the agent channel for real procedure writes carrying `task_hash`, tag `pattern` | 0.6 (`pattern_confidence`) |
+  | `curation` | machine channel — useless-knowledge cluster crossing `curation_cluster_min` on recall-audit, meta candidate with a payload.proposal capture-contract sentence, tag `curation` | 0.6 (`curation_confidence`) |
 
   `flint-plugin/hooks/correction_filter.sh` is a shell filter and cannot
   read the Go registry — its correction-marker list stays a separate

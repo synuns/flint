@@ -458,8 +458,8 @@ never blocks operation.
 ### diagnose metering_silent — coverage (A5)
 
 The registry-vs-observed set difference (the Prometheus `absent()`
-convention): the unified observation-kind registry (34 keys — usage 15 ·
-curation 16 · bytes 3) minus the report window sums. Registered kinds
+convention): the unified observation-kind registry (35 keys — usage 15 ·
+curation 17 · bytes 3) minus the report window sums. Registered kinds
 with a zero total over the 30-day window (a code constant — no
 thresholds key, TUNING §2) are dead-wiring candidates, reported
 group-qualified ("usage:dup_mcp"). Informational guidance only — a
@@ -564,6 +564,24 @@ snapshot's ` procedure=#K` prefix is read-only — it does **not**
 account as recall (per-injection accounting would make decay
 impossible), preserving the hot-hint exemption convention.
 
+## 4.13 Curation meta loop — useless clusters (curation counters)
+
+The curation meta loop's observations land on the existing curation
+counter family — Tier 1 by construction (a passive count of code
+paths, no session linkage, correlation never claimed). Useless-row
+(source × claim) clusters surfaced by `maintain --recall-audit`, the
+curation candidates accrued past `curation_cluster_min`, and
+`retrospect --recurrence` recurred verdicts (counter
+`recurrence_recurred`) all bump the same `curation:*` flat counters,
+so they join the §4.9 dead-wiring coverage check with **no new metric
+registered** — the loop's evidence reading is a candidate count vs
+disposition (expire vs promote vs contract-adopted), a review-queue
+judgment delegated to the human/agent read, never an automated
+effect claim. The payload.proposal reflection into the capture
+contract is by design unmeasured here: its observable is the next
+cycle's cluster count, not a conversion ratio (§5.1 — no
+counterfactual).
+
 ## 5. Prohibitions
 
 1. Never report read/write volumes as effect (principle 2).
@@ -639,6 +657,7 @@ measured operational numbers are cited (§5.4).
 | `curation:merge_audit_pairs` | maintain --dup audit — merged pairs (maintain_dup.go) | daily_retention_days (default 14) |
 | `curation:recall_audit_listed` | maintain --recall-audit — listed items (maintain_recall.go) | daily_retention_days (default 14) |
 | `curation:recall_audit_disposed` | maintain --recall-audit — disposed items | daily_retention_days (default 14) |
+| `curation:recurrence_recurred` | retrospect --recurrence path — recurred verdicts (curation meta loop observation) | daily_retention_days (default 14) |
 | `bytes:read` | read surface output bytes (RecordBytes, stored as `read_bytes`) | daily_retention_days (default 14) |
 | `bytes:hot` | hot surface output bytes (stored as `hot_bytes`) | daily_retention_days (default 14) |
 | `bytes:brief` | brief surface output bytes (stored as `brief_bytes`) | daily_retention_days (default 14) |
