@@ -12,13 +12,13 @@ import (
 )
 
 func TestHotHeadline(t *testing.T) {
-	if got := hotHeadline("normal", 20, 7, 3, nil); got != "[flint] active 20 · pending 7 · recent decisions 3 — expand: flint hot --full" {
+	if got := hotHeadline("normal", 20, 7, 3, nil, 0, 0); got != "[flint] active 20 · pending 7 · recent decisions 3 — expand: flint hot --full" {
 		t.Errorf("normal 헤드라인 = %q", got)
 	}
-	if got := hotHeadline("minimal", 20, 7, 3, []string{"x"}); got != "[flint] active 20 · pending 7" {
+	if got := hotHeadline("minimal", 20, 7, 3, []string{"x"}, 0, 0); got != "[flint] active 20 · pending 7" {
 		t.Errorf("minimal 헤드라인 = %q", got)
 	}
-	if got := hotHeadline("other", 1, 2, 3, nil); !strings.Contains(got, "expand") {
+	if got := hotHeadline("other", 1, 2, 3, nil, 0, 0); !strings.Contains(got, "expand") {
 		t.Errorf("미확인 프로파일 = normal 취급 아님: %q", got)
 	}
 }
@@ -258,17 +258,17 @@ func TestHotFullSuffixSurvivorMatchesOutput(t *testing.T) {
 
 func TestHotHeadlineTopics(t *testing.T) {
 	withT := []string{"doltgres 포트 충돌", "CI 멱등 가드", "seed DSN 가드"}
-	got := hotHeadline("normal", 5, 2, 3, withT)
+	got := hotHeadline("normal", 5, 2, 3, withT, 0, 0)
 	want := "[flint] active 5 · pending 2 · recent decisions: doltgres 포트 충돌 · CI 멱등 가드 · seed DSN 가드 — recall: flint read <query>"
 	if got != want {
 		t.Fatalf("헤드라인=%q\nwant=%q", got, want)
 	}
 
-	if got := hotHeadline("normal", 5, 2, 0, nil); got != "[flint] active 5 · pending 2 · recent decisions 0 — expand: flint hot --full" {
+	if got := hotHeadline("normal", 5, 2, 0, nil, 0, 0); got != "[flint] active 5 · pending 2 · recent decisions 0 — expand: flint hot --full" {
 		t.Fatalf("빈 주제 폴백=%q", got)
 	}
 
-	if got := hotHeadline("minimal", 5, 2, 3, withT); got != "[flint] active 5 · pending 2" {
+	if got := hotHeadline("minimal", 5, 2, 3, withT, 0, 0); got != "[flint] active 5 · pending 2" {
 		t.Fatalf("minimal=%q", got)
 	}
 }

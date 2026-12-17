@@ -117,6 +117,26 @@ func IsConflictGroup(g db.ConflictGroup, dupThreshold float64) bool {
 	return false
 }
 
+func CountConflictPairs(ctx context.Context, cs ConflictStore, limit int) (int, error) {
+	groups, err := cs.ConflictGroups(ctx, limit)
+	if err != nil {
+		return 0, err
+	}
+	th := store.DefaultThresholds()
+	if ws, ok := cs.(wire.Store); ok {
+		if loaded, lErr := wire.LoadThresholds(ctx, ws); lErr == nil {
+			th = loaded
+		}
+	}
+	n := 0
+	for _, g := range groups {
+		if IsConflictGroup(g, th.ConflictDupThreshold) {
+			n++
+		}
+	}
+	return n, nil
+}
+
 func maintainConflictSuspects(ctx context.Context, cs ConflictStore, stdout io.Writer, limit int) int {
 	groups, err := cs.ConflictGroups(ctx, limit)
 	if err != nil {
