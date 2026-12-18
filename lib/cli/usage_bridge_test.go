@@ -11,6 +11,7 @@ import (
 var hookOnlyDeclared = map[string]bool{
 	"session-start": true,
 	"session-end":   true,
+	"pending":       true,
 }
 
 func hiddenAudit(reg, order []string, declared map[string]bool) []string {

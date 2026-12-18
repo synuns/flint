@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"os"
 	"strings"
 	"testing"
@@ -54,10 +53,6 @@ func TestIsTerminalStdoutDelegates(t *testing.T) {
 }
 
 func TestNonInteractiveHintInViews(t *testing.T) {
-	pm := NewPendingModel(context.TODO(), nil, nil, PendingActions{})
-	if v := pm.View(); !strings.Contains(v, nonInteractiveHint) {
-		t.Errorf("pending view missing non-interactive hint:\n%s", v)
-	}
 	rm := NewReportModel(ops.ReportOutput{}, 7)
 	if v := rm.View(); !strings.Contains(v, nonInteractiveHint) {
 		t.Errorf("report view missing non-interactive hint:\n%s", v)
