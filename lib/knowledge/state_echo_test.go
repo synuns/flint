@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/synuns/flint/lib/db"
+	"github.com/synuns/flint/lib/store"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -284,6 +285,73 @@ func TestStateOpenDefaultsGuard(t *testing.T) {
 		}
 		if calls[0]["instances"] != 5 {
 			t.Fatalf("land instances=%v, want 5", calls[0]["instances"])
+		}
+	})
+}
+
+func TestStateOpenEchoDisable(t *testing.T) {
+	task := "릴리스 게이트 확인"
+	injectLand(t)
+	metaFake := func(min, echo string) *echoStoreFake {
+		f := &echoStoreFake{
+			instances: 5,
+			procs:     []db.ProcMatch{{ID: 41, Topic: "릴리스 게이트 절차"}},
+		}
+		f.queryFn = func(sql string, args []any) ([][]any, error) {
+			if strings.Contains(sql, "FROM meta") {
+				return [][]any{{"task_repeat_min", min}, {"state_echo_max", echo}}, nil
+			}
+			return nil, nil
+		}
+		return f
+	}
+	assertEchoSilent := func(t *testing.T, f *echoStoreFake, m map[string]any) {
+		t.Helper()
+		if _, ok := m["instances"]; ok {
+			t.Fatalf("instances 필드 존재=%v, want 생략", m)
+		}
+		if _, ok := m["procedures"]; ok {
+			t.Fatalf("procedures 필드 존재=%v, want 생략", m)
+		}
+		if len(f.procLimits) != 0 {
+			t.Fatalf("절차 조회=%d회, want 0(echo off)", len(f.procLimits))
+		}
+		if len(f.recalled) != 0 {
+			t.Fatalf("회상 계상=%d회, want 0(recall_events 미적립)", len(f.recalled))
+		}
+	}
+	t.Run("task_repeat_min=-1은 echo·적립 전부 차단", func(t *testing.T) {
+		f := metaFake("-1", "3")
+		landCallsReset()
+		m := echoOpen(t, f, task)
+		assertEchoSilent(t, f, m)
+		if calls := landCallsReset(); len(calls) != 0 {
+			t.Fatalf("land 호출=%d회, want 0", len(calls))
+		}
+	})
+	t.Run("state_echo_max=-1도 echo 차단", func(t *testing.T) {
+		restore := store.ThresholdMetasReplaceForTest(store.ThresholdMeta{
+			Field: "StateEchoMax", Key: "state_echo_max", Default: 3,
+			Type: "int-neg", Desc: "state open echo cap",
+		})
+		defer restore()
+		f := metaFake("3", "-1")
+		landCallsReset()
+		m := echoOpen(t, f, task)
+		assertEchoSilent(t, f, m)
+		if calls := landCallsReset(); len(calls) != 0 {
+			t.Fatalf("land 호출=%d회, want 0(echo 블록 전체 스킵)", len(calls))
+		}
+	})
+	t.Run("state_echo_max=0은 기존 fresh-DB 폴백 유지", func(t *testing.T) {
+		f := metaFake("3", "0")
+		landCallsReset()
+		m := echoOpen(t, f, task)
+		if m["instances"] != float64(5) {
+			t.Fatalf("instances=%v, want 5", m["instances"])
+		}
+		if len(f.procLimits) != 1 || f.procLimits[0] != 3 {
+			t.Fatalf("절차 조회 limit=%v, want 폴백 기본 3", f.procLimits)
 		}
 	})
 }

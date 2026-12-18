@@ -339,8 +339,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
 - Recall-audit clusters (curation meta loop): the recall-audit response
   gains an **optional additive `clusters` field** — useless-row
   aggregation by (source × claim), each
-  `{"source":S,"claim":C,"count":N,"bad_recall":N,"evidence":[ids]}`
-  (evidence capped at 5 ids, ascending). Existing fields (status ·
+  `{"source":S,"claim":C,"count":N}` (the DB-side
+  `bad_recall`·`evidence` columns feed candidate accrual but are not
+  part of the response serialization). Existing fields (status ·
   min_bad · count · items · summary) and exit codes are unchanged; an
   aggregation failure omits the field only. When a cluster's count
   reaches `curation_cluster_min` (default 3, **-1 disables**, int-neg),
@@ -357,6 +358,23 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   counter `recurrence_recurred` (the JSONL output is unchanged) —
   recurrence evidence joins the same curation account without a new
   command surface.
+- Curation sharpening (re-observation): re-running the audit now feeds
+  existing candidates instead of re-snapshotting. ① **L1 accrual** —
+  a pending curation candidate gets its summary refreshed with the new
+  count and latest observation date (the gap `UpdatePendingSummary`
+  convention; the payload stays the first snapshot; an active row is
+  never directly updated — its fresh accruals land as new candidates
+  and chain via the existing `maintain --supersede`). ② **L2
+  split** — when a cluster's evidence topics divide by most-frequent
+  content-word anchoring into ≥ 2 groups of `curation_split_min`
+  (default 3, **-1 disables**, int-neg) rows each, sub-candidates
+  accrue: topic `캡처 정책: <source> <claim> — <subpattern>`, payload
+  carrying `subpattern` and `parent_id` (the owning L1 candidate) —
+  idempotent (hash input adds subpattern). A `refines` relation is
+  **never auto-inserted**: the reviewing agent attaches it via write
+  `relations` (the v1.47 no-machine-insertion norm). The audit
+  response and exit codes are unchanged — refreshes and splits are
+  observed through the candidate rows themselves.
 - Read recall signal (v1.39.0): the `read` fallback re-ranking fuses
   each row's recall count as one additive RRF signal (the fifth, after
   match · read_count · jamo · topic — recall-proven rows rank higher on
