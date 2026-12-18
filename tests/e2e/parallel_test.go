@@ -32,7 +32,7 @@ func TestParallel8WritersAllCommitted(t *testing.T) {
 	warmup := exec.Command(bin, "write", "knowledge")
 	warmup.Env = os.Environ()
 	warmup.Stdin = strings.NewReader(
-		`{"topic":"e2e-par-warmup","summary":"병렬 웜업","confidence":0.9}`)
+		`{"topic":"e2e-par-warmup","summary":"병렬 웜업 표본 행","confidence":0.9}`)
 	if werr := warmupRun(warmup); werr != nil {
 
 		pool := mustDB(t)

@@ -349,7 +349,7 @@ func TestWriteCommitted(t *testing.T) {
 
 	topic := fmt.Sprintf("t-%s-%d", t.Name(), time.Now().UnixNano())
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+topic+`","summary":"s","confidence":0.9,"tags":["b","a"]}`)
+		`{"topic":"`+topic+`","summary":"cli-demo-s","confidence":0.9,"tags":["b","a"]}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -374,7 +374,7 @@ func TestWriteCommitted(t *testing.T) {
 	if rec["domain"] != "main" {
 		t.Fatalf("domain 기본값=%v, want main", rec["domain"])
 	}
-	if len(f.commits) != 1 || !strings.HasPrefix(f.commits[0], "knowledge: s") {
+	if len(f.commits) != 1 || !strings.HasPrefix(f.commits[0], "knowledge: cli-demo-s") {
 		t.Fatalf("커밋 메시지=%v", f.commits)
 	}
 }
@@ -385,7 +385,7 @@ func TestWritePendingBoundary(t *testing.T) {
 
 	topic := fmt.Sprintf("t-%s-%d", t.Name(), time.Now().UnixNano())
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+topic+`","summary":"s","confidence":0.79}`)
+		`{"topic":"`+topic+`","summary":"cli-demo-s","confidence":0.79}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0", code)
 	}
@@ -401,7 +401,7 @@ func TestWriteDuplicateExit0(t *testing.T) {
 	f := &fakeStore{exists: true}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"t","summary":"s","confidence":0.9}`)
+		`{"topic":"dt","summary":"cli-demo-s","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0", code)
 	}
@@ -481,7 +481,7 @@ func TestWriteWarnsDroppedKeys(t *testing.T) {
 func TestWriteValidationExit3(t *testing.T) {
 	f := &fakeStore{}
 	withFake(t, f)
-	out, code := mustRun(t, []string{"write", "knowledge"}, `{"topic":"t"}`)
+	out, code := mustRun(t, []string{"write", "knowledge"}, `{"topic":"tv-demo"}`)
 	if code != 3 {
 		t.Fatalf("exit=%d, want 3", code)
 	}
@@ -509,7 +509,7 @@ func TestRetriesExhaustedExit1(t *testing.T) {
 
 	topic := fmt.Sprintf("t-%s-%d", t.Name(), time.Now().UnixNano())
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+topic+`","summary":"s","confidence":0.9}`)
+		`{"topic":"`+topic+`","summary":"cli-demo-s","confidence":0.9}`)
 	if code != 1 {
 		t.Fatalf("exit=%d, want 1; out=%s", code, out)
 	}

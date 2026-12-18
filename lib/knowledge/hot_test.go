@@ -322,7 +322,7 @@ func TestHotVolImmutableExemptFromDecay(t *testing.T) {
 
 func TestWriteColonTokenHardBlock(t *testing.T) {
 	out, code := run(t, &fakeStore{}, []string{"knowledge"},
-		`{"topic":"t2-guard-a","summary":"합성","tags":["foo:bar"],"confidence":0.9}`)
+		`{"topic":"t2-guard-a","summary":"합성 요약 문자열","tags":["foo:bar"],"confidence":0.9}`)
 	if code != 3 {
 		t.Fatalf("콜론 미등록 태그 exit = %d, want 3: %s", code, out)
 	}
@@ -330,7 +330,7 @@ func TestWriteColonTokenHardBlock(t *testing.T) {
 		t.Errorf("거부 메시지 누락: %s", out)
 	}
 	out, code = run(t, &fakeStore{}, []string{"knowledge"},
-		`{"topic":"t2-guard-b","summary":"합성","tags":["xxx"],"confidence":0.9}`)
+		`{"topic":"t2-guard-b","summary":"합성 요약 문자열","tags":["xxx"],"confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("무콜론 미등록 태그 exit = %d, want 0(경고 유지): %s", code, out)
 	}
@@ -338,12 +338,64 @@ func TestWriteColonTokenHardBlock(t *testing.T) {
 		t.Errorf("경고 메시지 누락: %s", out)
 	}
 	out, code = run(t, &fakeStore{}, []string{"knowledge"},
-		`{"topic":"t2-guard-c","summary":"합성","tags":["vol:immutable"],"confidence":0.9}`)
+		`{"topic":"t2-guard-c","summary":"합성 요약 문자열","tags":["vol:immutable"],"confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("사전 등록 vol 태그 exit = %d, want 0: %s", code, out)
 	}
 	if strings.Contains(out, "unknown tag") || strings.Contains(out, "rejected tag") {
 		t.Errorf("사전 등록 태그에 경고·거부 잔존: %s", out)
+	}
+}
+
+func TestHotHeadlineConflictSuffix(t *testing.T) {
+	got := HotHeadline("normal", 5, 2, 3, nil, 5, 2)
+	want := "[flint] active 5 · pending 2 · oldest pending +5d · conflict 2 · recent decisions 3 — expand: flint hot --full"
+	if got != want {
+		t.Fatalf("헤드라인 = %q, want %q", got, want)
+	}
+	zero := HotHeadline("normal", 5, 0, 3, nil, 0, 0)
+	if strings.Contains(zero, "conflict") {
+		t.Errorf("conflict 0 미표시 위반: %q", zero)
+	}
+}
+
+func TestHotHeadlineOldestPendingSuffix(t *testing.T) {
+	got := HotHeadline("normal", 5, 2, 3, nil, 5, 0)
+	if !strings.Contains(got, "· oldest pending +5d") {
+		t.Errorf("최고령 pending 접미 누락: %q", got)
+	}
+	zero := HotHeadline("normal", 5, 0, 3, nil, 0, 0)
+	if strings.Contains(zero, "oldest pending") {
+		t.Errorf("oldest 0 미표시 위반: %q", zero)
+	}
+}
+
+func TestHotMinimalUnchanged(t *testing.T) {
+	if got := HotHeadline("minimal", 5, 2, 3, []string{"x"}, 9, 4); got != "[flint] active 5 · pending 2" {
+		t.Fatalf("minimal 골든 파손: %q", got)
+	}
+}
+
+func TestHotOldestPendingDays(t *testing.T) {
+	now := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	rows := [][]any{
+		{"decision", "d", "s", now.Add(-40 * 24 * time.Hour), 7, 3, nil, nil},
+		{"pending", "p-3d", "s", now.Add(-3 * 24 * time.Hour), 8, 0, nil, nil},
+		{"pending", "p-9d", "s", now.Add(-9 * 24 * time.Hour), 9, 2, nil, nil},
+		{"pending", "p-half", "s", now.Add(-60 * time.Hour), 10, 1, nil, nil},
+		{"pending", "p-badts", "s", "not-a-time", 11, 0, nil, nil},
+	}
+	if got := hotOldestPendingDays(rows, now); got != 9 {
+		t.Fatalf("hotOldestPendingDays = %d, want 9(pending 최대·decision 제외·반나절 버림)", got)
+	}
+	full := [][]any{
+		{"pending", "p-va", "s", now.Add(-1 * 24 * time.Hour), 12, now.Add(-20 * 24 * time.Hour), nil, nil, nil, nil},
+	}
+	if got := hotOldestPendingDays(full, now); got != 20 {
+		t.Fatalf("valid_at 우선 경로 = %d, want 20", got)
+	}
+	if got := hotOldestPendingDays(nil, now); got != 0 {
+		t.Fatalf("빈 행 = %d, want 0", got)
 	}
 }
 

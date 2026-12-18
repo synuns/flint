@@ -104,7 +104,7 @@ func TestSourceTagAttachment(t *testing.T) {
 	}
 	for _, c := range cases {
 		f := &fakeStore{}
-		in := `{"topic":"데모 캡처","summary":"합성 데모 행","claim":"event","confidence":0.7,"tags":["demo"]}`
+		in := `{"topic":"데모 캡처","summary":"합성 데모 표본 행","claim":"event","confidence":0.7,"tags":["demo"]}`
 		out, code := run(t, f, []string{"knowledge", "--source", c.source}, in)
 		if code != 0 {
 			t.Fatalf("%s exit=%d, want 0; out=%s", c.source, code, out)

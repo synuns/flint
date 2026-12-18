@@ -16,7 +16,7 @@ func TestWriteConsumesConfFloor(t *testing.T) {
 	f := &fakeStore{rows: [][]any{{"conf_floor", "0.6"}}}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+uniqTopic(t)+`","summary":"s","confidence":0.7}`)
+		`{"topic":"`+uniqTopic(t)+`","summary":"floor-demo-s","confidence":0.7}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -24,7 +24,7 @@ func TestWriteConsumesConfFloor(t *testing.T) {
 		t.Fatalf("claim 없는 write는 conf 무관 pending 강제=%v, want pending", f.inserted)
 	}
 	out, code = mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+uniqTopic(t)+`","summary":"s","confidence":0.7,"claim":"decision"}`)
+		`{"topic":"`+uniqTopic(t)+`","summary":"floor-demo-s","confidence":0.7,"claim":"decision"}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -37,7 +37,7 @@ func TestWriteConfFloorLoadFailureKeepsDefault(t *testing.T) {
 	f := &fakeStore{queryErr: errors.New("meta down")}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+uniqTopic(t)+`","summary":"s","confidence":0.7}`)
+		`{"topic":"`+uniqTopic(t)+`","summary":"floor-demo-s","confidence":0.7}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -50,7 +50,7 @@ func TestWriteConfFloorZeroAccepted(t *testing.T) {
 	f := &fakeStore{rows: [][]any{{"conf_floor", "0"}}}
 	withFake(t, f)
 	out, code := mustRun(t, []string{"write", "knowledge"},
-		`{"topic":"`+uniqTopic(t)+`","summary":"s","confidence":0.5,"claim":"procedure"}`)
+		`{"topic":"`+uniqTopic(t)+`","summary":"floor-demo-s","confidence":0.5,"claim":"procedure"}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}

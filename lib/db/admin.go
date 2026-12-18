@@ -1087,6 +1087,48 @@ func (r *Repo) ensureSchemaV23(ctx context.Context) error {
 
 const DoltLogRecentMessages = `SELECT message FROM dolt_log ORDER BY commit_order DESC LIMIT 3`
 
+func (r *Repo) EnsureSchemaV24(ctx context.Context) error {
+	return Retry(ctx, func() error { return r.ensureSchemaV24(ctx) }, gateRetryBackoff)
+}
+
+func (r *Repo) ensureSchemaV24(ctx context.Context) error {
+	var version string
+	err := r.pool.QueryRow(ctx,
+		`SELECT value FROM meta WHERE key = 'schema_version'`).Scan(&version)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !isPgCode(err, "42P01") {
+		return fmt.Errorf("schema v24: check version: %w", err)
+	}
+	if isPgCode(err, "42P01") {
+		return nil
+	}
+	if n, perr := strconv.Atoi(version); perr == nil && n >= 24 {
+		return nil
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("schema v24: begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx,
+		`ALTER TABLE knowledge ALTER COLUMN content_hash DROP NOT NULL`); err != nil {
+		return fmt.Errorf("schema v24: relax content_hash: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE knowledge SET content_hash = NULL
+		  WHERE invalid_at IS NOT NULL AND content_hash IS NOT NULL`); err != nil {
+		return fmt.Errorf("schema v24: backfill: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO meta (key, value) VALUES ('schema_version', '24')
+		 ON CONFLICT (key) DO UPDATE SET value = excluded.value`); err != nil {
+		return fmt.Errorf("schema v24: meta: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("schema v24: commit: %w", err)
+	}
+	return nil
+}
+
 func (r *Repo) Approve(ctx context.Context, id int, claim string) error {
 	ct, err := r.pool.Exec(ctx,
 		`UPDATE knowledge SET status = 'active', invalid_at = NULL,

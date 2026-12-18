@@ -292,7 +292,9 @@ func (r *Repo) DupIDByHash(ctx context.Context, hash string) (int, bool, error) 
 
 func (r *Repo) DupRowByHash(ctx context.Context, hash string) (id int, topic, state string, exists bool, err error) {
 	err = r.pool.QueryRow(ctx,
-		`SELECT id, topic, status FROM knowledge WHERE content_hash = $1`, hash).
+		`SELECT id, topic, status FROM knowledge
+		  WHERE content_hash = $1 AND invalid_at IS NULL
+		  ORDER BY id DESC LIMIT 1`, hash).
 		Scan(&id, &topic, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, "", "", false, nil
@@ -331,7 +333,7 @@ func (r *Repo) Invalidate(ctx context.Context, ids []int, reason string) (int64,
 		return 0, nil
 	}
 	n, err := transitionExecFn(ctx, r, `
-		UPDATE knowledge SET status = 'invalidated', invalid_at = now()
+		UPDATE knowledge SET status = 'invalidated', invalid_at = now(), content_hash = NULL
 		WHERE id = ANY($1) AND invalid_at IS NULL`, ids)
 	if err != nil {
 		return 0, fmt.Errorf("invalidate(%s): %w", reason, err)
@@ -422,7 +424,8 @@ const supersedeGuardedSQL = `
 		UPDATE knowledge
 		SET status = 'invalidated',
 		    superseded_by = $2,
-		    invalid_at = $3
+		    invalid_at = $3,
+		    content_hash = NULL
 		WHERE id = $1 AND status = 'active' AND invalid_at IS NULL
 		AND NOT EXISTS (
 			WITH RECURSIVE lineage AS (

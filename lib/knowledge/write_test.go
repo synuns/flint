@@ -148,7 +148,7 @@ func TestWriteJSONLMixedCommitsNew(t *testing.T) {
 		return DupMeta{ID: 11}, calls == 1
 	}}
 	jsonl := `{"topic":"rv-b","summary":"existing","confidence":0.9}` + "\n" +
-		`{"topic":"rv-c","summary":"fresh","confidence":0.9}`
+		`{"topic":"rv-c","summary":"fresh-line","confidence":0.9}`
 	out, code := run(t, f, []string{"knowledge"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -167,8 +167,8 @@ func TestWriteJSONLMixedCommitsNew(t *testing.T) {
 
 func TestWriteJSONLAllDuplicateIdempotent(t *testing.T) {
 	f := &fakeStore{exists: true}
-	jsonl := `{"topic":"sd-a","summary":"a","confidence":0.9}` + "\n" +
-		`{"topic":"sd-b","summary":"b","confidence":0.9}`
+	jsonl := `{"topic":"sd-a","summary":"alpha-01","confidence":0.9}` + "\n" +
+		`{"topic":"sd-b","summary":"bravo-02","confidence":0.9}`
 	out, code := run(t, f, []string{"knowledge"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -183,8 +183,8 @@ func TestWriteJSONLAllDuplicateIdempotent(t *testing.T) {
 
 func TestWriteJSONLMultiOutputNoFieldMix(t *testing.T) {
 	f := &fakeStore{}
-	jsonl := `{"topic":"mx-a","summary":"low","confidence":0.5}` + "\n" +
-		`{"topic":"mx-b","summary":"high","confidence":0.95}`
+	jsonl := `{"topic":"mx-a","summary":"low-demo-conf","confidence":0.5}` + "\n" +
+		`{"topic":"mx-b","summary":"high-demo-conf","confidence":0.95}`
 	out, code := run(t, f, []string{"knowledge"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -237,8 +237,8 @@ func (r *raceDupStore) ExistsHash(ctx context.Context, hash string) (bool, error
 func TestWriteRaceRecoversNewLines(t *testing.T) {
 	f := &fakeStore{}
 	rs := &raceDupStore{fakeStore: f, racedDups: 1}
-	jsonl := `{"topic":"rc-a","summary":"raced","confidence":0.9}` + "\n" +
-		`{"topic":"rc-b","summary":"fresh","confidence":0.9}`
+	jsonl := `{"topic":"rc-a","summary":"raced-line-9","confidence":0.9}` + "\n" +
+		`{"topic":"rc-b","summary":"fresh-line","confidence":0.9}`
 	out, code := run(t, rs, []string{"knowledge"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -262,7 +262,7 @@ func TestWriteRaceAllDupIdempotent(t *testing.T) {
 	f := &fakeStore{}
 	rs := &raceDupStore{fakeStore: f, racedDups: 1}
 	out, code := run(t, rs, []string{"knowledge"},
-		`{"topic":"rc-c","summary":"s","confidence":0.9}`)
+		`{"topic":"rc-c","summary":"sierra-9","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -281,7 +281,7 @@ func TestWriteRaceRetryConflictErrors(t *testing.T) {
 	f := &fakeStore{}
 	rs := &raceDupStore{fakeStore: f, failRetry: true}
 	out, code := run(t, rs, []string{"knowledge"},
-		`{"topic":"rc-d","summary":"s","confidence":0.9}`)
+		`{"topic":"rc-d","summary":"sierra-9","confidence":0.9}`)
 	if code != 1 {
 		t.Fatalf("exit=%d, want 1(실제 충돌 에러); out=%s", code, out)
 	}
@@ -378,9 +378,9 @@ func TestWriteDupBatchSingleCountCall(t *testing.T) {
 	t.Run("all-dup", func(t *testing.T) {
 		c := &countRecorder{fakeStore: &fakeStore{exists: true}}
 		out, code := run(t, c, []string{"knowledge"}, strings.Join([]string{
-			`{"topic":"cc-a","summary":"a","confidence":0.9}`,
-			`{"topic":"cc-b","summary":"b","confidence":0.9}`,
-			`{"topic":"cc-c","summary":"c","confidence":0.9}`,
+			`{"topic":"cc-a","summary":"alpha-01","confidence":0.9}`,
+			`{"topic":"cc-b","summary":"bravo-02","confidence":0.9}`,
+			`{"topic":"cc-c","summary":"charlie-3","confidence":0.9}`,
 		}, "\n"))
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -399,9 +399,9 @@ func TestWriteDupBatchSingleCountCall(t *testing.T) {
 			calls++
 			return DupMeta{}, calls <= 2
 		}}}
-		jsonl := `{"topic":"rv-e","summary":"a","confidence":0.9}` + "\n" +
-			`{"topic":"rv-f","summary":"b","confidence":0.9}` + "\n" +
-			`{"topic":"rv-g","summary":"c","confidence":0.9}`
+		jsonl := `{"topic":"rv-e","summary":"alpha-01","confidence":0.9}` + "\n" +
+			`{"topic":"rv-f","summary":"bravo-02","confidence":0.9}` + "\n" +
+			`{"topic":"rv-g","summary":"charlie-3","confidence":0.9}`
 		out, code := run(t, c, []string{"knowledge"}, jsonl)
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -455,7 +455,7 @@ func TestWriteMultiLineDedupBatchQuery(t *testing.T) {
 	}}
 	var lines []string
 	for _, topic := range []string{"wb-a", "wb-b", "wb-c", "wb-d"} {
-		lines = append(lines, fmt.Sprintf(`{"topic":%q,"summary":"합성 줄","confidence":0.9}`, topic))
+		lines = append(lines, fmt.Sprintf(`{"topic":%q,"summary":"합성 데모 표본 줄","confidence":0.9}`, topic))
 	}
 	out, code := run(t, f, []string{"knowledge"}, strings.Join(lines, "\n"))
 	if code != 0 {
@@ -480,7 +480,7 @@ func TestWriteMultiLineDedupBatchQuery(t *testing.T) {
 func TestWriteSingleLineDedupKeepsRowLookup(t *testing.T) {
 	f := &fakeStore{exists: true}
 	out, code := run(t, f, []string{"knowledge"},
-		`{"topic":"sl-a","summary":"단발 합성","confidence":0.9}`)
+		`{"topic":"sl-a","summary":"단발 합성 표본","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -499,8 +499,8 @@ func TestWriteMultiLineBatchLookupErrorExits(t *testing.T) {
 		}
 		return nil, nil
 	}}
-	jsonl := `{"topic":"be-a","summary":"a","confidence":0.9}` + "\n" +
-		`{"topic":"be-b","summary":"b","confidence":0.9}`
+	jsonl := `{"topic":"be-a","summary":"alpha-01","confidence":0.9}` + "\n" +
+		`{"topic":"be-b","summary":"bravo-02","confidence":0.9}`
 	out, code := run(t, f, []string{"knowledge"}, jsonl)
 	if code != 2 {
 		t.Fatalf("exit=%d, want 2(서버다운 — 래핑 통과 MapExit); out=%s", code, out)
@@ -524,7 +524,7 @@ func TestWriteMultiLineDedupChunked(t *testing.T) {
 	}}
 	var lines []string
 	for _, topic := range []string{"ck-a", "ck-b", "ck-c", "ck-d", "ck-e"} {
-		lines = append(lines, fmt.Sprintf(`{"topic":%q,"summary":"청크 합성","confidence":0.9}`, topic))
+		lines = append(lines, fmt.Sprintf(`{"topic":%q,"summary":"청크 합성 표본","confidence":0.9}`, topic))
 	}
 	out, code := run(t, f, []string{"knowledge"}, strings.Join(lines, "\n"))
 	if code != 0 {
@@ -892,7 +892,7 @@ func TestParseSourceUnregisteredRejectedExit3(t *testing.T) {
 	}
 	f := &fakeStore{}
 	out, code := run(t, f, []string{"knowledge", "--source", "nope"},
-		`{"topic":"v1110-t1-bad","summary":"합성 데모","confidence":0.9}`+"\n")
+		`{"topic":"v1110-t1-bad","summary":"합성 데모 표본","confidence":0.9}`+"\n")
 	if code != 3 {
 		t.Fatalf("exit=%d, want 3(미등록 source); out=%s", code, out)
 	}
@@ -955,7 +955,7 @@ func TestParseSourceGapValid(t *testing.T) {
 func TestParseSourceUnregisteredStillRejectedAfterGap(t *testing.T) {
 	f := &fakeStore{}
 	out, code := run(t, f, []string{"knowledge", "--source", "gaps"},
-		`{"topic":"v1120-t1-bad","summary":"합성 데모","confidence":0.9}`+"\n")
+		`{"topic":"v1120-t1-bad","summary":"합성 데모 표본","confidence":0.9}`+"\n")
 	if code != 3 {
 		t.Fatalf("exit=%d, want 3(미등록 source); out=%s", code, out)
 	}
@@ -992,7 +992,7 @@ func TestWriteCorrectionDefaults(t *testing.T) {
 func TestWriteCorrectionRespectsExplicitConfidence(t *testing.T) {
 	f := &fakeStore{}
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t2-correction-explicit","summary":"합성 데모","confidence":0.95}`+"\n")
+		`{"topic":"t2-correction-explicit","summary":"합성 데모 표본","confidence":0.95}`+"\n")
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -1011,7 +1011,7 @@ func TestWriteCorrectionTagMerge(t *testing.T) {
 	t.Run("기존 태그 병합", func(t *testing.T) {
 		f := &fakeStore{}
 		out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-			`{"topic":"t2-tag-merge","summary":"합성 데모","confidence":0.9,"tags":["demo","fix"]}`+"\n")
+			`{"topic":"t2-tag-merge","summary":"합성 데모 표본","confidence":0.9,"tags":["demo","fix"]}`+"\n")
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0; out=%s", code, out)
 		}
@@ -1022,7 +1022,7 @@ func TestWriteCorrectionTagMerge(t *testing.T) {
 	t.Run("이미 있으면 중복 부착 없음", func(t *testing.T) {
 		f := &fakeStore{}
 		out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-			`{"topic":"t2-tag-idem","summary":"합성 데모","confidence":0.9,"tags":["correction"]}`+"\n")
+			`{"topic":"t2-tag-idem","summary":"합성 데모 표본","confidence":0.9,"tags":["correction"]}`+"\n")
 		if code != 0 {
 			t.Fatalf("exit=%d, want 0; out=%s", code, out)
 		}
@@ -1044,7 +1044,7 @@ func (h *hashMatchStore) ExistsHash(ctx context.Context, hash string) (bool, err
 func TestWriteCorrectionDedupCircuitReused(t *testing.T) {
 	f1 := &fakeStore{}
 	out, code := run(t, f1, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t2-dedup-reuse","summary":"합성 데모","confidence":0.9,"tags":["demo"]}`+"\n")
+		`{"topic":"t2-dedup-reuse","summary":"합성 데모 표본","confidence":0.9,"tags":["demo"]}`+"\n")
 	if code != 0 {
 		t.Fatalf("1차 exit=%d, want 0; out=%s", code, out)
 	}
@@ -1055,7 +1055,7 @@ func TestWriteCorrectionDedupCircuitReused(t *testing.T) {
 
 	f2 := &hashMatchStore{fakeStore: &fakeStore{}, hash: hash}
 	out2, code2 := run(t, f2, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t2-dedup-reuse","summary":"합성 데모","confidence":0.9,"tags":["demo"]}`+"\n")
+		`{"topic":"t2-dedup-reuse","summary":"합성 데모 표본","confidence":0.9,"tags":["demo"]}`+"\n")
 	if code2 != 0 {
 		t.Fatalf("2차 exit=%d, want 0; out=%s", code2, out2)
 	}
@@ -1076,7 +1076,7 @@ func TestWriteCorrectionConfidenceThresholdOverride(t *testing.T) {
 		return nil, nil
 	}}
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t2-threshold-override","summary":"합성 데모"}`+"\n")
+		`{"topic":"t2-threshold-override","summary":"합성 데모 표본"}`+"\n")
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}
@@ -1091,7 +1091,7 @@ func TestWriteCorrectionConfidenceThresholdOverride(t *testing.T) {
 func TestWriteManualMissingConfidenceStillRejected(t *testing.T) {
 	f := &fakeStore{}
 	out, code := run(t, f, []string{"knowledge"},
-		`{"topic":"t2-manual-noconf","summary":"합성 데모"}`+"\n")
+		`{"topic":"t2-manual-noconf","summary":"합성 데모 표본"}`+"\n")
 	if code != 3 {
 		t.Fatalf("exit=%d, want 3(manual은 confidence 필수 불변); out=%s", code, out)
 	}
@@ -1130,7 +1130,7 @@ func TestWriteCorrectionDailyCapReachedSkips(t *testing.T) {
 	var bumps int
 	f := correctionCapFake("", "20", &bumps)
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t3-cap-reached","summary":"합성 데모"}`+"\n")
+		`{"topic":"t3-cap-reached","summary":"합성 데모 표본"}`+"\n")
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0(조용한 skip); out=%s", code, out)
 	}
@@ -1148,8 +1148,8 @@ func TestWriteCorrectionDailyCapReachedSkips(t *testing.T) {
 func TestWriteCorrectionDailyCapPartial(t *testing.T) {
 	var bumps int
 	f := correctionCapFake("", "19", &bumps)
-	jsonl := `{"topic":"t3-cap-a","summary":"합성 데모","confidence":0.9}` + "\n" +
-		`{"topic":"t3-cap-b","summary":"합성 데모","confidence":0.9}`
+	jsonl := `{"topic":"t3-cap-a","summary":"합성 데모 표본","confidence":0.9}` + "\n" +
+		`{"topic":"t3-cap-b","summary":"합성 데모 표본","confidence":0.9}`
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -1178,8 +1178,8 @@ func TestWriteCorrectionDailyCapPartial(t *testing.T) {
 
 func TestWriteCorrectionDailyCapOverride(t *testing.T) {
 	f := correctionCapFake("1", "", nil)
-	jsonl := `{"topic":"t3-ovr-a","summary":"합성 데모","confidence":0.9}` + "\n" +
-		`{"topic":"t3-ovr-b","summary":"합성 데모","confidence":0.9}`
+	jsonl := `{"topic":"t3-ovr-a","summary":"합성 데모 표본","confidence":0.9}` + "\n" +
+		`{"topic":"t3-ovr-b","summary":"합성 데모 표본","confidence":0.9}`
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"}, jsonl)
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
@@ -1196,7 +1196,7 @@ func TestWriteCorrectionDailyCapUnderPasses(t *testing.T) {
 	var bumps int
 	f := correctionCapFake("", "0", &bumps)
 	out, code := run(t, f, []string{"knowledge", "--source", "correction"},
-		`{"topic":"t3-under","summary":"합성 데모"}`+"\n")
+		`{"topic":"t3-under","summary":"합성 데모 표본"}`+"\n")
 	if code != 0 {
 		t.Fatalf("exit=%d, want 0; out=%s", code, out)
 	}

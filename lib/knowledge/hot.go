@@ -291,16 +291,53 @@ func hotFullOutput(lines []string) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-func HotHeadline(profile string, active int, pending int, recent int, topics []string) string {
+var ConflictCountFn func(ctx context.Context, st wire.Store) int
+
+func hotOldestPendingDays(rows [][]any, now time.Time) int {
+	oldest := 0
+	for _, r := range rows {
+		if len(r) == 0 || fmt.Sprint(r[0]) != "pending" {
+			continue
+		}
+		var va time.Time
+		if len(r) > hotViewValidAtIdx {
+			if t, ok := r[hotViewValidAtIdx].(time.Time); ok {
+				va = t
+			}
+		}
+		if va.IsZero() && len(r) > 3 {
+			if t, ok := r[3].(time.Time); ok {
+				va = t
+			}
+		}
+		if va.IsZero() {
+			continue
+		}
+		if days := int(now.Sub(va) / (24 * time.Hour)); days > oldest {
+			oldest = days
+		}
+	}
+	return oldest
+}
+
+func HotHeadline(profile string, active int, pending int, recent int, topics []string, oldestPendingDays int, conflictPairs int) string {
 	if profile == "minimal" {
 		return fmt.Sprintf("[flint] active %d · pending %d", active, pending)
 	}
-	if len(topics) > 0 {
-		return fmt.Sprintf("[flint] active %d · pending %d · recent decisions: %s — recall: flint read <query>",
-			active, pending, strings.Join(topics, " · "))
+	var b strings.Builder
+	fmt.Fprintf(&b, "[flint] active %d · pending %d", active, pending)
+	if oldestPendingDays > 0 {
+		fmt.Fprintf(&b, " · oldest pending +%dd", oldestPendingDays)
 	}
-	return fmt.Sprintf("[flint] active %d · pending %d · recent decisions %d — expand: flint hot --full",
-		active, pending, recent)
+	if conflictPairs > 0 {
+		fmt.Fprintf(&b, " · conflict %d", conflictPairs)
+	}
+	if len(topics) > 0 {
+		fmt.Fprintf(&b, " · recent decisions: %s — recall: flint read <query>", strings.Join(topics, " · "))
+		return b.String()
+	}
+	fmt.Fprintf(&b, " · recent decisions %d — expand: flint hot --full", recent)
+	return b.String()
 }
 
 const hotHeadlineTopicMax = 16
@@ -593,7 +630,12 @@ func RunHot(ctx context.Context, st wire.Store, args []string, stdin io.Reader, 
 		kv := MetaGetKV(ctx, st)
 		profile := ExposureProfileFn(func(key string) (string, error) { return kv(key, "") })
 		active, pending, recent := hotCounts(rows)
-		line := HotHeadline(profile, active, pending, recent, HotTopics(rows, hotHeadlineTopicCount))
+		conflictPairs := 0
+		if ConflictCountFn != nil {
+			conflictPairs = ConflictCountFn(ctx, st)
+		}
+		line := HotHeadline(profile, active, pending, recent, HotTopics(rows, hotHeadlineTopicCount),
+			hotOldestPendingDays(rows, time.Now().UTC()), conflictPairs)
 		fmt.Fprintln(stdout, line)
 		for _, ln := range snap {
 			fmt.Fprintln(stdout, ln)

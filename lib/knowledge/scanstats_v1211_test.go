@@ -15,7 +15,7 @@ func TestWriteExitFlushesScanStats(t *testing.T) {
 	t.Cleanup(func() { PersistScanStatsFn = prev })
 
 	out, code := run(t, &fakeStore{}, []string{"knowledge"},
-		`{"topic":"v1211 데모","summary":"합성 본문","confidence":0.9}`)
+		`{"topic":"v1211 데모","summary":"합성 본문 표본 행","confidence":0.9}`)
 	if code != 0 {
 		t.Fatalf("exit=%d out=%s", code, out)
 	}
