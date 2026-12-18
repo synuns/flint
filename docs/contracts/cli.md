@@ -330,7 +330,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   the dolt commit contract to `approve: id=N claim X→Y basis=<one
   line>` (the promotion's provenance rationale stays queryable in
   `dolt_log`); omitted, the commit format is unchanged (backward
-  compatible). In `--ids` bulk runs, `domain=preference` rows are
+  compatible). A promoted row whose prior claim is empty commits
+  `claim none→Y` (the `none` placeholder, not a blank). In `--ids`
+  bulk runs, `domain=preference` rows are
   excluded from promotion and reported as a `skipped_preference` id
   array in the result JSON — never a silent skip. Automatic promotion
   of preferences is forbidden (the preference-pollution defense); a
