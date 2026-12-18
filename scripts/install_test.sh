@@ -165,7 +165,7 @@ EOF
 
 reset_case
 run_install --help
-if [ "$ST" = 0 ] && printf '%s' "$OUT" | grep -q -- '--bin-dir' && [ ! -s "$FLINT_CURL_LOG" ]; then
+if [ "$ST" = 0 ] && printf '%s' "$OUT" | grep -q -- '--bin-dir' && printf '%s' "$OUT" | grep -q -- '--engine native' && [ ! -s "$FLINT_CURL_LOG" ]; then
 	ok "--help prints usage, makes no requests"
 else
 	bad "--help" "exit=$ST"
@@ -181,6 +181,7 @@ if [ "$ST" = 0 ] \
 	&& [ "$("$BIN/flint")" = "flint-fake-9.9.9" ] \
 	&& printf '%s' "$OUT" | grep -q 'Installed flint v9.9.9' \
 	&& printf '%s' "$OUT" | grep -q 'Doltgres' \
+	&& printf '%s' "$OUT" | grep -q -- '--engine native' \
 	&& printf '%s' "$OUT" | grep -q 'prebuilt'; then
 	ok "darwin/arm64: correct asset, checksum line filter, install"
 else
