@@ -143,9 +143,11 @@ gantt
   T7 파생 편입 :t7, 0, 102s
   section lane 7
   T8 등록표 키 편입 :t8, 0, 102s
+  section lane 8
+  T9 다각도 리뷰 수리 편입 :t9, 0, 102s
 ```
 
-critical path: T2 → T5 (3.4 min) · peak width 7 · predicted build 3.4 min · predicted total ≈ 6.9 min (target ✗ 5.0)
+critical path: T2 → T5 (3.4 min) · peak width 8 · predicted build 3.4 min · predicted total ≈ 6.9 min (target ✗ 5.0)
 
 ### T1 임계값 1종 · Complexity 1 (O-1) · Est. context 18k
 
@@ -238,6 +240,16 @@ func TestCurationSplitThreshold(t *testing.T) {
 **Est. time:** 1 min
 **Produces:** frozenThresholdKeys에 curation_split_min 등록표 순서 삽입(curation_cluster_min 인접, 79 정합) — T1 파생 수리분 편입
 **Review Focus:** `TestThresholdRegistrySingleSource` 녹색·go test ./lib/... 전체 녹색
+**Steps:** 1 수리분 검증, 2 커밋 편입
+
+### T9 다각도 리뷰 수리 편입 · Complexity 2 (O-1) · Est. context 26k
+
+**Owns:** lib/knowledge/write.go, lib/knowledge/state_cmd.go, lib/store/policy.go, lib/store/policy_test.go, lib/knowledge/state_echo_test.go, lib/ops/sharpen_loop_test.go, lib/cli/write_versions_test.go, docs/CONTENT.md, docs/contracts/cli.md, docs/TUNING.md
+**Components:** 1 · **LOC owned:** 60 · **Tests:** fast
+**Model:** sonnet
+**Est. time:** 1.5 min
+**Produces:** 다각도 리뷰 important 4·nit 1 수리분 편입 — ① active 재관측 시대 해시 후보 ② task_repeat_min=-1 echo 전체 차단 ③ knownTags 소스 태그 등록(경고 노이즈 제거) ④ cli.md clusters 3필드·TUNING 엄격 과반 정정
+**Review Focus:** fast 4스위트 녹색·doclint 녹색·A/B 회귀 3종(수정 부재 시 적색 실증)
 **Steps:** 1 수리분 검증, 2 커밋 편입
 
 ### Review Focus
