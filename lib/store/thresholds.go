@@ -122,6 +122,8 @@ type Thresholds struct {
 
 	CurationClusterMin int
 
+	CurationSplitMin int
+
 	CurationConfidence float64
 
 	WriteMinTopicRunes   int
@@ -244,6 +246,7 @@ var thresholdMetas = []ThresholdMeta{
 	{"RetrospectRecurrenceMinDays", "retrospect_recurrence_min_days", 30, "int", true, false, "retrospect --recurrence verdict window days", ""},
 
 	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit curation cluster candidate accrual floor", ""},
+	{"CurationSplitMin", "curation_split_min", 3, "int-neg", false, false, "maintain --recall-audit curation split subgroup row floor (-1 off)", ""},
 
 	{"CurationConfidence", "curation_confidence", 0.6, "ratio", true, false, "write curation source default confidence", ""},
 

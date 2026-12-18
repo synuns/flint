@@ -40,6 +40,7 @@
 | `2026-12-15-recall-m5m6-shadow.md` | active | 회상 효용 2차·1차 편성 실행 계획 — M5 1단계(retrospect 어댑터·파이프라인·CLI)·M6(work_state·bridge 계약)·M2 shadow 1차 분·hooks.md 교정 단일 소스 T1~T10 taskgraph | SDD 진행 | 2026-12-15 |
 | `2026-12-16-task-procedure-learning.md` | active | 반복 과업 절차 학습 — state open 인스턴스 감지→pattern stub 적립→절차 계약(trigger/steps/guards)→echo 재사용·회상 계상 루프 T1~T8 taskgraph | SDD 진행 | 2026-12-16 |
 | `2026-12-17-curation-meta-loop.md` | active | 무용 지식 큐레이션 메타 루프 — recall-audit (source×claim) 클러스터 집계→curation 메타 후보(payload.proposal) 적립→검수·캡처 계약 반영 루프 T1~T7 taskgraph | SDD 진행 | 2026-12-17 |
+| `2026-12-18-curation-sharpening.md` | active | 지식 범주 점진 정밀화 — 식별도 4층위(L1 summary 갱신·L2 단어 결집 세분화 curation_split_min)·active supersede 체인·범주화 5종 로드맵 T1~T6 taskgraph | SDD 진행 | 2026-12-18 |
 | `2026-12-15-flint-effect-feedback.md` | active | 실효체감 프로그램 — used 계기 완성(report·SKILL·METRICS)·retrospect --recurrence(재발 코호트)·결정론 e2e 벤치마크(bench 명령·조건 3종·BENCHMARK.md) T1~T3 | taskgraph 편성 중 | 2026-12-15 |
 | `2026-12-18-flint-agentic-curation.md` | active | 에이전틱 큐레이션 기획 — 검수 행위자 에이전트 이전·4층 비용 위계·델타 D1~D8·마일스톤 M1~M4 | M1 빌드 진행 — D2~D8은 후속 마일스톤 | 2026-12-18 |
 | `2026-12-18-flint-agentic-curation-m1.md` | active | M1 실행 계획 — 쓰기 길이 하한 게이트(D1)·dup 상태 수반 수리(D2)·hot 가시성(최고령 pending·충돌 후보, D4) T1~T4 taskgraph | SDD 진행 | 2026-12-18 |

@@ -64,6 +64,7 @@ func TestVocabularyBaseSetUnchanged(t *testing.T) {
 	want := map[string]bool{
 		"adr": true, "correction": true, "failure": true, "env": true,
 		"process": true, "contract": true, "playbook": true,
+		"hook": true, "mcp": true, "pattern": true, "curation": true, "vault_digest": true,
 		"vol:immutable": true, "vol:conditional": true, "vol:volatile": true,
 	}
 	if !reflect.DeepEqual(knownTags, want) {
