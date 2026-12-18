@@ -83,7 +83,7 @@ func TestHotMetaErrorKeepsDefaults(t *testing.T) {
 	if code := RunHot(context.Background(), f, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("meta 조회 실패 시 exit = %d, want 0(기본값 승계): %s", code, out.String())
 	}
-	if !strings.Contains(out.String(), "[flint] active 0 · pending 0 · recent decisions: 골든토픽A") {
+	if !strings.Contains(out.String(), "[flint] active 0 · recent decisions: 골든토픽A") {
 		t.Errorf("기본값 경로 헤드라인 변형: %q", out.String())
 	}
 }
@@ -95,7 +95,7 @@ func TestHotHeadlineGoldenBytes(t *testing.T) {
 	if code := RunHot(context.Background(), f, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("RunHot exit = %d: %s", code, out.String())
 	}
-	want := "[flint] active 0 · pending 0 · recent decisions: 골든토픽A · 골든토픽B — recall: flint read <query>\n"
+	want := "[flint] active 0 · recent decisions: 골든토픽A · 골든토픽B — recall: flint read <query>\n"
 	if out.String() != want {
 		t.Errorf("헤드라인 골든 불일치:\ngot  %q\nwant %q", out.String(), want)
 	}
@@ -111,7 +111,7 @@ func TestHotHeadlineGoldenMinimalProfile(t *testing.T) {
 	if code := RunHot(context.Background(), f, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("RunHot exit = %d: %s", code, out.String())
 	}
-	want := "[flint] active 0 · pending 0\n"
+	want := "[flint] active 0\n"
 	if out.String() != want {
 		t.Errorf("minimal 헤드라인 골든 불일치:\ngot  %q\nwant %q", out.String(), want)
 	}

@@ -348,31 +348,76 @@ func TestWriteColonTokenHardBlock(t *testing.T) {
 }
 
 func TestHotHeadlineConflictSuffix(t *testing.T) {
-	got := HotHeadline("normal", 5, 2, 3, nil, 5, 2)
-	want := "[flint] active 5 · pending 2 · oldest pending +5d · conflict 2 · recent decisions 3 — expand: flint hot --full"
+	got := HotHeadline("normal", 5, 3, nil, 2)
+	want := "[flint] active 5 · conflict 2 · recent decisions 3 — expand: flint hot --full"
 	if got != want {
 		t.Fatalf("헤드라인 = %q, want %q", got, want)
 	}
-	zero := HotHeadline("normal", 5, 0, 3, nil, 0, 0)
+	zero := HotHeadline("normal", 5, 3, nil, 0)
 	if strings.Contains(zero, "conflict") {
 		t.Errorf("conflict 0 미표시 위반: %q", zero)
 	}
 }
 
-func TestHotHeadlineOldestPendingSuffix(t *testing.T) {
-	got := HotHeadline("normal", 5, 2, 3, nil, 5, 0)
-	if !strings.Contains(got, "· oldest pending +5d") {
-		t.Errorf("최고령 pending 접미 누락: %q", got)
+func TestHotHeadlineNoPendingSurface(t *testing.T) {
+	injectHotSeams(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	rows := [][]any{
+		{"project", "p1", "요약", now, int32(1), nil, nil},
 	}
-	zero := HotHeadline("normal", 5, 0, 3, nil, 0, 0)
-	if strings.Contains(zero, "oldest pending") {
-		t.Errorf("oldest 0 미표시 위반: %q", zero)
+	for i := 0; i < 5; i++ {
+		rows = append(rows, []any{"pending", fmt.Sprintf("합성-%d", i), "요약",
+			now.Add(-9 * 24 * time.Hour), int32(i + 2), nil, nil})
+	}
+	f := hotRankedStore(t, rows)
+	var out bytes.Buffer
+	if code := RunHot(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunHot exit = %d: %s", code, out.String())
+	}
+	if got := out.String(); strings.Contains(got, "pending") || strings.Contains(got, "+9d") {
+		t.Errorf("헤드라인에 pending 표면 잔존: %q", got)
 	}
 }
 
-func TestHotMinimalUnchanged(t *testing.T) {
-	if got := HotHeadline("minimal", 5, 2, 3, []string{"x"}, 9, 4); got != "[flint] active 5 · pending 2" {
-		t.Fatalf("minimal 골든 파손: %q", got)
+func TestHotMinimalActiveOnly(t *testing.T) {
+	if got := HotHeadline("minimal", 5, 3, []string{"x"}, 2); got != "[flint] active 5" {
+		t.Fatalf("minimal 헤드라인 = %q, want %q", got, "[flint] active 5")
+	}
+}
+
+func TestHotJsonKeepsPendingFields(t *testing.T) {
+	injectHotSeams(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	rows := [][]any{
+		{"project", "p1", "요약", now, int32(1), nil, nil},
+	}
+	for i := 0; i < 5; i++ {
+		rows = append(rows, []any{"pending", fmt.Sprintf("합성-%d", i), "요약",
+			now.Add(-9 * 24 * time.Hour), int32(i + 2), nil, nil})
+	}
+	f := hotRankedStore(t, rows)
+	var out bytes.Buffer
+	if code := RunHot(ctx, f, []string{"--json"}, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunHot --json exit = %d: %s", code, out.String())
+	}
+	var m struct {
+		Active            int `json:"active"`
+		Pending           int `json:"pending"`
+		OldestPendingDays int `json:"oldest_pending_days"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(out.String())), &m); err != nil {
+		t.Fatalf("JSON 파싱: %v: %q", err, out.String())
+	}
+	if m.Pending != 5 {
+		t.Errorf("pending = %d, want 5(기계 경로 유지)", m.Pending)
+	}
+	if m.OldestPendingDays != 9 {
+		t.Errorf("oldest_pending_days = %d, want 9(기계 경로 유지)", m.OldestPendingDays)
+	}
+	if m.Active != 1 {
+		t.Errorf("active = %d, want 1", m.Active)
 	}
 }
 

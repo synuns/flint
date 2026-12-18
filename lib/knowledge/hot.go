@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"sort"
@@ -320,15 +321,12 @@ func hotOldestPendingDays(rows [][]any, now time.Time) int {
 	return oldest
 }
 
-func HotHeadline(profile string, active int, pending int, recent int, topics []string, oldestPendingDays int, conflictPairs int) string {
+func HotHeadline(profile string, active int, recent int, topics []string, conflictPairs int) string {
 	if profile == "minimal" {
-		return fmt.Sprintf("[flint] active %d · pending %d", active, pending)
+		return fmt.Sprintf("[flint] active %d", active)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "[flint] active %d · pending %d", active, pending)
-	if oldestPendingDays > 0 {
-		fmt.Fprintf(&b, " · oldest pending +%dd", oldestPendingDays)
-	}
+	fmt.Fprintf(&b, "[flint] active %d", active)
 	if conflictPairs > 0 {
 		fmt.Fprintf(&b, " · conflict %d", conflictPairs)
 	}
@@ -338,6 +336,15 @@ func HotHeadline(profile string, active int, pending int, recent int, topics []s
 	}
 	fmt.Fprintf(&b, " · recent decisions %d — expand: flint hot --full", recent)
 	return b.String()
+}
+
+type hotJSONLine struct {
+	Active            int      `json:"active"`
+	Pending           int      `json:"pending"`
+	Recent            int      `json:"recent"`
+	OldestPendingDays int      `json:"oldest_pending_days"`
+	ConflictPairs     int      `json:"conflict_pairs"`
+	Topics            []string `json:"topics"`
 }
 
 const hotHeadlineTopicMax = 16
@@ -541,6 +548,7 @@ func RunHot(ctx context.Context, st wire.Store, args []string, stdin io.Reader, 
 	session := SessionLabelFn(args)
 	sessionGiven := false
 	full := false
+	jsonMode := false
 	for i := 0; i < len(args); i++ {
 		if args[i] == "--session" {
 			sessionGiven = true
@@ -551,6 +559,10 @@ func RunHot(ctx context.Context, st wire.Store, args []string, stdin io.Reader, 
 		}
 		if args[i] == "--full" {
 			full = true
+			continue
+		}
+		if args[i] == "--json" {
+			jsonMode = true
 			continue
 		}
 
@@ -634,19 +646,36 @@ func RunHot(ctx context.Context, st wire.Store, args []string, stdin io.Reader, 
 		if ConflictCountFn != nil {
 			conflictPairs = ConflictCountFn(ctx, st)
 		}
-		line := HotHeadline(profile, active, pending, recent, HotTopics(rows, hotHeadlineTopicCount),
-			hotOldestPendingDays(rows, time.Now().UTC()), conflictPairs)
-		fmt.Fprintln(stdout, line)
-		for _, ln := range snap {
-			fmt.Fprintln(stdout, ln)
-		}
-		RecordHotLenFn(len([]rune(line)))
+		if jsonMode {
+			b, err := json.Marshal(hotJSONLine{
+				Active:            active,
+				Pending:           pending,
+				Recent:            recent,
+				OldestPendingDays: hotOldestPendingDays(rows, time.Now().UTC()),
+				ConflictPairs:     conflictPairs,
+				Topics:            HotTopics(rows, hotHeadlineTopicCount),
+			})
+			if err != nil {
+				fmt.Fprintln(stdout, wire.ErrLine(err))
+				return 3
+			}
+			fmt.Fprintln(stdout, string(b))
+			RecordHotLenFn(len([]rune(string(b))))
+			recordBytes(ctx, st, "hot", len(b)+1)
+		} else {
+			line := HotHeadline(profile, active, recent, HotTopics(rows, hotHeadlineTopicCount), conflictPairs)
+			fmt.Fprintln(stdout, line)
+			for _, ln := range snap {
+				fmt.Fprintln(stdout, ln)
+			}
+			RecordHotLenFn(len([]rune(line)))
 
-		n := len(line) + 1
-		for _, ln := range snap {
-			n += len(ln) + 1
+			n := len(line) + 1
+			for _, ln := range snap {
+				n += len(ln) + 1
+			}
+			recordBytes(ctx, st, "hot", n)
 		}
-		recordBytes(ctx, st, "hot", n)
 	}
 	PersistHotStatsToMetaFn(ctx, st)
 
