@@ -575,10 +575,18 @@ func TestIdsPartialFailureReported(t *testing.T) {
 }
 
 type approveRowFake struct {
-	byID map[int][2]string
+	byID    map[int][2]string
+	domains map[int]string
 }
 
 func (o *approveRowFake) fn(sql string, args []any) ([][]any, error) {
+	if strings.Contains(sql, "SELECT COALESCE(domain, '')") {
+		id, _ := args[0].(int)
+		if d, ok := o.domains[id]; ok {
+			return [][]any{{d}}, nil
+		}
+		return nil, nil
+	}
 	if strings.Contains(sql, "SELECT status, COALESCE(claim, '')") {
 		id, _ := args[0].(int)
 		if row, ok := o.byID[id]; ok {
@@ -831,6 +839,138 @@ func TestReclassifyCommitMessage(t *testing.T) {
 	if want2 := fmt.Sprintf(`{"status":"noop","id":%d}`, id); strings.TrimSpace(out2) != want2 {
 		t.Fatalf("재시도 out=%q, want %q", strings.TrimSpace(out2), want2)
 	}
+}
+
+func TestApproveBulkSkipsPreference(t *testing.T) {
+	t.Run("혼합 벌크", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			5: {"pending", "decision"}, 6: {"pending", "decision"}},
+			domains: map[int]string{6: "preference"}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5,6"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"approved","ids":[5],"skipped_preference":[6]}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+		if len(f.approveIDs) != 1 || f.approveIDs[0] != 5 {
+			t.Errorf("Approve ids=%v, want [5]", f.approveIDs)
+		}
+	})
+	t.Run("전량 preference", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			5: {"pending", "decision"}, 6: {"pending", "decision"}},
+			domains: map[int]string{5: "preference", 6: "preference"}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5,6"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"skipped_preference","skipped_preference":[5,6]}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+		if len(f.approveIDs) != 0 {
+			t.Errorf("Approve ids=%v, want 미호출", f.approveIDs)
+		}
+	})
+}
+
+func TestApproveSinglePreferenceAllowed(t *testing.T) {
+	rows := &approveRowFake{byID: map[int][2]string{7: {"pending", "decision"}},
+		domains: map[int]string{7: "preference"}}
+	f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+	out, code := runApproveStore(t, f, []string{"--id", "7"})
+	if code != 0 {
+		t.Fatalf("exit=%d, want 0; out=%s", code, out)
+	}
+	if got := strings.TrimSpace(out); got != `{"status":"approved","id":7}` {
+		t.Errorf("out=%q, want 단건 승격 허용 JSON", got)
+	}
+	if len(f.approveIDs) != 1 || f.approveIDs[0] != 7 {
+		t.Errorf("Approve ids=%v, want [7]", f.approveIDs)
+	}
+}
+
+func TestApproveBasisInCommitContract(t *testing.T) {
+	t.Run("재분류 basis 커밋", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f,
+			[]string{"--id", "7", "--claim", "procedure", "--basis", "합성 데모 근거 한 줄"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		if want := `{"status":"reclassified","id":7,"claim":"procedure"}`; strings.TrimSpace(out) != want {
+			t.Errorf("out=%q, want %q", strings.TrimSpace(out), want)
+		}
+		wantMsg := "approve: id=7 claim event→procedure basis=합성 데모 근거 한 줄"
+		if len(f.commits) != 1 || f.commits[0] != wantMsg {
+			t.Errorf("commits=%q, want [%q]", f.commits, wantMsg)
+		}
+	})
+	t.Run("미지정 시 기존 형식", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--id", "7", "--claim", "procedure"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		if len(f.commits) != 0 {
+			t.Errorf("basis 미지정 시 보조 커밋 없어야 함: %q", f.commits)
+		}
+	})
+	t.Run("승격 claim basis 커밋", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"pending", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f,
+			[]string{"--id", "7", "--claim", "decision", "--basis", "합성 데모 근거"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		wantMsg := "approve: id=7 claim event→decision basis=합성 데모 근거"
+		if len(f.commits) != 1 || f.commits[0] != wantMsg {
+			t.Errorf("commits=%q, want [%q]", f.commits, wantMsg)
+		}
+	})
+	t.Run("여러 줄 basis는 첫 줄만", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"active", "event"}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		_, code := runApproveStore(t, f,
+			[]string{"--id", "7", "--claim", "procedure", "--basis", "첫 줄\n둘째 줄"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0", code)
+		}
+		wantMsg := "approve: id=7 claim event→procedure basis=첫 줄"
+		if len(f.commits) != 1 || f.commits[0] != wantMsg {
+			t.Errorf("commits=%q, want [%q]", f.commits, wantMsg)
+		}
+	})
+	t.Run("ids 병용 불가", func(t *testing.T) {
+		f := &approveStoreFake{fakeStore: &fakeStore{}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5", "--basis", "x"})
+		if code != 3 {
+			t.Fatalf("exit=%d, want 3; out=%s", code, out)
+		}
+		if !strings.Contains(out, `"error":"usage"`) {
+			t.Errorf("out=%q, want error:usage", out)
+		}
+		if len(f.approveIDs) != 0 {
+			t.Errorf("usage 오류 시 Approve 호출되면 안 됨: %v", f.approveIDs)
+		}
+	})
+	t.Run("claim 동반 필요", func(t *testing.T) {
+		f := &approveStoreFake{fakeStore: &fakeStore{}}
+		out, code := runApproveStore(t, f, []string{"--id", "7", "--basis", "x"})
+		if code != 3 {
+			t.Fatalf("exit=%d, want 3; out=%s", code, out)
+		}
+		if !strings.Contains(out, `"error":"usage"`) {
+			t.Errorf("out=%q, want error:usage", out)
+		}
+	})
 }
 
 func TestCurationCounterKindsV1170(t *testing.T) {
