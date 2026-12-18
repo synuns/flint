@@ -517,8 +517,20 @@ func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[strin
 			"confidence": th.CurationConfidence,
 		}))
 		if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
-			ids[i] = meta.ID
-			continue
+			if meta.State == "" || meta.State == store.StatusPending {
+				ids[i] = meta.ID
+				continue
+			}
+			h = store.ContentHash(store.HashCanonical(map[string]any{
+				"topic":      topic,
+				"axes":       axes,
+				"confidence": th.CurationConfidence,
+				"observed":   time.Now().UTC().Format("2006-01-02"),
+			}))
+			if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+				ids[i] = reobs.ID
+				continue
+			}
 		}
 		n := store.Normalize("knowledge", map[string]any{
 			"topic":      topic,

@@ -142,9 +142,14 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 	var b strings.Builder
 	fmt.Fprintf(&b, "{\"id\":%d,\"status\":%s", id, wire.QuoteJSON(status))
 	if ts, ok := st.(taskEchoStore); ok {
+		th := loadThresholdsOnce(ctx, st)
+		if th.TaskRepeatMin < 0 || th.StateEchoMax == -1 {
+			b.WriteString("}\n")
+			fmt.Fprint(stdout, b.String())
+			return 0
+		}
 		task, _ := rec["task"].(string)
 		hash := db.WorkStateHash(db.NormalizeWorkTask(task))
-		th := loadThresholdsOnce(ctx, st)
 		echoMax := th.StateEchoMax
 		if echoMax <= 0 {
 			echoMax = store.DefaultThresholds().StateEchoMax

@@ -255,4 +255,26 @@ func TestSharpenLoopEndToEnd(t *testing.T) {
 	if !strings.Contains(gotSummary, "무용 클러스터 3행") {
 		t.Fatalf("승격 후 summary 카운트 부재: %q", gotSummary)
 	}
+
+	var l1ApproveOut strings.Builder
+	if code := knowledge.RunApprove(ctx, st, []string{"--id", strconv.Itoa(l1ID)}, nil, &l1ApproveOut); code != 0 {
+		t.Fatalf("L1 approve exit = %d: %s", code, l1ApproveOut.String())
+	}
+	runAudit()
+	l1 = l1Rows()
+	if len(l1) != 2 {
+		t.Fatalf("L1 승격 후 재실행 행 = %d, want 2(재관측 후보 1건): %+v", len(l1), l1)
+	}
+	byStatus := map[string]int{}
+	for _, r := range l1 {
+		s, _ := r[1].(string)
+		byStatus[s]++
+	}
+	if byStatus["active"] != 1 || byStatus["pending"] != 1 {
+		t.Fatalf("재관측 후보 상태 = %v, want active 1·pending 1", byStatus)
+	}
+	runAudit()
+	if rows := l1Rows(); len(rows) != 2 {
+		t.Fatalf("동일 재실행 L1 행 = %d, want 2(하루 1건 상한): %+v", len(rows), rows)
+	}
 }

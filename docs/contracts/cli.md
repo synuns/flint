@@ -339,8 +339,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
 - Recall-audit clusters (curation meta loop): the recall-audit response
   gains an **optional additive `clusters` field** — useless-row
   aggregation by (source × claim), each
-  `{"source":S,"claim":C,"count":N,"bad_recall":N,"evidence":[ids]}`
-  (evidence capped at 5 ids, ascending). Existing fields (status ·
+  `{"source":S,"claim":C,"count":N}` (the DB-side
+  `bad_recall`·`evidence` columns feed candidate accrual but are not
+  part of the response serialization). Existing fields (status ·
   min_bad · count · items · summary) and exit codes are unchanged; an
   aggregation failure omits the field only. When a cluster's count
   reaches `curation_cluster_min` (default 3, **-1 disables**, int-neg),
