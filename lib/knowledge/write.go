@@ -657,7 +657,7 @@ const gapCategoryTopicPrefix = "회상 격차: "
 
 const gapCategorySummaryFmt = "회상 격차 질의 %d행 — 문서화·적립 검토 후보"
 
-const gapCategoryQueriesCap = 5
+const GapCategoryQueriesCap = 5
 
 const gapCategoryProposal = "이 주제는 반복 회상 실패 — 문서화·적립 검토"
 
@@ -665,8 +665,8 @@ func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string
 	anchor, _ := rec["anchor"].(string)
 	count := patternInt(rec["count"])
 	queries := patternStrings(rec["queries"])
-	if len(queries) > gapCategoryQueriesCap {
-		queries = queries[:gapCategoryQueriesCap]
+	if len(queries) > GapCategoryQueriesCap {
+		queries = queries[:GapCategoryQueriesCap]
 	}
 	evidence := curationInts(rec["evidence"])
 	if len(evidence) > curationEvidenceCap {
@@ -681,7 +681,18 @@ func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string
 		"confidence": th.CurationConfidence,
 	}))
 	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
-		return meta.ID, nil
+		if meta.State == "" || meta.State == store.StatusPending {
+			return meta.ID, nil
+		}
+		h = store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+			"observed":   time.Now().UTC().Format("2006-01-02"),
+		}))
+		if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+			return reobs.ID, nil
+		}
 	}
 	n := store.Normalize("knowledge", map[string]any{
 		"topic":      topic,
@@ -716,8 +727,6 @@ const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
 
-const gapCandidateTopicPrefix = "격차 후보: "
-
 const gapCandidateTopicRunes = 60
 
 const gapCandidateSummaryFmt = "회상 실패 %d회 — 지식 격차 후보"
@@ -729,7 +738,7 @@ type pendingSummaryStore interface {
 }
 
 func gapCandidateHash(normalized string) string {
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	n := store.Normalize("knowledge", map[string]any{
 		"topic":      topic,
 		"tags":       []any{gapCandidateTag},
@@ -762,7 +771,7 @@ func maybeAccrueGapCandidate(ctx context.Context, st wire.Store, sanitizedQuery 
 		return
 	}
 	normalized := NormalizeGapQuery(sanitizedQuery)
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	summary := fmt.Sprintf(gapCandidateSummaryFmt, count)
 	hash := gapCandidateHash(normalized)
 	meta, exists, err := lookupHash(ctx, st, hash)

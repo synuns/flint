@@ -44,3 +44,15 @@ func TestStateUsageI18n(t *testing.T) {
 		t.Errorf("en usage.state 미주입: %s", out.String())
 	}
 }
+
+func TestUsageMaintainDocumentsGapAudit(t *testing.T) {
+	for _, lang := range []string{"en", "ko"} {
+		cat, ok := i18n.Catalog[lang]
+		if !ok {
+			t.Fatalf("카탈로그 %s 없음", lang)
+		}
+		if !strings.Contains(cat["usage.maintain"], "--gap-audit") {
+			t.Errorf("%s usage.maintain에 --gap-audit 누락: %s", lang, cat["usage.maintain"])
+		}
+	}
+}

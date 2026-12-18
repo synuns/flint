@@ -39,7 +39,11 @@ func maintainRunGapAudit(ctx context.Context, r *maintainRequest, stdout io.Writ
 			} else {
 				clusters = make([]gapAuditCluster, 0, len(gc))
 				for _, c := range gc {
-					clusters = append(clusters, gapAuditCluster{Anchor: c.Anchor, Queries: c.Queries, Count: c.Count})
+					queries := c.Queries
+					if len(queries) > knowledge.GapCategoryQueriesCap {
+						queries = queries[:knowledge.GapCategoryQueriesCap]
+					}
+					clusters = append(clusters, gapAuditCluster{Anchor: c.Anchor, Queries: queries, Count: c.Count})
 					if c.Count >= clusterMin {
 						if _, lerr := landGapCategoryCandidate(ctx, r.ms, map[string]any{
 							"anchor":   c.Anchor,

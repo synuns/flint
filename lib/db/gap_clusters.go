@@ -13,7 +13,7 @@ type GapCluster struct {
 	Evidence []int
 }
 
-const gapCandidateTopicPrefix = "격차 후보: "
+const GapCandidateTopicPrefix = "격차 후보: "
 
 func (r *Repo) GapQueryClusters(ctx context.Context, minGroup int) ([]GapCluster, error) {
 	rows, err := r.pool.Query(ctx,
@@ -35,7 +35,7 @@ func (r *Repo) GapQueryClusters(ctx context.Context, minGroup int) ([]GapCluster
 			return nil, fmt.Errorf("gap query clusters: %w", err)
 		}
 		entries = append(entries, anchorEntry{
-			text: strings.TrimPrefix(topic, gapCandidateTopicPrefix), id: id})
+			text: strings.TrimPrefix(topic, GapCandidateTopicPrefix), id: id})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("gap query clusters: %w", err)

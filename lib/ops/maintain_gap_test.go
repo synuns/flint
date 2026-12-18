@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/synuns/flint/lib/db"
+	"github.com/synuns/flint/lib/knowledge"
 	"github.com/synuns/flint/lib/wire"
 )
 
@@ -201,6 +202,33 @@ func TestMaintainGapAudit(t *testing.T) {
 		}
 		if got.Min != -1 {
 			t.Fatalf("min = %d, want -1(끔 표시)", got.Min)
+		}
+	})
+
+	t.Run("응답 queries 직렬화 상한·랜딩 유지", func(t *testing.T) {
+		f := newGapClusterFake(t, []db.GapCluster{{
+			Anchor: "릴리스", Count: 3, Evidence: []int{201},
+			Queries: []string{
+				"릴리스 게이트 확인", "릴리스 서명 확인", "릴리스 태그 확인",
+				"릴리스 배포 확인", "릴리스 포뮬러 확인", "릴리스 되돌리기 확인", "릴리스 문서 확인",
+			},
+		}})
+		var calls []map[string]any
+		injectLandGapCategory(t, &calls, nil)
+		out, code := runMaintainStoreArgs(t, f, "--gap-audit")
+		if code != 0 {
+			t.Fatalf("exit = %d: %s", code, out)
+		}
+		got := parseGapAuditJSON(t, out)
+		if got.Clusters == nil || len(*got.Clusters) != 1 {
+			t.Fatalf("clusters = %v, want 1건: %s", got.Clusters, out)
+		}
+		c := (*got.Clusters)[0]
+		if len(c.Queries) != knowledge.GapCategoryQueriesCap {
+			t.Fatalf("응답 queries = %d건, want 상한 %d", len(c.Queries), knowledge.GapCategoryQueriesCap)
+		}
+		if q, _ := calls[0]["queries"].([]string); len(q) != 7 {
+			t.Fatalf("랜딩 queries = %d건, want 원본 7(상한은 응답 직렬화 전용)", len(q))
 		}
 	})
 

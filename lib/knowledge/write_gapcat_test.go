@@ -81,3 +81,48 @@ func TestLandGapCategoryCandidateIdempotent(t *testing.T) {
 		t.Fatalf("재적립 %d건, want 1", len(st.rows))
 	}
 }
+
+type gapcatStateFake struct {
+	*sharpenFake
+	states map[string]string
+}
+
+func (f *gapcatStateFake) DupRowByHash(ctx context.Context, hash string) (DupMeta, bool, error) {
+	if id, ok := f.byHash[hash]; ok {
+		state := f.states[hash]
+		if state == "" {
+			state = "pending"
+		}
+		return DupMeta{ID: id, State: state}, true, nil
+	}
+	return DupMeta{}, false, nil
+}
+
+func TestLandGapCategoryCandidateReobserveAfterExpiry(t *testing.T) {
+	st := &gapcatStateFake{sharpenFake: newSharpenFake(t), states: map[string]string{}}
+	rec := map[string]any{
+		"anchor": "릴리스", "queries": []string{"릴리스 게이트 확인"},
+		"count": 3, "evidence": []int{201},
+	}
+	id1, err := LandGapCategoryCandidate(context.Background(), st, rec)
+	if err != nil || id1 < 1 {
+		t.Fatalf("첫 적립 실패: %v", err)
+	}
+	firstHash, _ := st.rows[0]["content_hash"].(string)
+	st.states[firstHash] = "expired"
+	id2, err := LandGapCategoryCandidate(context.Background(), st, rec)
+	if err != nil {
+		t.Fatalf("만료 후 재실행 실패: %v", err)
+	}
+	if id2 == id1 || len(st.rows) != 2 {
+		t.Fatalf("만료 후 재적립 = %d행(id %d→%d), want 신규 1행", len(st.rows), id1, id2)
+	}
+	secondHash, _ := st.rows[1]["content_hash"].(string)
+	if secondHash == "" || secondHash == firstHash {
+		t.Fatalf("재적립 content_hash = %q, want 관측일 추가 해시", secondHash)
+	}
+	id3, err := LandGapCategoryCandidate(context.Background(), st, rec)
+	if err != nil || id3 != id2 || len(st.rows) != 2 {
+		t.Fatalf("동일 재실행 멱등 위반: 행 %d·id %d→%d (%v)", len(st.rows), id2, id3, err)
+	}
+}
