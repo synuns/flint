@@ -249,7 +249,7 @@ func approveRowDomain(ctx context.Context, st wire.Store, id int) string {
 	if err != nil || len(rows) == 0 || len(rows[0]) == 0 || rows[0][0] == nil {
 		return ""
 	}
-	return claimString(rows[0][0])
+	return strings.ToLower(strings.TrimSpace(claimString(rows[0][0])))
 }
 
 func sanitizeBasis(s string) string {
@@ -260,8 +260,11 @@ func sanitizeBasis(s string) string {
 }
 
 func commitApproveBasis(ctx context.Context, st wire.Store, id int, from, to, basis string) {
-	if st == nil || basis == "" || from == "" || to == "" {
+	if st == nil || basis == "" || to == "" {
 		return
+	}
+	if from == "" {
+		from = "none"
 	}
 	if _, err := st.Commit(ctx, fmt.Sprintf(
 		"approve: id=%d claim %s→%s basis=%s", id, from, to, basis)); err != nil {

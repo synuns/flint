@@ -876,6 +876,20 @@ func TestApproveBulkSkipsPreference(t *testing.T) {
 			t.Errorf("Approve ids=%v, want 미호출", f.approveIDs)
 		}
 	})
+	t.Run("대소문자·여백 정규화", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{
+			5: {"pending", "decision"}, 6: {"pending", "decision"}},
+			domains: map[int]string{6: " Preference "}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		out, code := runApproveStore(t, f, []string{"--ids", "5,6"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0; out=%s", code, out)
+		}
+		want := `{"status":"approved","ids":[5],"skipped_preference":[6]}`
+		if got := strings.TrimSpace(out); got != want {
+			t.Errorf("out=%q, want %q", got, want)
+		}
+	})
 }
 
 func TestApproveSinglePreferenceAllowed(t *testing.T) {
@@ -969,6 +983,19 @@ func TestApproveBasisInCommitContract(t *testing.T) {
 		}
 		if !strings.Contains(out, `"error":"usage"`) {
 			t.Errorf("out=%q, want error:usage", out)
+		}
+	})
+	t.Run("기존 claim 공백에도 basis 커밋", func(t *testing.T) {
+		rows := &approveRowFake{byID: map[int][2]string{7: {"pending", ""}}}
+		f := &approveStoreFake{fakeStore: &fakeStore{queryFn: rows.fn}}
+		_, code := runApproveStore(t, f,
+			[]string{"--id", "7", "--claim", "decision", "--basis", "합성 데모 근거"})
+		if code != 0 {
+			t.Fatalf("exit=%d, want 0", code)
+		}
+		wantMsg := "approve: id=7 claim none→decision basis=합성 데모 근거"
+		if len(f.commits) != 1 || f.commits[0] != wantMsg {
+			t.Errorf("commits=%q, want [%q]", f.commits, wantMsg)
 		}
 	})
 }
