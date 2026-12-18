@@ -141,9 +141,11 @@ gantt
   T6 문서 4종 :t6, 0, 102s
   section lane 6
   T7 파생 편입 :t7, 0, 102s
+  section lane 7
+  T8 등록표 키 편입 :t8, 0, 102s
 ```
 
-critical path: T2 → T5 (3.4 min) · peak width 6 · predicted build 3.4 min · predicted total ≈ 6.9 min (target ✗ 5.0)
+critical path: T2 → T5 (3.4 min) · peak width 7 · predicted build 3.4 min · predicted total ≈ 6.9 min (target ✗ 5.0)
 
 ### T1 임계값 1종 · Complexity 1 (O-1) · Est. context 18k
 
@@ -227,6 +229,16 @@ func TestCurationSplitThreshold(t *testing.T) {
 **Produces:** T4의 curationSubgroupStore 패리티 단언(1라인)·T6의 플랜 색인 행·상태 헤더의 커밋 편입 — 검증: go test ./lib/ops -count=1 + 문서 게이트 녹색
 **Review Focus:** 패리티 단언 포함 ops 녹색·doclint 녹색
 **Steps:** 1 편집분 검증, 2 커밋 편입
+
+### T8 등록표 키 편입 · Complexity 1 (O-1) · Est. context 18k
+
+**Owns:** lib/wire/threshold_meta_test.go
+**Components:** 1 · **LOC owned:** 5 · **Tests:** fast
+**Model:** sonnet
+**Est. time:** 1 min
+**Produces:** frozenThresholdKeys에 curation_split_min 등록표 순서 삽입(curation_cluster_min 인접, 79 정합) — T1 파생 수리분 편입
+**Review Focus:** `TestThresholdRegistrySingleSource` 녹색·go test ./lib/... 전체 녹색
+**Steps:** 1 수리분 검증, 2 커밋 편입
 
 ### Review Focus
 
