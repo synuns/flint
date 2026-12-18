@@ -399,7 +399,7 @@ func TestApprovePromotesPendingToActive(t *testing.T) {
 	t.Cleanup(func() { cleanupTopics(t, pool, "e2e-appr-") })
 
 	m := writeKnowledge(t,
-		`{"topic":"e2e-appr-k","summary":"승격 프로브","confidence":0.7}`)
+		`{"topic":"e2e-appr-k","summary":"승격 프로브 표본 행","confidence":0.7}`)
 	if m["state"] != "pending" {
 		t.Fatalf("state=%v, want pending", m["state"])
 	}
@@ -452,8 +452,8 @@ func TestMaintainCheckThresholdBoundary(t *testing.T) {
 	setMeta(t, pool, "dup_susp_max", "1000000")
 	t.Cleanup(func() { delMeta(t, pool, "dup_susp_max") })
 
-	writeKnowledge(t, `{"topic":"e2e-mnt-k1","summary":"경계 1","confidence":0.7}`)
-	writeKnowledge(t, `{"topic":"e2e-mnt-k2","summary":"경계 2","confidence":0.7}`)
+	writeKnowledge(t, `{"topic":"e2e-mnt-k1","summary":"경계 표본 1호","confidence":0.7}`)
+	writeKnowledge(t, `{"topic":"e2e-mnt-k2","summary":"경계 표본 2호","confidence":0.7}`)
 	out, code := runCLI(t, []string{"maintain", "--check"}, "")
 	if code != 0 {
 		t.Fatalf("maintain --check exit=%d, want 0; out=%s", code, out)
@@ -462,7 +462,7 @@ func TestMaintainCheckThresholdBoundary(t *testing.T) {
 		t.Fatalf("경계(== max) status=%v, want ok; out=%s", m["status"], out)
 	}
 
-	writeKnowledge(t, `{"topic":"e2e-mnt-k3","summary":"경계 3","confidence":0.7}`)
+	writeKnowledge(t, `{"topic":"e2e-mnt-k3","summary":"경계 표본 3호","confidence":0.7}`)
 	out, code = runCLI(t, []string{"maintain", "--check"}, "")
 	if code != 0 {
 		t.Fatalf("maintain --check exit=%d, want 0; out=%s", code, out)
@@ -793,8 +793,8 @@ func TestPatternRepeatSuccessCandidate(t *testing.T) {
 	cleanupTopics(t, pool, "e2e-pat-")
 	t.Cleanup(func() { cleanupTopics(t, pool, "e2e-pat-") })
 
-	writeKnowledge(t, `{"topic":"e2e-pat-k","summary":"성공 1","confidence":0.9,"tags":["process"],"origin":"demo/e2e","status":"verified"}`)
-	writeKnowledge(t, `{"topic":"e2e-pat-k","summary":"성공 2","confidence":0.9,"tags":["process"],"origin":"demo/e2e","status":"verified"}`)
+	writeKnowledge(t, `{"topic":"e2e-pat-k","summary":"성공 표본 1호","confidence":0.9,"tags":["process"],"origin":"demo/e2e","status":"verified"}`)
+	writeKnowledge(t, `{"topic":"e2e-pat-k","summary":"성공 표본 2호","confidence":0.9,"tags":["process"],"origin":"demo/e2e","status":"verified"}`)
 
 	repo, err := db.NewRepo(context.Background(), dsn())
 	if err != nil {
@@ -1126,7 +1126,7 @@ func TestDrillE2EAndStats(t *testing.T) {
 	delMeta(t, pool, "read_stats")
 	t.Cleanup(func() { delMeta(t, pool, "read_stats") })
 
-	writeKnowledge(t, `{"topic":"e2e-drill-k","summary":"드릴 프로브","confidence":0.9}`)
+	writeKnowledge(t, `{"topic":"e2e-drill-k","summary":"드릴 프로브 표본 행","confidence":0.9}`)
 	dir := t.TempDir()
 	dump := filepath.Join(dir, "drill.sql")
 	if out, code := runCLI(t, []string{"backup", "--out", dump}, ""); code != 0 {

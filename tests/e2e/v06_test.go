@@ -158,7 +158,7 @@ func TestV06VisibilityChain(t *testing.T) {
 	}
 
 	out, code = runCLI(t, []string{"write", "knowledge", "--source", "bad"},
-		`{"topic":"e2e-v06-bad","summary":"무효 소스","confidence":0.9}`)
+		`{"topic":"e2e-v06-bad","summary":"무효 소스 표본 행","confidence":0.9}`)
 	if code != 3 {
 		t.Fatalf("무효 --source exit=%d, want 3; out=%s", code, out)
 	}
