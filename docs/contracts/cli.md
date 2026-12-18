@@ -375,6 +375,27 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   `relations` (the v1.47 no-machine-insertion norm). The audit
   response and exit codes are unchanged — refreshes and splits are
   observed through the candidate rows themselves.
+- Gap-audit (recall-gap instance, `flint maintain --gap-audit`): a
+  separate maintain flag — the recall-audit response contract and all
+  existing maintain flags are unchanged (usage errors stay exit 3).
+  The response is `{"status":"gap-audit","min":M,"count":N,
+  "clusters":[{"anchor":A,"queries":[…],"count":N}],"summary":"…"}`
+  — pending gap-candidate rows (the read zero-hit accrual channel)
+  aggregated by most-frequent content-word anchor (the sharpening
+  split algorithm reused: strict-majority > 50% dominating words
+  excluded, top 3 anchors, deterministic). When an anchor's cover
+  count reaches `curation_cluster_min` (reused — no new threshold
+  key; **-1 disables** accrual, consumer fallback 0→3), one pending
+  meta candidate accrues — `source=curation` (reused channel), topic
+  `회상 격차: <anchor>`, payload {axes{kind:"recall-gap", anchor},
+  queries (capped 5), count, evidence (query-candidate ids, capped 5),
+  proposal "이 주제는 반복 회상 실패 — 문서화·적립 검토"} —
+  idempotent by lookupHash (hash input topic+axes+confidence). A
+  lookup failure omits the `clusters` field only (exit 0); an accrual
+  failure is ignored with a stderr warning. L1 only — the curation L2
+  split circuit does not apply to gap queries, and candidates are
+  first-snapshot (the per-query rows already accumulate failure
+  counts in their summaries).
 - Read recall signal (v1.39.0): the `read` fallback re-ranking fuses
   each row's recall count as one additive RRF signal (the fifth, after
   match · read_count · jamo · topic — recall-proven rows rank higher on

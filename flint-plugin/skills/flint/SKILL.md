@@ -157,13 +157,28 @@ L2 세분류(subpattern) → 게이트.
   후보에 신규 축적이 관측되면 별도 후보로 적립되고, 검수·승격 후 기존
   `flint maintain --supersede OLD --by NEW`로 선행 관계화한다 — active
   행을 직접 고쳐 쓰는 경로는 없다(append-only·대사 원칙).
+- **미충족 수요 절반 — `flint maintain --gap-audit`** — 무용이
+  "존재하지만 안 쓰이는" 지식이라면 gap은 "찾았는데 없는" 지식이다.
+  개별 회상 실패 질의 후보("격차 후보: <질의>")가 흩어져 있을 때,
+  이 명령이 질의를 최빈 앵커로 결집해 "어떤 주제 영역이 반복적으로
+  실패하는가"를 보여준다(응답의 `clusters` — 앵커별 커버 임계는 무용
+  절반과 같은 `curation_cluster_min`). 앵커 커버가 임계를 넘으면
+  "회상 격차: <anchor>" 메타 후보(`source=curation`)가 pending에
+  적립된다.
+- **회상 격차 후보를 검수할 때의 행동** — payload의 proposal 문장
+  ("이 주제는 반복 회상 실패 — 문서화·적립 검토")을 따라라: ① payload의
+  `axes.anchor`와 `queries`(실패한 실제 질의들)를 읽고, ② 그 주제의
+  지식이 정말 없는지 `flint read`로 확인하고, ③ 없다면 이 세션에서
+  다룬 해당 주제 내용을 최소 추출로 **적립한다** — 이미 지식이 있는데
+  질의만 검색을 못한 경우라면 적립 대신 검색 측 문제(문서화가 아닌
+  회상 개선 과제)로 판정한다. 반영 후 후보는 승격하거나 만료시킨다.
 - **범주화 가능 대상 5종** — 이 프레임(관측→범주→갱신→분할→게이트)은
-  5종 공통이다. 첫 인스턴스만 가동 중이고 나머지는 로드맵이다:
+  5종 공통이다. 두 인스턴스가 가동 중이고 나머지는 로드맵이다:
 
 | 인스턴스 | 관측 원천 | 상태 |
 |---|---|---|
 | curation 무용 클러스터 | recall-audit | 가동 중 |
-| gap 회상 실패 쿼리 | read zero-hit | 로드맵 — 관측 통로 존재 |
+| gap 회상 실패 쿼리 | read zero-hit | v1 적용(4차 회기) |
 | recurrence 재발 코호트 | retrospect --recurrence | 로드맵 — 카운터 관측 시작 |
 | procedure 과업 유형 | state open instances | 로드맵 — 해시 조인 기초 |
 | correction 교정 주제 | --source correction | 로드맵 |

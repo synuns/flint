@@ -1288,7 +1288,7 @@ func TestGapCandidateAccrualAtThreshold(t *testing.T) {
 			t.Fatalf("삽입=%d건, want 1", len(f.inserted))
 		}
 		rec := f.inserted[0]
-		if want := "격차 후보: 데모 쿼리"; rec["topic"] != want {
+		if want := db.GapCandidateTopicPrefix + "데모 쿼리"; rec["topic"] != want {
 			t.Fatalf("topic=%v, want %q", rec["topic"], want)
 		}
 		if want := "회상 실패 3회 — 지식 격차 후보"; rec["summary"] != want {

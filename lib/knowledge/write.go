@@ -654,11 +654,79 @@ func LandCurationSubCandidate(ctx context.Context, st wire.Store, rec map[string
 	return ids[0], nil
 }
 
+const gapCategoryTopicPrefix = "회상 격차: "
+
+const gapCategorySummaryFmt = "회상 격차 질의 %d행 — 문서화·적립 검토 후보"
+
+const GapCategoryQueriesCap = 5
+
+const gapCategoryProposal = "이 주제는 반복 회상 실패 — 문서화·적립 검토"
+
+func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	anchor, _ := rec["anchor"].(string)
+	count := patternInt(rec["count"])
+	queries := patternStrings(rec["queries"])
+	if len(queries) > GapCategoryQueriesCap {
+		queries = queries[:GapCategoryQueriesCap]
+	}
+	evidence := curationInts(rec["evidence"])
+	if len(evidence) > curationEvidenceCap {
+		evidence = evidence[:curationEvidenceCap]
+	}
+	th := WriteThresholds(ctx, st)
+	topic := gapCategoryTopicPrefix + anchor
+	axes := map[string]any{"kind": "recall-gap", "anchor": anchor}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		if meta.State == "" || meta.State == store.StatusPending {
+			return meta.ID, nil
+		}
+		h = store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+			"observed":   time.Now().UTC().Format("2006-01-02"),
+		}))
+		if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+			return reobs.ID, nil
+		}
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(gapCategorySummaryFmt, count),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":    "decision",
+			"axes":     axes,
+			"queries":  queries,
+			"count":    count,
+			"evidence": evidence,
+			"proposal": gapCategoryProposal,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: gap category candidate (recall gap)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
-
-const gapCandidateTopicPrefix = "격차 후보: "
 
 const gapCandidateTopicRunes = 60
 
@@ -671,7 +739,7 @@ type pendingSummaryStore interface {
 }
 
 func gapCandidateHash(normalized string) string {
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	n := store.Normalize("knowledge", map[string]any{
 		"topic":      topic,
 		"tags":       []any{gapCandidateTag},
@@ -704,7 +772,7 @@ func maybeAccrueGapCandidate(ctx context.Context, st wire.Store, sanitizedQuery 
 		return
 	}
 	normalized := NormalizeGapQuery(sanitizedQuery)
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	summary := fmt.Sprintf(gapCandidateSummaryFmt, count)
 	hash := gapCandidateHash(normalized)
 	meta, exists, err := lookupHash(ctx, st, hash)
