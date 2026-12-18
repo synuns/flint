@@ -568,6 +568,83 @@ func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[strin
 	return ids, nil
 }
 
+const curationRefreshSummaryFmt = "무용 클러스터 %d행 — 캡처 정책 후보(최신 관측 %s)"
+
+var refreshCurationCandidate = RefreshCurationCandidate
+
+func RefreshCurationCandidate(ctx context.Context, st wire.Store, id int, count int, lastObserved string) (int64, error) {
+	if id <= 0 {
+		return 0, nil
+	}
+	ps, ok := st.(pendingSummaryStore)
+	if !ok {
+		return 0, nil
+	}
+	n, err := ps.UpdatePendingSummary(ctx, id, fmt.Sprintf(curationRefreshSummaryFmt, count, lastObserved))
+	if err != nil || n == 0 {
+		return n, err
+	}
+	if _, cerr := st.Commit(ctx, "knowledge: curation candidate refresh"); cerr != nil {
+		return n, cerr
+	}
+	return n, nil
+}
+
+var landCurationSubCandidate = LandCurationSubCandidate
+
+func LandCurationSubCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	source, _ := rec["source"].(string)
+	claim, _ := rec["claim"].(string)
+	subpattern, _ := rec["subpattern"].(string)
+	count := patternInt(rec["count"])
+	parentID := patternInt(rec["parent_id"])
+	topics := patternStrings(rec["topics"])
+	evidence := curationInts(rec["evidence"])
+	if len(evidence) > curationEvidenceCap {
+		evidence = evidence[:curationEvidenceCap]
+	}
+	th := WriteThresholds(ctx, st)
+	topic := curationTopicPrefix + source + " " + claim + " — " + subpattern
+	axes := map[string]any{"source": source, "claim": claim}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"subpattern": subpattern,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		return meta.ID, nil
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(curationSummaryFmt, count),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":      "decision",
+			"axes":       axes,
+			"subpattern": subpattern,
+			"topics":     topics,
+			"count":      count,
+			"evidence":   evidence,
+			"parent_id":  parentID,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: curation sub candidate (capture policy)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
