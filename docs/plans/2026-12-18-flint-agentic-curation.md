@@ -74,6 +74,11 @@
 ### D3 pending 랭킹 열위·만료 재정의 (속성 띠 전환의 회상 측)
 - 회상은 이미 pending을 포함(recall_knowledge 무상태 필터) — 잔여는 랭킹 열위·출력 표시뿐. 쿼리 측만(view·views.sql 불변).
 - pending 상태 의존 만료 임계의 속성 시대 재정의: 잠정 속성 보유 행의 최고령 기준 스윕 — maintain --expire-pending과 동일 명령면 유지, 판정 조건만 속성 기반으로.
+- **인간 표면 전면 폐기(2026-12-18 사용자 확정)**: pending은 내부 상태로만 존재한다 —
+  - hot 헤드라인의 pending 세그먼트·최고령 일수 제거(검수 대기 정보는 `--json`·MCP 등 기계 경로로만 노출). M1에서 도입한 헤드라인 최고령 필드는 본 항으로 제거(짧은 수명 승인).
+  - `flint pending` TUI 검수 뷰 폐기 — `--json` 에이전트 경로만 잔존.
+  - nudge·스킬의 "검수하세요"류 인간 안내 문구 전부 제거, 검수는 Tier 1 에이전트 전용 의무로 재작성.
+  - `flint approve`·MCP flint_pending·shadow-promote는 에이전트 도구로 유지(인간 실행은 금지 아님 — 노출·권고만 제거).
 
 ### D4 충돌 후보 상시 노출 (저장 없는 파생)
 - 충돌 마커는 저장하지 않는다 — `--conflict-suspects` 판정을 hot 헤드라인·digest가 파생 이용(쿼리 시점 계산, 스키마 무변경).
@@ -85,7 +90,7 @@
 
 ### D6 주간 digest 렌더링
 - report에 주간 큐레이션 섹션: 승격·무효화·충돌 해결·정정·독립성 위반 카운트.
-- 발화 주체는 수동 `flint report`(하네스가 주기 호출 — flint는 스스로 발화하지 않는다).
+- 발화 주체(2026-12-18 확정): **세션 시작 편승 자동 갱신** — SessionStart 훅이 meta `last_digest_at` 7일 경과 시 digest를 자동 생성(파일)하고 주입은 포인터 1줄. 데몬 없음·flint 자기 발화 없음(훅이 호출 주체)·항상 최신. 수동 실행은 언제나 병행 가능.
 
 ### D7 선호 충돌 식별 룰 (M3 선행 확정 필요)
 - 권고: domain=preference 기준. 자동 승격 제외 목록으로 연결(P-E).
@@ -135,13 +140,13 @@
 
 - **M1 = 이번 빌드.** D1(길이 게이트)+D2(dup 상태 수반 수리)+D4(hot 노출 확장: 충돌 후보 수·pending 최고령일).
   파동: lib/store/thresholds.go 등록표 · docs/TUNING.md · docs/contracts/cli.md(게이트·hot 행) · docs/METRICS.md(핫 라인 계약 변경분) · doctor 검사 등록(신규 없음 확인) · usage 브리지 가드(커맨드 무변경 확인) · doclint.
-- **M2.** D3(pending 랭킹 열위·만료 재정의) — recall 베이스라인 회귀(mrr·bytes-cap 게이트) 동반.
+- **M2.** D3(pending 랭킹 열위·만료 재정의 + 인간 표면 전면 폐기 — hot pending 세그먼트·TUI 검수 뷰·안내 문구) — recall 베이스라인 회귀(mrr·bytes-cap 게이트) 동반.
 - **M3.** D5(provenance)+D7(선호 룰 선행)+D8(ADR-0013→0015 개정) — approve 커밋 계약·cli.md.
 - **M4.** D6(digest 렌더링)+§7 GSM 지표 — report·METRICS·doclint.
 
-## 11. 미결정(사용자 판정 대기)
+## 11. 결정 사항(2026-12-18 사용자 확정)
 
-1. 이력성 기록 적립 정책 — claim=event 고정+회상 기본 제외(현행 유지, 권고) vs 미적립.
-2. D7 preference 식별 룰 확정 — domain 기준(권고) vs 태그 기준. M3 착수 전 확정 필요.
-3. D1 하한 기본값 — thresholds 등록값(제안: topic 2·summary 8 rune).
-4. digest 발화 주체 — 수동 flint report(권고) vs 하네스 주기 호출 명시.
+1. 이력성 기록 적립 정책 — **현행 유지**: 적립 허용 + claim=event 고정 + 회상 기본 제외. 관측 후 부ви 문제 발생 시 재론.
+2. D7 preference 식별 룰 — **domain=preference 기준** 확정. M3 자동 승격 제외 목록에 직결.
+3. D1 하한 기본값 — topic 2·summary 8 rune(M1 실현 확정).
+4. digest 발화 주체 — **세션 시작 편승 자동 갱신** 채택(수동 기각·OS 스케줄러 기각 — D6 참조).
