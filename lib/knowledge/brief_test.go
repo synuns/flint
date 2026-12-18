@@ -45,6 +45,58 @@ func TestBriefRanksByEffectiveScore(t *testing.T) {
 	}
 }
 
+func TestBriefOutputUnchangedWithClaimGate(t *testing.T) {
+	ctx := context.Background()
+	rows := briefKnowledgeRows()
+	var gotSQL string
+	f := &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if strings.Contains(sql, "FROM knowledge") {
+			gotSQL = sql
+			return rows, nil
+		}
+		return nil, nil
+	}}
+	var out bytes.Buffer
+	if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+	}
+	if !strings.Contains(gotSQL, "claim <> ''") {
+		t.Errorf("조회 SQL에 claim 비공백 게이트 누락: %s", gotSQL)
+	}
+	want := briefHeader(len(rows)) + query.FormatRows(rows, "topic,summary,tags", false)
+	if out.String() != want {
+		t.Errorf("출력 = %q, want %q(claim 보유 행만으로 바이트 불변)", out.String(), want)
+	}
+}
+
+func TestBriefExcludesUnclassified(t *testing.T) {
+	ctx := context.Background()
+	all := [][]any{
+		{id(3), "분류됨행", "합성요약", ":a:", nil, "main", 0.9, "active", int32(1), int32(0), nil},
+		{id(4), "미분류행", "공백클레임", ":b:", nil, "main", 0.8, "active", int32(1), int32(0), nil},
+	}
+	f := &fakeStore{queryFn: func(sql string, args []any) ([][]any, error) {
+		if !strings.Contains(sql, "FROM knowledge") {
+			return nil, nil
+		}
+		if !strings.Contains(sql, "claim <> ''") {
+			return all, nil
+		}
+		return all[:1], nil
+	}}
+	var out bytes.Buffer
+	if code := RunBrief(ctx, f, nil, strings.NewReader(""), &out); code != 0 {
+		t.Fatalf("RunBrief exit = %d: %s", code, out.String())
+	}
+	got := out.String()
+	if !strings.Contains(got, "분류됨행") {
+		t.Errorf("claim 보유 활성 행 누락: %q", got)
+	}
+	if strings.Contains(got, "미분류행") {
+		t.Errorf("claim 공백 활성 행 미노출 위반: %q", got)
+	}
+}
+
 func TestBriefZeroScoresKeepExistingOrder(t *testing.T) {
 	ctx := context.Background()
 	base := [][]any{

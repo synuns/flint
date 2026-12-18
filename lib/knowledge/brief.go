@@ -36,6 +36,11 @@ func briefRankedSQL(sql string) string {
 	return strings.Replace(sql, pivot, ", re.cnt, re.last_at"+joined, 1)
 }
 
+func briefClaimGate(sql string) string {
+	i := strings.Index(sql, " ORDER BY ")
+	return sql[:i] + " AND claim <> ''" + sql[i:]
+}
+
 func init() { wire.Register("brief", RunBrief) }
 
 func BriefBudget(getKV func(string, string) (string, error)) int {
@@ -90,7 +95,7 @@ func RunBrief(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 	f.Status = store.StatusActive
 	sql, sqlArgs := query.BuildReadStatus(q, f)
 
-	sql = briefRankedSQL(sql)
+	sql = briefRankedSQL(briefClaimGate(sql))
 	rows, err := wire.QueryOnce(ctx, st, sql, sqlArgs)
 	if err != nil {
 		fmt.Fprintln(stdout, wire.ErrLine(err))
