@@ -166,6 +166,12 @@ line through the existing set/reset standard path above.
 | `write_min_topic_runes` | 2 | write-gate minimum topic runes (v1.53.0, agentic-curation M1) — a topic below the floor is a validation failure exit 3 with field `topic`; length counts runes, not bytes, and a batch containing one violating payload is rejected whole (nothing staged) | write length gate |
 | `write_min_summary_runes` | 8 | write-gate minimum summary runes — a summary below the floor is exit 3 with field `summary` (the `write_min_topic_runes` contract) | write length gate |
 
+Agentic-curation M2·M3 registers **no new threshold keys** — the
+pending recall-ranking penalty (`rankPendingPenalty`, a query-side
+code constant that demotes `status=pending` rows below active rows in
+the same query) is deliberately not a meta key: the view stays
+unfiltered and the penalty is ranking-only (METRICS §4.14).
+
 Diagnostics layer-B rules inherit reads from existing doctor keys (avoiding
 duplicate keys — see the `zero_near_warn_pct` · `pending_age_days` rows).
 Diagnostics only produce items when something is wrong (healthy silence —
