@@ -66,6 +66,13 @@ flowchart LR
 - **ClusterSubgroups 시그니처(중)**: minBad를 파라미터로 받아
   CurationClusters와 동일 무용 기준. 토픽 조회는 EvidenceTopics cap 5를
   우회하는 자체 쿼리(그룹 수 상한 3).
+- **룰링 확정(엄격 과반)**: 지배 단어 제외는 엄격 과반(등장×2>전체) —
+  50% 경계 단어는 유효 앵커(릴리스 3/6 예시가 그룹 축이 되는 조건).
+  T2 블록 Notes의 "≥50%" 표기는 본 확정으로 정정 우선순위가 적용되며
+  구현(lib/db/curation_split.go)과 `TestClusterSubgroups`가 회귀 커버한다.
+- **룰링 확정(L2 파생 수)**: T5 시나리오의 "L2 후보 1건" 표기는
+  구조상 불가 — 회로는 앵커≥2에서 그룹 전량을 파생하므로 최소 2건.
+  `TestSharpenLoopEndToEnd`의 2건 단언이 회귀 커버한다.
 - **relation은 검수 몫(중)**: L2 후보는 payload.parent_id만 기록 —
   refines relation 자동 첨부 금지(SKILL v1.47 "기계 자동 삽입은 없다"
   규범 유지). 검수·승격 시 에이전트가 write relations로 첨부(SKILL 절
