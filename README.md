@@ -11,9 +11,11 @@
 </p>
 
 <p align="center">
-  <strong>Agents keep memory in flint.</strong>
+  <strong>Version-controlled memory for AI coding agents.</strong>
   <br/>
-  <sub>A decision you carve stays as a commit. The next session starts from that spark.</sub>
+  <sub>Agents keep memory in flint. A decision you carve stays as a commit — the next session starts from that spark.</sub>
+  <br/>
+  <sub>Local-first · Deterministic (no LLM) · Auditable · 18 harnesses</sub>
 </p>
 
 <p align="center">
@@ -38,59 +40,51 @@
   <a href="#how-it-works">How It Works</a> ·
   <a href="#why-its-safe">Safety</a> ·
   <a href="#commands">Commands</a> ·
-  <a href="#agents">Agents</a>
+  <a href="#agents">Agents</a> ·
+  <a href="docs/COMPARE.md">Compare &amp; FAQ</a>
 </p>
 
-A coding agent forgets when the session ends. It relearns the architecture, reopens a decision already settled, and looks again for a pitfall already written down. Skilled, and amnesiac.
+**What if your agent's memory had Git?**
 
-flint does not store the session transcript. It keeps a decision, a convention, a gotcha. Until you can say what it changes, it stays pending. What it learns is a commit in Doltgres.
+A coding agent forgets when the session ends. It relearns the architecture, reopens a decision already settled, and walks back into a pitfall you fixed yesterday. Skilled, and amnesiac.
+
+flint does not dump raw session transcripts or spend extra LLM calls summarizing chat logs. It keeps decisions, conventions, and gotchas. Until you say what a candidate changes, it stays `pending`. Once promoted, every change is a commit in local Doltgres — auditable, diffable, and recoverable.
 
 The next session starts from that spark. Injection stays minimal. Search stays complete. flint does not speak first. Memory here is the stone you strike to make fire.
 
 <p align="center">
-  <img src="assets/flint-dashboard-en-dark.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
+  <img src="assets/flint-demo.gif" width="880" alt="flint 60-second terminal demo — Learn, Preserve, Recall, Supersede, and Audit">
 </p>
-<p align="center"><sub>The local dashboard — <code>flint report --serve</code>, synthetic demo data.</sub></p>
+<p align="center"><sub>60-second walkthrough — <strong>Learn → Preserve → Recall → Audit</strong> (recorded live on synthetic data).</sub></p>
 
 ---
 
-## Why flint
-
-- **Compounding memory** — every new session starts from the previous one's conclusions.
-- **Deterministic, no LLM** — ranking and curation are code: zero API cost, works offline.
-- **Local-first** — your data stays on your machine. No cloud, no account, no telemetry.
-- **Versioned** — every change is a commit: audit, restore, time travel.
-- **Non-interference by design** — budgeted injection, silent failure, data is never an instruction.
-- **18 harnesses** — a Claude Code plugin, native MCP for the rest.
-
 ## Quick Start
 
+Go from zero to version-controlled agent memory in under two minutes:
+
 ```bash
-# Install the prebuilt binary (sha256-verified) to ~/.local/bin
+# 1. Install the prebuilt binary (sha256-verified) to ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/synuns/flint/main/scripts/install.sh | bash
 
-# Start Doltgres (embedded compose, digest-pinned) and migrate
+# 2. Start local Doltgres and migrate (embedded Docker compose; no repo clone)
+#    No Docker? Run: flint setup --engine native
 flint setup
 
-# Record your first memory — it lands pending until approved with a claim
-echo '{"topic":"api gateway","summary":"The API gateway retries idempotent POSTs twice","confidence":0.8}' | flint write knowledge
-flint pending                      # review queue — suggests the promotion command
-flint approve --id 1 --claim decision
+# 3. Record a decision — lands pending until promoted with a claim
+echo '{"topic":"api gateway","summary":"The API gateway retries idempotent POSTs twice","confidence":0.8,"tags":["adr"]}' | flint write knowledge
+flint pending                             # review queue — interactive TUI or suggested command
+flint approve --id 1 --claim decision     # carved as a Doltgres commit
+
+# 4. Next session starts with that spark — and full search recalls it on demand
+flint hot --session next                  # minimal budgeted [flint] context block
+flint read gateway                        # deterministic recall
+flint audit --limit 3                     # inspect the commit trail
 ```
 
-The next session starts with that memory in context, and `flint read gateway` finds it.
+Want to verify your setup safely without touching real data? Run `flint doctor --check smoke` (exercises connect, hook detection, demo write/read/inject, and cleanup in an isolated `_demo` database) or load synthetic data with `flint seed --demo`.
 
-Other install paths:
-
-- **go install** — `go install github.com/synuns/flint/cmd/flint@latest` (version from build info; refresh via `flint update`).
-- **Homebrew (source build, macOS)** — `brew tap synuns/flint https://github.com/synuns/flint && brew install synuns/flint/flint`.
-- **Manual download** — the [releases page](https://github.com/synuns/flint/releases) attaches binaries, `checksums.txt`, and the plugin zip.
-
-Optional demo data: `flint seed --demo` loads the embedded synthetic dataset into an isolated demo database.
-
-> Every release artifact ships with SLSA build provenance — verify a downloaded file with `gh attestation verify <file> --repo synuns/flint`.
-
-### Claude Code
+### Connect Claude Code (recommended first harness)
 
 ```text
 /plugin marketplace add synuns/flint
@@ -99,15 +93,46 @@ Optional demo data: `flint seed --demo` loads the embedded synthetic dataset int
 
 The plugin needs the `flint` binary on your `PATH` — hooks and the MCP server both call it.
 
-### Other agents
+### Connect other coding agents
 
 ```bash
 flint setup --mcp
 ```
 
-Detects installed harnesses (Codex, Gemini, OpenCode, Copilot, Cursor, Qwen, Devin, Cline) and registers the MCP server via each native CLI; file-based harnesses get doctor checks and adapter docs. The engine compose definition is embedded in the binary — only Docker needed. Default DSN `postgresql://flint:flint-dev@localhost:5434/flint` (`FLINT_DSN` to override); undo with `flint teardown`. Hooks: SessionStart (`session-start`), PostCompact (`compact`), Stop (`session-end`), UserPromptSubmit (correction filter) — `flint setup --exposure normal|minimal` trims the session-start injection.
+Detects installed harnesses (Codex, Gemini, OpenCode, Copilot, Cursor, Qwen, Devin, Cline) and registers the local MCP server via each native CLI; file-based harnesses get doctor checks and adapter docs. Default DSN `postgresql://flint:flint-dev@localhost:5434/flint` (`FLINT_DSN` to override); undo with `flint teardown`. Hooks: SessionStart (`session-start`), PostCompact (`compact`), Stop (`session-end`), UserPromptSubmit (correction filter) — `flint setup --exposure normal|minimal` trims the session-start injection.
+
+Other install paths:
+
+- **go install** — `go install github.com/synuns/flint/cmd/flint@latest` (version from build info; refresh via `flint update`).
+- **Homebrew (source build, macOS)** — `brew tap synuns/flint https://github.com/synuns/flint && brew install synuns/flint/flint`.
+- **Manual download** — the [releases page](https://github.com/synuns/flint/releases) attaches binaries, `checksums.txt`, and the plugin zip.
+
+> Every release artifact ships with SLSA build provenance — verify a downloaded file with `gh attestation verify <file> --repo synuns/flint`.
 
 Full walkthrough: [docs/QUICKSTART.md](docs/QUICKSTART.md)
+
+---
+
+## Why flint
+
+- **Versioned like code** — every write, approval, and replacement is a Doltgres commit: `audit`, `diff`, `--as-of` time travel, and `restore --drill`.
+- **Curated, not dumped** — raw session transcripts are never saved; candidates stay `pending` until promoted with a claim (`flint approve --claim`).
+- **Deterministic, no LLM** — search, ranking, dedup, and decay are pure code: zero API cost, works completely offline.
+- **Local-first** — runs on your machine (Docker managed or Docker-free `--engine native`). No cloud, no account, no telemetry.
+- **Non-interference by design** — budgeted injection, silent fail-open hooks, data is never an instruction.
+- **18 harnesses** — a Claude Code plugin, native MCP for the rest.
+
+### How flint differs from typical agent memory tools
+
+| Typical conversation memory | **flint** |
+| :--- | :--- |
+| Captures raw chat transcripts | Keeps vetted decisions, conventions, gotchas, and open work state |
+| Calls an LLM to summarize & extract | 100% deterministic code — zero LLM API cost, reproducible offline |
+| Appends into an opaque store | Commit-level version history in Doltgres (`audit`, `diff`, `restore`) |
+| Injects growing summaries | Minimal budgeted `[flint]` spark at session start, full search on demand |
+| Cloud or single-tool lock-in | Local-first data ownership across 18 coding harnesses |
+
+Looking for an honest comparison against `CLAUDE.md`, `claude-mem`, `Mem0`, and `Letta` — including **when not to use flint**? Read [docs/COMPARE.md](docs/COMPARE.md).
 
 ---
 
@@ -124,11 +149,20 @@ Full walkthrough: [docs/QUICKSTART.md](docs/QUICKSTART.md)
 | **Record** | `flint write` appends JSONL with hash dedup |
 | **Verify** | `flint audit` inspects `dolt_log`; `flint restore --drill` rehearses recovery |
 
-Three disciplines keep the memory compounding. Collection is bounded — unproven candidates land as expiring, hash-deduped pending, never raw session dumps. Promotion is judgment — `flint approve` requires a claim about what the knowledge changes. Value is proven after the fact — unrecalled knowledge decays out of ranking by metabolism, not hand-cleaning.
+Three disciplines keep memory compounding instead of rotting. **Collection is bounded** — unproven candidates land as expiring, hash-deduped `pending` rows, never raw session dumps. **Promotion is judgment** — `flint approve` requires a claim about what the knowledge changes. **Value is proven after the fact** — unrecalled knowledge decays out of ranking by metabolism, not hand-cleaning.
 
 <p align="center">
   <img src="assets/flint-lifecycle-en.svg" width="880" alt="flint session lifecycle: memory compounds">
 </p>
+
+### Local Dashboard
+
+Inspect session-start intake, recall loop health, and activity locally with `flint report --serve` (localhost only):
+
+<p align="center">
+  <img src="assets/flint-dashboard-en-dark.png" width="880" alt="flint dashboard — session-start summary, memory loop band, activity heatmap">
+</p>
+<p align="center"><sub>The local dashboard — <code>flint report --serve</code>, synthetic demo data.</sub></p>
 
 ---
 
@@ -155,7 +189,7 @@ Commands and exit codes are in the [CLI contract](docs/contracts/cli.md). `flint
 
 Bare invocations on a TTY open interactive screens: `flint setup` (wizard), `pending`, `export`, `report`, `flint read`, `flint tuning`, and opt-in `flint maintain --tui`. Piped runs and any flag keep the plain output unchanged.
 
-Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Tuning: [docs/TUNING.md](docs/TUNING.md) · Metrics: [docs/METRICS.md](docs/METRICS.md) · Performance: [docs/PERF.md](docs/PERF.md) · Docs index: [docs/README.md](docs/README.md)
+Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Tuning: [docs/TUNING.md](docs/TUNING.md) · Metrics: [docs/METRICS.md](docs/METRICS.md) · Benchmark: [docs/BENCHMARK.md](docs/BENCHMARK.md) · Performance: [docs/PERF.md](docs/PERF.md) · Docs index: [docs/README.md](docs/README.md)
 
 ---
 
@@ -168,9 +202,10 @@ Claude Code runs flint through the plugin above. Every other harness runs it loc
 ## Further reading
 
 - Walkthrough: [docs/QUICKSTART.md](docs/QUICKSTART.md)
+- Comparison & FAQ: [docs/COMPARE.md](docs/COMPARE.md)
 - Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Tuning: [docs/TUNING.md](docs/TUNING.md)
-- Metrics: [docs/METRICS.md](docs/METRICS.md) · Performance: [docs/PERF.md](docs/PERF.md)
+- Metrics: [docs/METRICS.md](docs/METRICS.md) · Benchmark: [docs/BENCHMARK.md](docs/BENCHMARK.md) · Performance: [docs/PERF.md](docs/PERF.md)
 - [Full changelog](docs/HISTORY.md)
 - Decision records (ADR): [docs/adr/](docs/adr/)
 - Adapter guides: [docs/adapters/](docs/adapters/)
@@ -182,7 +217,7 @@ flint/
 ├── cmd/flint/          # entry point
 ├── lib/                # store · query · db · cli · backup · mcp
 ├── flint-plugin/       # Claude Code plugin
-├── docs/               # PLAN · RUNBOOK · TUNING · ADR · adapters
+├── docs/               # PLAN · RUNBOOK · TUNING · COMPARE · ADR · adapters
 └── docker-compose.yml  # Doltgres on 5434
 ```
 

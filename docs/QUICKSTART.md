@@ -38,14 +38,7 @@ the v1.29.0 dedicated test engine), records the assigned port in
 `config.json`, retries ping (30 × 200ms code constants) and finishes
 ping + migrate in the same run.
 
-External engine mode (v1.30.0): `flint setup --engine-url` skips engine
-install entirely and records a Doltgres you run yourself — loopback
-hosts only (localhost · 127.0.0.1 · [::1]). Supply the DSN via the
-`FLINT_ENGINE_URL` environment variable or `--engine-url-file PATH`;
-inline values are rejected so the DSN never lands in shell history or
-process listings. Output always masks the DSN. `config.json` records
-`engine.mode: external`, and purge operations stay managed-mode-only.
-Tear down with `flint teardown` (`--purge` also removes volumes).
+External engine mode (v1.30.0): supply `FLINT_ENGINE_URL="postgresql://..." flint setup` (or `flint setup --engine-url-file PATH`) to skip engine install entirely and record a Doltgres you run yourself — loopback hosts only (localhost · 127.0.0.1 · [::1]). Inline `--engine-url <dsn>` values are intentionally rejected so credentials never land in shell history or process listings. Output always masks the DSN. `config.json` records `engine.mode: external`, and purge operations stay managed-mode-only. Tear down with `flint teardown` (`--purge` also removes volumes).
 
 Native engine mode (v1.31.0, opt-in — ADR-0021): `flint setup --engine
 native` records the mode and runs the native path in one go — the
