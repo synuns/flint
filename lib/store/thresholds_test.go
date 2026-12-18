@@ -493,6 +493,30 @@ func TestTaskLearnThresholdsOverride(t *testing.T) {
 	}
 }
 
+func TestCurationSplitThreshold(t *testing.T) {
+	th := DefaultThresholds()
+	if th.CurationSplitMin != 3 {
+		t.Fatalf("curation_split_min 기본값: %d", th.CurationSplitMin)
+	}
+	if m, ok := ThresholdMetaByKey("curation_split_min"); !ok || m.Default != 3 || m.Type != "int-neg" {
+		t.Errorf("curation_split_min 메타=%+v ok=%v, want 기본 3·int-neg", m, ok)
+	}
+	enable, err := ParseThresholds([][2]any{{"curation_split_min", "-1"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if enable.CurationSplitMin != -1 {
+		t.Errorf("curation_split_min=-1 허용=%d, want -1", enable.CurationSplitMin)
+	}
+	bad, err := ParseThresholds([][2]any{{"curation_split_min", "-2"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.CurationSplitMin != 3 {
+		t.Errorf("curation_split_min=-2 폴백=%d, want 3", bad.CurationSplitMin)
+	}
+}
+
 func TestCurationThresholds(t *testing.T) {
 	th := DefaultThresholds()
 	if th.CurationClusterMin != 3 || th.CurationConfidence != 0.6 {
