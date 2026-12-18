@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 
@@ -190,8 +191,19 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 	return 0
 }
 
+var stateStdinIsTTY = defaultStateStdinIsTTY
+
+func defaultStateStdinIsTTY(r io.Reader) bool {
+	f, ok := r.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
 func stateAgentFromStdin(stdin io.Reader) string {
-	if stdin == nil {
+	if stdin == nil || stateStdinIsTTY(stdin) {
 		return ""
 	}
 	var payload map[string]any
