@@ -83,29 +83,7 @@ func RunNudge(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 	}
 
 	switch in.HookEventName {
-	case "Stop":
-
-		if distill == nil {
-			return 0
-		}
-
-		if in.StopHookActive {
-			return 0
-		}
-		b, jerr := json.Marshal(map[string]any{
-			"hookSpecificOutput": map[string]any{
-				"hookEventName":     "Stop",
-				"additionalContext": NudgePendingLine,
-			},
-		})
-		if jerr != nil {
-			return 0
-		}
-		fmt.Fprintln(stdout, string(b))
-
-		knowledge.BumpMetaCounter(ctx, st, "fired_nudge_distill")
 	case "SessionStart":
-
 		if recall != nil {
 			fmt.Fprintln(stdout, NudgeRecallStartLine)
 
@@ -116,27 +94,6 @@ func RunNudge(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 				_ = ClearTypedMarker(MarkerKindRecall)
 			}
 		}
-		if distill != nil {
-
-			line := NudgePendingLine + " · " + NudgeReadHint
-			if n, ok := pendingCount(ctx, st); ok {
-				if max := knowledge.WriteThresholds(ctx, st).PendingMax; n > max {
-					line = fmt.Sprintf("flint: %d items pending distillation (limit %d) — flint maintain --dup-suspects · %s", n, max, NudgeReadHint)
-				}
-			}
-			fmt.Fprintln(stdout, line)
-		}
 	}
 	return 0
-}
-
-func pendingCount(ctx context.Context, st wire.Store) (int, bool) {
-	if st == nil {
-		return 0, false
-	}
-	n, err := knowledge.CountPending(ctx, st)
-	if err != nil {
-		return 0, false
-	}
-	return n, true
 }

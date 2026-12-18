@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,26 +25,8 @@ func TestNudgeStopContextJson(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
-	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
-	if len(lines) != 1 {
-		t.Fatalf("stdout %d줄, want 1: %q", len(lines), out)
-	}
-	var got struct {
-		HookSpecificOutput struct {
-			HookEventName     string `json:"hookEventName"`
-			AdditionalContext string `json:"additionalContext"`
-		} `json:"hookSpecificOutput"`
-	}
-	if err := json.Unmarshal([]byte(lines[0]), &got); err != nil {
-		t.Fatalf("유효 JSON 아님 %q: %v", lines[0], err)
-	}
-	if got.HookSpecificOutput.HookEventName != "Stop" {
-		t.Errorf("hookEventName = %q, want Stop", got.HookSpecificOutput.HookEventName)
-	}
-	if !strings.Contains(got.HookSpecificOutput.AdditionalContext, "flint:") ||
-		!strings.Contains(got.HookSpecificOutput.AdditionalContext, "distillation pending") ||
-		!strings.Contains(got.HookSpecificOutput.AdditionalContext, "flint nudge") {
-		t.Errorf("additionalContext = %q, 지시문 누락", got.HookSpecificOutput.AdditionalContext)
+	if out != "" {
+		t.Fatalf("out=%q, want 무출력(pending 독려 폐지)", out)
 	}
 }
 
@@ -71,15 +52,8 @@ func TestNudgeStartPlain(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
-	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
-	if len(lines) != 1 {
-		t.Fatalf("stdout %d줄, want 1: %q", len(lines), out)
-	}
-	if strings.HasPrefix(lines[0], "{") {
-		t.Errorf("SessionStart 출력이 JSON: %q, want plain", lines[0])
-	}
-	if !strings.Contains(lines[0], "distillation pending") || !strings.Contains(lines[0], "flint nudge") {
-		t.Errorf("plain 안내 누락: %q", lines[0])
+	if out != "" {
+		t.Fatalf("out=%q, want 무출력(pending 독려 폐지)", out)
 	}
 }
 
