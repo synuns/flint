@@ -9,6 +9,7 @@
 | 분류 | 문서 | 용도 |
 |---|---|---|
 | **사용자** | [QUICKSTART.md](QUICKSTART.md) | 5분 설치·첫 사용 안내 |
+| | [COMPARE.md](COMPARE.md) | 경쟁 철학 비교·FAQ·트러블슈팅 (EN) |
 | **운영** | [RUNBOOK.md](RUNBOOK.md) | 진단·복구·감사 등 운영 절차 |
 | | [TUNING.md](TUNING.md) | 임계값 튜닝 가이드(기본값 + meta 오버라이드) |
 | | [METRICS.md](METRICS.md) | 효과 계측 기준(지표 정의·라벨) |
