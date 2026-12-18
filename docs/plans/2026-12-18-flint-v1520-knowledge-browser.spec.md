@@ -1,4 +1,5 @@
 # v1.52.0 지식 브라우저 탭 — 스펙 (2026-12-18)
+상태: active
 
 출처: OpenViking 리서치(memory openviking-research.md) + 기획 리뷰 2건
 (아키텍처·스코프) 통과안 반영. 대시보드 v1.44.0에서 연기된 "엔진 DB

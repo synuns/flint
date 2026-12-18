@@ -80,6 +80,8 @@
 | `2026-11-24-flint-marketing-docs.md` | draft | 영역 E 마케팅·문서 — 영어 디폴트·README 핵심 가치·확산(B·A·G 전제) | 선행 영역 완료 후 착수 | 2026-11-24 |
 | `2026-11-24-flint-collection-health.md` | draft | 영역 F 관측 건강 — 수집 단절 자기감시(doctor 확장 5종)·원천 데이터 총목록(METRICS 편입) | v1.33.0으로 실행 완료 — archive 대기 | 2026-11-24 |
 | `2026-12-10-flint-recall-utility.md` | draft | 회상 효용 계열 기획 v2 — 지식화 병목 해소·회고 채굴·게이트 반전·회상 확장·효용 측정·병렬 조정(M1~M6) | 기획 리뷰 게이트 대기 | 2026-12-10 |
+| `2026-12-18-flint-v1520-knowledge-browser.md` | active | v1.52.0 지식 브라우저 탭 — 대시보드 6번째 Knowledge 탭(탐색·열람 2단 로딩)·loopband aria 수리 동반 | SDD 빌드 — 최종 리뷰 수정 라운드 중 | 2026-12-18 |
+| `2026-12-18-flint-v1520-knowledge-browser.spec.md` | active | v1.52.0 지식 브라우저 탭 스펙 — 표면·데이터 계약·i18n·loopband 수리·경계·검증 6장 | 플랜과 함께 진행 | 2026-12-18 |
 | `archive/2026-11/2026-11-24-flint-onboarding.md` | done | 영역 G 온보딩 — 설치→첫 주입 E2E smoke | v1.37.0 발행·smoke 옵트인 전환(v1.37.1) | 2026-11-25 |
 | `archive/2026-11/2026-11-24-flint-injection-defense.md` | done | 영역 H 주입 방어 — 포이즈닝 회귀 테스트·쓰기 경계 명문화 | v1.37.0 발행·restore 예외 문서화(v1.37.1) | 2026-11-25 |
 | `archive/2026-11/2026-11-24-flint-eval-framework.md` | done | 영역 I 평가 체계 — 합성 질의 회귀·abstention·데코이 공용 지반 | v1.37.0 발행·지반-소비자 연결 확정 | 2026-11-25 |

@@ -1,4 +1,5 @@
 # v1.52.0 지식 브라우저 탭 — 플랜 (2026-12-18)
+상태: active
 
 **Spec:** docs/plans/2026-12-18-flint-v1520-knowledge-browser.spec.md
 **Detail:** tests · **Target-min:** 11
