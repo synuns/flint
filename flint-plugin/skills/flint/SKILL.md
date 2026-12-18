@@ -135,6 +135,39 @@ active 링크만 표시한다(pending 링크는 승격까지 숨는다).
   재수행됨)도 같은 관측 계통에 합류한다 — 재발 교훈은 무용 클러스터와
   함께 캡처 품질의 근거가 된다.
 
+**식별도 4층위 — 관측이 쌓일수록 정밀해지는 가설.** 범주는 고정 분류가
+아니라 관측이 쌓일수록 정밀해지는 가설이다(AI 서비스가 개인정보 식별도를
+관측으로 높이는 모델과 같은 구조): L0 사건 → L1 범주(source×claim) →
+L2 세분류(subpattern) → 게이트.
+
+- **L1 갱신(양 상승)** — 후보는 일회성 스냅숏이 아니라 **축적 계정**이다.
+  recall-audit 재실행 때마다 기존 pending 후보의 summary에 무용 행
+  수·최신 관측일이 갱신된다(payload는 초회 스냅숏 유지). 검수 시
+  summary의 축적 수치가 늘고 있다면 그 결함이 진행형이라는 뜻이다.
+- **L2 세분화(질 상승)** — 클러스터의 증거 토픽이 단어 결집으로
+  2그룹 이상·그룹별 임계(기본 3)행 이상 갈라지면, 세분류 후보가
+  파생된다: topic "캡처 정책: <source> <claim> — <subpattern>"·payload에
+  `parent_id`(부모 L1 후보)·`subpattern` 기록. 파생 시점은 데이터가
+  결정한다(사전 분류체계 없음).
+- **L2 검수 시 행동** — 세분류 후보를 만나면 payload의 `parent_id`로
+  부모 후보를 확인하고, 부모와의 관계가 성립하면 **직접 write의
+  `relations`로 `refines`를 첨부한다**. 기계는 relation을 자동 삽입하지
+  않는다(v1.47 "기계 자동 삽입은 없다" 규범 — 관계 판정은 문맥 판단).
+- **active 후보는 supersede 체인** — pending만 직접 갱신된다. 승격된
+  후보에 신규 축적이 관측되면 별도 후보로 적립되고, 검수·승격 후 기존
+  `flint maintain --supersede OLD --by NEW`로 선행 관계화한다 — active
+  행을 직접 고쳐 쓰는 경로는 없다(append-only·대사 원칙).
+- **범주화 가능 대상 5종** — 이 프레임(관측→범주→갱신→분할→게이트)은
+  5종 공통이다. 첫 인스턴스만 가동 중이고 나머지는 로드맵이다:
+
+| 인스턴스 | 관측 원천 | 상태 |
+|---|---|---|
+| curation 무용 클러스터 | recall-audit | 가동 중 |
+| gap 회상 실패 쿼리 | read zero-hit | 로드맵 — 관측 통로 존재 |
+| recurrence 재발 코호트 | retrospect --recurrence | 로드맵 — 카운터 관측 시작 |
+| procedure 과업 유형 | state open instances | 로드맵 — 해시 조인 기초 |
+| correction 교정 주제 | --source correction | 로드맵 |
+
 ## MCP 세션
 
 MCP 클라이언트로 참여하는 세션에서는 셸 CLI 대신 MCP 도구를 사용한다:
