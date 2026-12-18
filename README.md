@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/MCP-native-8b5cf6" alt="MCP">
   <img src="https://img.shields.io/badge/harnesses-8-10b981" alt="8 harnesses">
   <a href="https://github.com/synuns/flint/actions/workflows/ci.yml"><img src="https://github.com/synuns/flint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/release-v1.52.0-blue" alt="v1.52.0">
+  <img src="https://img.shields.io/badge/release-v1.53.0-blue" alt="v1.53.0">
 </p>
 <p align="center">
   <sub>8 counts the auto-registration (tier A) harnesses — the full list is in the <a href="docs/adapters/">adapter docs</a>.</sub>
