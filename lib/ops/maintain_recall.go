@@ -73,7 +73,15 @@ type curationClusterStore interface {
 	CurationClusters(ctx context.Context, minCount, minBad int) ([]db.CurationCluster, error)
 }
 
+type curationSubgroupStore interface {
+	ClusterSubgroups(ctx context.Context, source, claim string, minBad, minGroup int) ([]db.Subgroup, error)
+}
+
 var landCurationCandidates = knowledge.LandCurationCandidates
+
+var refreshCurationCandidate = knowledge.RefreshCurationCandidate
+
+var landCurationSubCandidate = knowledge.LandCurationSubCandidate
 
 type recallAuditCluster struct {
 	Source string `json:"source"`
@@ -110,6 +118,7 @@ func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, l
 	minBad := store.DefaultThresholds().RecallAuditMinBad
 	minRec := store.DefaultThresholds().RecallAuditRecommendMin
 	clusterMin := store.DefaultThresholds().CurationClusterMin
+	splitMin := store.DefaultThresholds().CurationSplitMin
 	if th, err := wire.LoadThresholds(ctx, ms); err == nil {
 		if th.RecallAuditMinBad > 0 {
 			minBad = th.RecallAuditMinBad
@@ -119,6 +128,9 @@ func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, l
 		}
 		if th.CurationClusterMin != 0 {
 			clusterMin = th.CurationClusterMin
+		}
+		if th.CurationSplitMin != 0 {
+			splitMin = th.CurationSplitMin
 		}
 	}
 	if limit <= 0 {
@@ -167,10 +179,12 @@ func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, l
 		if cs, ok := ms.(curationClusterStore); ok {
 			if cc, cerr := cs.CurationClusters(ctx, clusterMin, minBad); cerr == nil {
 				clusters = make([]recallAuditCluster, 0, len(cc))
+				candClusters := make([]db.CurationCluster, 0, len(cc))
 				candRecs := make([]map[string]any, 0, len(cc))
 				for _, c := range cc {
 					clusters = append(clusters, recallAuditCluster{Source: c.Source, Claim: c.Claim, Count: c.Count})
 					if c.Count >= clusterMin {
+						candClusters = append(candClusters, c)
 						candRecs = append(candRecs, map[string]any{
 							"source":   c.Source,
 							"claim":    c.Claim,
@@ -181,8 +195,49 @@ func maintainRecallAudit(ctx context.Context, ms wire.Store, stdout io.Writer, l
 					}
 				}
 				if len(candRecs) > 0 {
-					if _, lerr := landCurationCandidates(ctx, ms, candRecs); lerr != nil {
+					ids, lerr := landCurationCandidates(ctx, ms, candRecs)
+					if lerr != nil {
 						fmt.Fprintf(os.Stderr, "[flint] curation candidate accrual: %v\n", lerr)
+					} else {
+						observed := time.Now().UTC().Format(time.RFC3339)
+						for i, c := range candClusters {
+							if i >= len(ids) || ids[i] <= 0 {
+								continue
+							}
+							if _, rerr := refreshCurationCandidate(ctx, ms, ids[i], c.Count, observed); rerr != nil {
+								fmt.Fprintf(os.Stderr, "[flint] curation candidate refresh: %v\n", rerr)
+							}
+						}
+						if splitMin > 0 {
+							if ss, ok := ms.(curationSubgroupStore); ok {
+								for i, c := range candClusters {
+									if i >= len(ids) || ids[i] <= 0 {
+										continue
+									}
+									sg, serr := ss.ClusterSubgroups(ctx, c.Source, c.Claim, minBad, splitMin)
+									if serr != nil {
+										fmt.Fprintf(os.Stderr, "[flint] curation split: %v\n", serr)
+										continue
+									}
+									if len(sg) < 2 {
+										continue
+									}
+									for _, g := range sg {
+										if _, derr := landCurationSubCandidate(ctx, ms, map[string]any{
+											"source":     c.Source,
+											"claim":      c.Claim,
+											"subpattern": g.Pattern,
+											"topics":     g.Topics,
+											"count":      g.Count,
+											"evidence":   c.Evidence,
+											"parent_id":  ids[i],
+										}); derr != nil {
+											fmt.Fprintf(os.Stderr, "[flint] curation sub candidate: %v\n", derr)
+										}
+									}
+								}
+							}
+						}
 					}
 				}
 			}
