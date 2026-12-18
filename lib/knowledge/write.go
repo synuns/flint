@@ -653,6 +653,65 @@ func LandCurationSubCandidate(ctx context.Context, st wire.Store, rec map[string
 	return ids[0], nil
 }
 
+const gapCategoryTopicPrefix = "회상 격차: "
+
+const gapCategorySummaryFmt = "회상 격차 질의 %d행 — 문서화·적립 검토 후보"
+
+const gapCategoryQueriesCap = 5
+
+const gapCategoryProposal = "이 주제는 반복 회상 실패 — 문서화·적립 검토"
+
+func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	anchor, _ := rec["anchor"].(string)
+	count := patternInt(rec["count"])
+	queries := patternStrings(rec["queries"])
+	if len(queries) > gapCategoryQueriesCap {
+		queries = queries[:gapCategoryQueriesCap]
+	}
+	evidence := curationInts(rec["evidence"])
+	if len(evidence) > curationEvidenceCap {
+		evidence = evidence[:curationEvidenceCap]
+	}
+	th := WriteThresholds(ctx, st)
+	topic := gapCategoryTopicPrefix + anchor
+	axes := map[string]any{"kind": "recall-gap", "anchor": anchor}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		return meta.ID, nil
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(gapCategorySummaryFmt, count),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":    "decision",
+			"axes":     axes,
+			"queries":  queries,
+			"count":    count,
+			"evidence": evidence,
+			"proposal": gapCategoryProposal,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: gap category candidate (recall gap)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"

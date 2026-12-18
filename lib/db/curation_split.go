@@ -14,12 +14,72 @@ type Subgroup struct {
 
 const curationSubgroupMax = 3
 
+type anchorEntry struct {
+	text string
+	id   int
+}
+
+type anchorGroup struct {
+	word  string
+	texts []string
+	ids   []int
+}
+
+func anchorGroups(entries []anchorEntry, minGroup int) []anchorGroup {
+	if len(entries) == 0 {
+		return nil
+	}
+	wordTexts := map[string]map[string]bool{}
+	for _, e := range entries {
+		for w := range wordSet(NormalizeWorkTask(e.text)) {
+			if wordTexts[w] == nil {
+				wordTexts[w] = map[string]bool{}
+			}
+			wordTexts[w][e.text] = true
+		}
+	}
+	var groups []anchorGroup
+	for w, set := range wordTexts {
+		if len(set)*2 > len(entries) {
+			continue
+		}
+		if len(set) < minGroup {
+			continue
+		}
+		texts := make([]string, 0, len(set))
+		ids := make([]int, 0, len(set))
+		idSeen := map[int]bool{}
+		for _, e := range entries {
+			if !set[e.text] || idSeen[e.id] {
+				continue
+			}
+			idSeen[e.id] = true
+			texts = append(texts, e.text)
+			ids = append(ids, e.id)
+		}
+		groups = append(groups, anchorGroup{word: w, texts: texts, ids: ids})
+	}
+	if len(groups) == 0 {
+		return nil
+	}
+	sort.Slice(groups, func(i, j int) bool {
+		if len(groups[i].texts) != len(groups[j].texts) {
+			return len(groups[i].texts) > len(groups[j].texts)
+		}
+		return groups[i].word < groups[j].word
+	})
+	if len(groups) > curationSubgroupMax {
+		groups = groups[:curationSubgroupMax]
+	}
+	return groups
+}
+
 func (r *Repo) ClusterSubgroups(ctx context.Context, source, claim string, minBad, minGroup int) ([]Subgroup, error) {
 	if minBad <= 0 {
 		minBad = 1
 	}
 	rows, err := r.pool.Query(ctx,
-		`SELECT k.topic, COALESCE(k.tags, '')
+		`SELECT k.id, k.topic, COALESCE(k.tags, '')
 		 FROM knowledge k
 		 WHERE k.status = 'active' AND k.invalid_at IS NULL AND k.claim = $2
 		   AND (SELECT count(*) FROM recall_events rk WHERE rk.knowledge_id = k.id) = 0
@@ -31,70 +91,30 @@ func (r *Repo) ClusterSubgroups(ctx context.Context, source, claim string, minBa
 	defer rows.Close()
 
 	seen := map[string]bool{}
-	var topics []string
+	var entries []anchorEntry
 	for rows.Next() {
+		var id int
 		var topic, tags string
-		if err := rows.Scan(&topic, &tags); err != nil {
+		if err := rows.Scan(&id, &topic, &tags); err != nil {
 			return nil, fmt.Errorf("cluster subgroups: %w", err)
 		}
 		if curationSourceFromTags(tags) != source || seen[topic] {
 			continue
 		}
 		seen[topic] = true
-		topics = append(topics, topic)
+		entries = append(entries, anchorEntry{text: topic, id: id})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("cluster subgroups: %w", err)
 	}
-	if len(topics) == 0 {
+
+	groups := anchorGroups(entries, minGroup)
+	if len(groups) < 2 {
 		return nil, nil
 	}
-
-	wordTopics := map[string]map[string]bool{}
-	for _, topic := range topics {
-		for w := range wordSet(NormalizeWorkTask(topic)) {
-			if wordTopics[w] == nil {
-				wordTopics[w] = map[string]bool{}
-			}
-			wordTopics[w][topic] = true
-		}
-	}
-
-	type anchor struct {
-		word   string
-		topics []string
-	}
-	var anchors []anchor
-	for w, set := range wordTopics {
-		if len(set)*2 > len(topics) {
-			continue
-		}
-		if len(set) < minGroup {
-			continue
-		}
-		list := make([]string, 0, len(set))
-		for _, topic := range topics {
-			if set[topic] {
-				list = append(list, topic)
-			}
-		}
-		anchors = append(anchors, anchor{word: w, topics: list})
-	}
-	if len(anchors) < 2 {
-		return nil, nil
-	}
-	sort.Slice(anchors, func(i, j int) bool {
-		if len(anchors[i].topics) != len(anchors[j].topics) {
-			return len(anchors[i].topics) > len(anchors[j].topics)
-		}
-		return anchors[i].word < anchors[j].word
-	})
-	if len(anchors) > curationSubgroupMax {
-		anchors = anchors[:curationSubgroupMax]
-	}
-	out := make([]Subgroup, 0, len(anchors))
-	for _, a := range anchors {
-		out = append(out, Subgroup{Pattern: a.word, Topics: a.topics, Count: len(a.topics)})
+	out := make([]Subgroup, 0, len(groups))
+	for _, g := range groups {
+		out = append(out, Subgroup{Pattern: g.word, Topics: g.texts, Count: len(g.texts)})
 	}
 	return out, nil
 }
