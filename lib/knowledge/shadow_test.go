@@ -109,7 +109,7 @@ func TestPendingShadowFlagJSON(t *testing.T) {
 	if code := RunPending(context.Background(), st, []string{"--shadow-promote"}, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("exit=%d: %s", code, out.String())
 	}
-	want := "{\"status\":\"shadow\",\"would_promote\":1,\"expire\":0,\"merge\":0,\"hold\":0,\"ids\":\"911\"}\n"
+	want := "{\"status\":\"shadow\",\"would_promote\":1,\"expire\":0,\"merge\":0,\"hold\":0,\"excluded_preference\":0,\"ids\":\"911\"}\n"
 	if out.String() != want {
 		t.Errorf("출력 불일치:\n got=%s\nwant=%s", out.String(), want)
 	}
