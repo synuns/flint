@@ -329,13 +329,16 @@ func ReorderByFallbackCount(rows [][]any, tokens []string) {
 	}
 	values := rrfSignalValues(rows, tokens)
 	scores := rrfFuse(values)
+	penalties := rankPendingPenalty(rows)
 	idx := make([]int, len(rows))
 	for i := range idx {
 		idx[i] = i
 	}
 	sort.SliceStable(idx, func(a, b int) bool {
-		if scores[idx[a]] != scores[idx[b]] {
-			return scores[idx[a]] > scores[idx[b]]
+		sa := scores[idx[a]] - penalties[idx[a]]
+		sb := scores[idx[b]] - penalties[idx[b]]
+		if sa != sb {
+			return sa > sb
 		}
 		return idx[a] < idx[b]
 	})
