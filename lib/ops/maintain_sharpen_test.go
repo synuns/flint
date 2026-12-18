@@ -53,9 +53,7 @@ func injectSharpen(t *testing.T, calls *sharpenCalls, landErr, refreshErr, subEr
 	t.Helper()
 	prevLand, prevRefresh, prevSub := landCurationCandidates, refreshCurationCandidate, landCurationSubCandidate
 	landCurationCandidates = func(ctx context.Context, st wire.Store, recs []map[string]any) ([]int, error) {
-		for _, r := range recs {
-			calls.land = append(calls.land, r)
-		}
+		calls.land = append(calls.land, recs...)
 		if landErr != nil {
 			return nil, landErr
 		}

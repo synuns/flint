@@ -28,14 +28,14 @@ func TestClusterSubgroups(t *testing.T) {
 				"kind": "knowledge", "topic": rw.topic, "summary": "합성 데모 무용 행",
 				"tags": rw.tags, "confidence": 0.7,
 				"content_hash": fmt.Sprintf("demo-t-%s-%d-%d", rw.claim, i, uniq),
-				"status": "active", "claim": rw.claim,
+				"status":       "active", "claim": rw.claim,
 			})
 			for j := 0; j < rw.sibling; j++ {
 				sib := map[string]any{
 					"kind": "knowledge", "topic": rw.topic, "summary": "합성 데모 무효 형제",
 					"tags": ":demo:", "confidence": 0.7,
 					"content_hash": fmt.Sprintf("demo-s-%s-%d-%d-%d", rw.claim, i, j, uniq),
-					"status": "active", "claim": "event",
+					"status":       "active", "claim": "event",
 				}
 				if i == 0 && j == 0 {
 					sib["superseded_by"] = 1

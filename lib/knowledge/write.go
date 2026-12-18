@@ -582,8 +582,6 @@ func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[strin
 
 const curationRefreshSummaryFmt = "무용 클러스터 %d행 — 캡처 정책 후보(최신 관측 %s)"
 
-var refreshCurationCandidate = RefreshCurationCandidate
-
 func RefreshCurationCandidate(ctx context.Context, st wire.Store, id int, count int, lastObserved string) (int64, error) {
 	if id <= 0 {
 		return 0, nil
@@ -601,8 +599,6 @@ func RefreshCurationCandidate(ctx context.Context, st wire.Store, id int, count 
 	}
 	return n, nil
 }
-
-var landCurationSubCandidate = LandCurationSubCandidate
 
 func LandCurationSubCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
 	source, _ := rec["source"].(string)
