@@ -11,6 +11,10 @@ var _ interface {
 } = (*realStore)(nil)
 
 var _ interface {
+	ReadTrailPairs(ctx context.Context, minSessions int) ([]db.ReadTrail, error)
+} = (*realStore)(nil)
+
+var _ interface {
 	CurationClusters(ctx context.Context, minCount, minBad int) ([]db.CurationCluster, error)
 	ClusterSubgroups(ctx context.Context, source, claim string, minBad, minGroup int) ([]db.Subgroup, error)
 } = (*realStore)(nil)
