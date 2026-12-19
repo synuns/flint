@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -122,15 +123,18 @@ func fullTabsData() Data {
 	return data
 }
 
-func TestTabsAreaFiveStatesBinds(t *testing.T) {
+func TestTabsSixRadios(t *testing.T) {
 	html := renderTabsArea(t, fullTabsData())
-	if got := strings.Count(html, `type="radio"`); got != 5 {
-		t.Errorf("라디오 입력 = %d, want 5", got)
+	if got := strings.Count(html, `type="radio"`); got != 6 {
+		t.Errorf("라디오 입력 = %d, want 6", got)
 	}
-	for _, id := range []string{"flint-tab-health", "flint-tab-pending", "flint-tab-maintain", "flint-tab-tuning", "flint-tab-ops"} {
+	for _, id := range []string{"flint-tab-health", "flint-tab-pending", "flint-tab-maintain", "flint-tab-tuning", "flint-tab-ops", "flint-tab-knowledge"} {
 		if !strings.Contains(html, `id="`+id+`"`) || !strings.Contains(html, `for="`+id+`"`) {
 			t.Errorf("탭 %s 입력/라벨 쌍 없음", id)
 		}
+	}
+	if !strings.Contains(html, `#flint-tabs>input:nth-of-type(6):checked~.tab-panel:nth-of-type(6){display:flex}`) {
+		t.Error("여섯 번째 패널 활성 display:flex 규칙 없음")
 	}
 	for _, want := range []string{
 		"미터링 침묵",
@@ -208,7 +212,7 @@ func TestTabsPanelDisplayCascade(t *testing.T) {
 	if !strings.Contains(html, "#flint-tabs>.tab-panel{display:none}") {
 		t.Error("비활성 패널 display:none 규칙 없음")
 	}
-	for i := 1; i <= 5; i++ {
+	for i := 1; i <= 6; i++ {
 		want := fmt.Sprintf(":checked~.tab-panel:nth-of-type(%d){display:flex}", i)
 		if !strings.Contains(html, want) {
 			t.Errorf("활성 패널 %d display:flex 규칙 없음", i)
@@ -319,8 +323,8 @@ func TestTabsTuningKeyGridAndAutoModeChip(t *testing.T) {
 			t.Errorf("튜닝 키 그리드/모드 칩에 %q 없음", want)
 		}
 	}
-	if strings.Count(html, `class="tkey-card"`) != 2 {
-		t.Error("튜닝 키 카드 2장 미렌더")
+	if strings.Count(html, `class="tkey-card"`) != 4 {
+		t.Error("튜닝 키 카드 4장(패널+아코디언) 미렌더")
 	}
 
 	empty := tabsTestData()
@@ -484,6 +488,134 @@ func (f *tabsFakeStore) Query(ctx context.Context, sql string, args ...any) ([][
 }
 func (f *tabsFakeStore) Close() {}
 
+func TestTabsKnowledgePanel(t *testing.T) {
+	html := renderTabsArea(t, tabsTestData())
+	for _, want := range []string{
+		`id="flint-tab-knowledge-panel"`,
+		`id="knowledge-list"`,
+		`id="knowledge-detail"`,
+		`id="knowledge-claim-filter"`,
+		`id="knowledge-search"`,
+		`data-i18n="tab.knowledge"`,
+		`data-i18n-placeholder="tab.knowledge.search_ph"`,
+		`data-i18n="tab.knowledge.empty"`,
+		`data-i18n="tab.knowledge.loading"`,
+		`data-i18n-fmt="tab.knowledge.total_fmt"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("지식 패널에 %q 없음", want)
+		}
+	}
+}
+
+func TestTabsKnowledgeAccordion(t *testing.T) {
+	html := renderTabsArea(t, fullTabsData())
+	if got := strings.Count(html, `class="tabs-accordion-item"`); got != 6 {
+		t.Errorf("모바일 아코디언 항목 = %d, want 6", got)
+	}
+	for _, id := range []string{"flint-accordion-health", "flint-accordion-pending", "flint-accordion-maintain", "flint-accordion-tuning", "flint-accordion-ops", "flint-accordion-knowledge"} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("아코디언 항목 %s 없음", id)
+		}
+	}
+	if !strings.Contains(html, `id="flint-accordion-knowledge"`) {
+		t.Error("knowledge 아코디언 항목 없음")
+	}
+	if got := strings.Count(html, `id="knowledge-list"`); got != 1 {
+		t.Errorf("knowledge-list id = %d회, want 패널 1회 — 아코디언 이중 렌더로 id 중복", got)
+	}
+	if got := strings.Count(html, `id="knowledge-detail"`); got != 1 {
+		t.Errorf("knowledge-detail id = %d회, want 패널 1회", got)
+	}
+}
+
+func TestTabsKnowledgeCSSTokens(t *testing.T) {
+	rawBytes, err := os.ReadFile(filepath.Join("..", "..", "assets", "components", "tabs.css"))
+	if err != nil {
+		t.Fatalf("tabs.css 읽기 실패: %v", err)
+	}
+	raw := string(rawBytes)
+	stripped := regexp.MustCompile(`@media[^{]*\{`).ReplaceAllString(raw, "")
+	rules := regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(stripped, -1)
+	hexRe := regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b`)
+	colorProps := map[string]bool{
+		"color": true, "background": true, "background-color": true,
+		"border": true, "border-top": true, "border-bottom": true,
+		"border-left": true, "border-right": true,
+		"border-color": true, "outline": true, "outline-color": true,
+	}
+	count := 0
+	for _, m := range rules {
+		sel, body := m[1], m[2]
+		if !strings.Contains(sel, ".knowledge-") {
+			continue
+		}
+		count++
+		if hexRe.MatchString(body) {
+			t.Errorf("%s: hex 색 리터럴 금지", strings.TrimSpace(sel))
+		}
+		for _, decl := range strings.Split(body, ";") {
+			kv := strings.SplitN(decl, ":", 2)
+			if len(kv) != 2 {
+				continue
+			}
+			prop := strings.TrimSpace(kv[0])
+			if !colorProps[prop] {
+				continue
+			}
+			if !strings.Contains(kv[1], "var(") {
+				t.Errorf("%s: %s 값이 var() 토큰이 아님: %q", strings.TrimSpace(sel), prop, strings.TrimSpace(kv[1]))
+			}
+		}
+	}
+	if count == 0 {
+		t.Fatal("tabs.css에 .knowledge- 규칙 없음")
+	}
+	for _, want := range []string{".knowledge-grid", ".knowledge-card", ".knowledge-detail", ".knowledge-search", ".knowledge-claim-select"} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("tabs.css에 %s 선택자 없음", want)
+		}
+	}
+}
+
+func TestTabsKnowledgeCSSSelectorParity(t *testing.T) {
+	rawBytes, err := os.ReadFile(filepath.Join("..", "..", "assets", "components", "tabs.css"))
+	if err != nil {
+		t.Fatalf("tabs.css 읽기 실패: %v", err)
+	}
+	raw := string(rawBytes)
+	appBytes, err := os.ReadFile(filepath.Join("..", "..", "assets", "app.js"))
+	if err != nil {
+		t.Fatalf("app.js 읽기 실패: %v", err)
+	}
+	app := string(appBytes)
+	tmplBytes, err := os.ReadFile("serve_tabs.tmpl.html")
+	if err != nil {
+		t.Fatalf("serve_tabs 템플릿 읽기 실패: %v", err)
+	}
+	tmpl := string(tmplBytes)
+	classRe := regexp.MustCompile(`\.knowledge-([a-z-]+)`)
+	seen := map[string]bool{}
+	for _, m := range classRe.FindAllStringSubmatch(raw, -1) {
+		cls := m[1]
+		if seen[cls] {
+			continue
+		}
+		seen[cls] = true
+		if !strings.Contains(app, cls) && !strings.Contains(tmpl, "knowledge-"+cls) {
+			t.Errorf("tabs.css 선택자 .knowledge-%s 가 tmpl·app.js 어디에도 없음 (죽은 선택자)", cls)
+		}
+	}
+	for _, cls := range []string{"card-topic", "card-meta", "card-stats", "card-tags"} {
+		if !strings.Contains(raw, ".knowledge-"+cls) {
+			t.Errorf("tabs.css에 .knowledge-%s 규칙 없음 — app.js 카드가 실제 사용", cls)
+		}
+		if !strings.Contains(app, "knowledge-"+cls) {
+			t.Errorf("app.js가 knowledge-%s 클래스를 생성하지 않음", cls)
+		}
+	}
+}
+
 func TestTabsBuilderSeam(t *testing.T) {
 	fake := fullTabsData()
 	saved := BuildTabsData
@@ -499,7 +631,7 @@ func TestTabsBuilderSeam(t *testing.T) {
 	}
 	data := BuildTabsData(context.Background(), st, ops.ReportOutput{})
 	html := renderTabsArea(t, Data{Tabs: data, Poll: 30, PollOn: true, GeneratedAt: time.Now().Format("Jan 2")})
-	if got := strings.Count(html, `type="radio"`); got != 5 {
-		t.Errorf("빌더 결과 라디오 = %d, want 5", got)
+	if got := strings.Count(html, `type="radio"`); got != 6 {
+		t.Errorf("빌더 결과 라디오 = %d, want 6", got)
 	}
 }

@@ -24,9 +24,16 @@ import (
 var webAssets embed.FS
 
 const (
-	servePortDefault   = 7480
-	servePortAttempts  = 5
-	serveWindowDaysMax = 14
+	servePortDefault      = 7480
+	servePortAttempts     = 5
+	serveWindowDaysMax    = 14
+	knowledgeLimitDefault = 50
+	knowledgeLimitMax     = 200
+)
+
+var (
+	buildKnowledgeListFn   = ops.BuildKnowledgeList
+	buildKnowledgeDetailFn = ops.BuildKnowledgeDetail
 )
 
 type ServeServer struct {
@@ -71,6 +78,7 @@ func (s *ServeServer) Handler() http.Handler {
 	mux.HandleFunc("POST /api/maintain/supersede", s.handleMaintainSupersede)
 	mux.HandleFunc("POST /api/maintain/prune", s.handleMaintainPrune)
 	mux.HandleFunc("GET /api/sections/", s.handleSection)
+	mux.HandleFunc("GET /api/knowledge.json", s.handleKnowledge)
 	mux.HandleFunc("GET /assets/", s.handleAsset)
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "unknown endpoint"})
@@ -165,6 +173,79 @@ func (s *ServeServer) handleDiagnose(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeServeJSON(w, r, http.StatusOK, diagnosePayload(out, days))
+}
+
+func (s *ServeServer) handleKnowledge(w http.ResponseWriter, r *http.Request) {
+	st, err := s.newStore(r.Context())
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "knowledge unavailable"})
+		return
+	}
+	defer st.Close()
+	q := r.URL.Query()
+	if raw := q.Get("id"); raw != "" {
+		id, err := strconv.Atoi(raw)
+		if err != nil || id < 1 {
+			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid id"})
+			return
+		}
+		data, ok := buildKnowledgeDetailFn(r.Context(), st, id)
+		if !ok {
+			writeServeJSON(w, r, http.StatusNotFound, map[string]any{"error": "not_found", "id": id})
+			return
+		}
+		payload := knowledgeCardJSON(data.Card)
+		payload["content"] = data.Content
+		payload["superseded_by"] = data.SupersededBy
+		links := make([]map[string]any, 0, len(data.Links))
+		for _, l := range data.Links {
+			links = append(links, map[string]any{"rel": l.Rel, "id": l.ID, "topic": l.Topic})
+		}
+		payload["links"] = links
+		writeServeJSON(w, r, http.StatusOK, payload)
+		return
+	}
+	limit := knowledgeLimitDefault
+	if raw := q.Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 {
+			writeServeJSON(w, r, http.StatusBadRequest, map[string]any{"error": "invalid id"})
+			return
+		}
+		if n > knowledgeLimitMax {
+			n = knowledgeLimitMax
+		}
+		limit = n
+	}
+	data, err := buildKnowledgeListFn(r.Context(), st, limit)
+	if err != nil {
+		writeServeJSON(w, r, http.StatusServiceUnavailable, map[string]any{"error": "knowledge unavailable"})
+		return
+	}
+	items := make([]map[string]any, 0, len(data.Items))
+	for _, c := range data.Items {
+		items = append(items, knowledgeCardJSON(c))
+	}
+	writeServeJSON(w, r, http.StatusOK, map[string]any{
+		"items":     items,
+		"total":     data.Total,
+		"truncated": data.Truncated,
+		"limit":     limit,
+	})
+}
+
+func knowledgeCardJSON(c ops.KnowledgeCard) map[string]any {
+	return map[string]any{
+		"id":               c.ID,
+		"topic":            c.Topic,
+		"claim":            c.Claim,
+		"origin":           c.Origin,
+		"confidence":       c.Confidence,
+		"tags":             c.Tags,
+		"recall_score":     c.RecallScore,
+		"read_count":       c.ReadCount,
+		"last_recalled_at": c.LastRecalledAt,
+	}
 }
 
 func (s *ServeServer) handlePendingApprove(w http.ResponseWriter, r *http.Request) {

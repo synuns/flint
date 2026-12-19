@@ -8,6 +8,7 @@
 #flint-tabs>input:nth-of-type(3):checked~.tab-panel:nth-of-type(3){display:flex}
 #flint-tabs>input:nth-of-type(4):checked~.tab-panel:nth-of-type(4){display:flex}
 #flint-tabs>input:nth-of-type(5):checked~.tab-panel:nth-of-type(5){display:flex}
+#flint-tabs>input:nth-of-type(6):checked~.tab-panel:nth-of-type(6){display:flex}
 section.tabs #flint-tabs > .tab-bar{display:flex;align-items:center;min-height:44px;background:var(--surface-sunken);border-bottom:1px solid var(--line);padding:6px 8px;gap:2px}
 section.tabs #flint-tabs > .tab-bar label{cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:500;color:var(--text-secondary);background:transparent;border:none;outline:1px solid transparent;outline-offset:-0.5px;margin-bottom:0}
 section.tabs #flint-tabs > .tab-bar label:hover{color:var(--text-primary)}
@@ -15,7 +16,8 @@ section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=f
 section.tabs #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
 section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
 section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
-section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops]{background:var(--card);outline:1px solid var(--line);color:var(--text-primary);font-weight:600}
+section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops],
+section.tabs #flint-tabs > input#flint-tab-knowledge:checked ~ .tab-bar label[for=flint-tab-knowledge]{background:var(--card);outline:1px solid var(--line);color:var(--text-primary);font-weight:600}
 #flint-tabs .tab-bar .cnt{display:inline-flex;align-items:center;background:var(--fill-muted);border-radius:8px;padding:1px 6px;font-family:var(--font-mono),monospace;font-size:10px;font-weight:600;color:var(--text-secondary)}
 #flint-tabs>.tab-panel{padding:16px;flex-direction:column;gap:14px}
 #flint-tabs>#flint-tab-pending-panel,#flint-tabs>#flint-tab-maintain-panel{gap:10px}
@@ -162,12 +164,14 @@ section.tabs #flint-tabs > .tab-bar{display:none}
 <input type="radio" name="flint-tab" id="flint-tab-maintain">
 <input type="radio" name="flint-tab" id="flint-tab-tuning">
 <input type="radio" name="flint-tab" id="flint-tab-ops">
+<input type="radio" name="flint-tab" id="flint-tab-knowledge">
 <nav class="tab-bar">
   <label for="flint-tab-health"><span data-i18n="tab.health">건강 신호</span> <span class="cnt">{{.Tabs.Health.AlertCount}}</span></label>
   <label for="flint-tab-pending"><span data-i18n="tab.pending">승인 대기 전체</span> <span class="cnt">{{len .Tabs.Pending.Items}}</span></label>
   <label for="flint-tab-maintain"><span data-i18n="tab.maintenance">유지보수</span> <span class="cnt">{{len .Tabs.Maintain.Suspects}}</span></label>
   <label for="flint-tab-tuning" data-i18n="tab.tuning">튜닝 · 자동조정</label>
   <label for="flint-tab-ops"><span data-i18n="tab.ops">운영 상태</span> <span class="cnt">{{.Tabs.Ops.CountsWarn}}</span></label>
+  <label for="flint-tab-knowledge" data-i18n="tab.knowledge">지식</label>
 </nav>
 
 <section class="tab-panel" id="flint-tab-health-panel">{{template "tabs_health_body" .}}</section>
@@ -175,15 +179,32 @@ section.tabs #flint-tabs > .tab-bar{display:none}
 <section class="tab-panel" id="flint-tab-maintain-panel">{{template "tabs_maintain_body" .}}</section>
 <section class="tab-panel" id="flint-tab-tuning-panel">{{template "tabs_tuning_body" .}}</section>
 <section class="tab-panel" id="flint-tab-ops-panel">{{template "tabs_ops_body" .}}</section>
+<section class="tab-panel" id="flint-tab-knowledge-panel">{{template "tabs_knowledge_body" .}}</section>
 
 <div class="tabs-accordion">
-  <details class="tabs-accordion-item" id="flint-accordion-ops" open>
-    <summary class="tabs-accordion-summary"><span data-i18n="tab.ops">운영 상태</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
-    <div class="tabs-accordion-body">{{template "tabs_ops_body" .}}</div>
+  <details class="tabs-accordion-item" id="flint-accordion-health" open>
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.health">건강 신호</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    <div class="tabs-accordion-body">{{template "tabs_health_body" .}}</div>
+  </details>
+  <details class="tabs-accordion-item" id="flint-accordion-pending">
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.pending">승인 대기 전체</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    <div class="tabs-accordion-body">{{template "tabs_pending_body" .}}</div>
   </details>
   <details class="tabs-accordion-item" id="flint-accordion-maintain">
     <summary class="tabs-accordion-summary"><span data-i18n="tab.maintenance">유지보수</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
     <div class="tabs-accordion-body">{{template "tabs_maintain_body" .}}</div>
+  </details>
+  <details class="tabs-accordion-item" id="flint-accordion-tuning">
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.tuning">튜닝 · 자동조정</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    <div class="tabs-accordion-body">{{template "tabs_tuning_body" .}}</div>
+  </details>
+  <details class="tabs-accordion-item" id="flint-accordion-ops">
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.ops">운영 상태</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    <div class="tabs-accordion-body">{{template "tabs_ops_body" .}}</div>
+  </details>
+  <details class="tabs-accordion-item" id="flint-accordion-knowledge">
+    <summary class="tabs-accordion-summary"><span data-i18n="tab.knowledge">지식</span><span class="accordion-chevron" aria-hidden="true">▾</span></summary>
+    <div class="tabs-accordion-body"></div>
   </details>
 </div>
 </div>
@@ -417,4 +438,23 @@ section.tabs #flint-tabs > .tab-bar{display:none}
       <div class="ops-cnt"><span class="ops-cnt-value num">{{.Report.Curation.ApproveSupersedeErr}}</span><span class="ops-cnt-label label" data-i18n="tab.ops.cnt.supersede_err">대체 오류</span></div>
     </div>
   </div>
+{{end}}
+
+{{define "tabs_knowledge_body"}}
+  <div class="knowledge-toolbar">
+    <select id="knowledge-claim-filter" class="knowledge-claim-select" aria-label="claim">
+      <option value="" data-i18n="tab.knowledge.claim_all">전체 claim</option>
+      <option value="decision">decision</option>
+      <option value="procedure">procedure</option>
+      <option value="lesson">lesson</option>
+      <option value="event">event</option>
+    </select>
+    <input type="search" id="knowledge-search" class="knowledge-search" placeholder="검색어" data-i18n-placeholder="tab.knowledge.search_ph">
+    <span class="spacer"></span>
+    <span class="label" id="knowledge-total" data-i18n-fmt="tab.knowledge.total_fmt" hidden></span>
+  </div>
+  <p class="label" data-i18n="tab.knowledge.loading">불러오는 중…</p>
+  <div id="knowledge-list" class="knowledge-grid" hidden></div>
+  <p class="label" data-i18n="tab.knowledge.empty" hidden>지식 없음</p>
+  <div id="knowledge-detail" class="knowledge-detail" hidden></div>
 {{end}}

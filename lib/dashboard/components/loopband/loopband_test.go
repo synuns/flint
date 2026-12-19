@@ -2,7 +2,10 @@ package loopband
 
 import (
 	"bytes"
+	"encoding/json"
 	"html/template"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -279,6 +282,141 @@ func TestLoopBandHelpBtnDetail(t *testing.T) {
 		if strings.Contains(html, remnant) {
 			t.Errorf("click-toggle remnant %q must not remain in output", remnant)
 		}
+	}
+}
+
+func loadI18nCatalogT(t *testing.T) map[string]map[string]string {
+	t.Helper()
+	rawBytes, err := os.ReadFile("../../assets/i18n.json")
+	if err != nil {
+		t.Fatalf("i18n.json 읽기 실패: %v", err)
+	}
+	var cat map[string]map[string]string
+	if err := json.Unmarshal(rawBytes, &cat); err != nil {
+		t.Fatalf("i18n.json 파싱 실패: %v", err)
+	}
+	return cat
+}
+
+func TestI18nKnowledgeKeys(t *testing.T) {
+	cat := loadI18nCatalogT(t)
+	for _, key := range []string{
+		"tab.knowledge",
+		"tab.knowledge.search_ph",
+		"tab.knowledge.empty",
+		"tab.knowledge.loading",
+		"tab.knowledge.error",
+		"tab.knowledge.retry",
+		"tab.knowledge.total_fmt",
+		"tab.knowledge.claim_all",
+		"tab.knowledge.detail_content",
+		"tab.knowledge.detail_links",
+		"tab.knowledge.detail_origin",
+		"tab.knowledge.not_found",
+		"tab.knowledge.truncated",
+		"tab.knowledge.superseded_fmt",
+	} {
+		entry, ok := cat[key]
+		if !ok {
+			t.Errorf("i18n 카탈로그에 %s 키 없음", key)
+			continue
+		}
+		if entry["ko"] == "" || entry["en"] == "" {
+			t.Errorf("%s 키 ko/en 쌍 불완전 (ko=%q en=%q)", key, entry["ko"], entry["en"])
+		}
+	}
+}
+
+func TestLoopbandAriaHook(t *testing.T) {
+	cat := loadI18nCatalogT(t)
+	html := renderLoopBandT(t, newLoopBandData(loopBandFixture(), 14))
+	nTrans := strings.Count(html, `<li class="loop-trans"`)
+	if nTrans == 0 {
+		t.Fatal("loop-trans 커넥터가 렌더되지 않음")
+	}
+	nHook := strings.Count(html, `data-i18n-aria-label="loop.rate.`)
+	if nHook != nTrans {
+		t.Errorf("data-i18n-aria-label 훅 %d개 — loop-trans %d개 전체에 붙어야 함", nHook, nTrans)
+	}
+	for _, key := range []string{
+		"loop.rate.hot_read_chain_pct",
+		"loop.rate.pair_pct",
+		"loop.rate.approve",
+		"loop.rate.recall_led_pct",
+	} {
+		if !strings.Contains(html, `data-i18n-aria-label="`+key+`"`) {
+			t.Errorf("전이 커넥터 aria 훅에 %s 없음", key)
+		}
+		if entry, ok := cat[key]; !ok || entry["en"] == "" {
+			t.Errorf("aria 훅 키 %s 의 EN 카탈로그 값 없음 — EN 전환 시 잔존", key)
+		}
+	}
+	appSrc, err := os.ReadFile("../../assets/app.js")
+	if err != nil {
+		t.Fatalf("app.js 읽기 실패: %v", err)
+	}
+	if !strings.Contains(string(appSrc), "data-i18n-aria-label") {
+		t.Error("app.js에 data-i18n-aria-label 치환 로직 없음 (claim_select 선례)")
+	}
+}
+
+func TestI18nNoOrphanKeys(t *testing.T) {
+	cat := loadI18nCatalogT(t)
+	re := regexp.MustCompile(`data-i18n(?:-[a-z]+)*="([^"]+)"`)
+	raw, err := os.ReadFile("../tabs/serve_tabs.tmpl.html")
+	if err != nil {
+		t.Fatalf("serve_tabs 템플릿 읽기 실패: %v", err)
+	}
+	srcs := map[string]string{
+		"tabs/serve_tabs.tmpl.html": string(raw),
+		"loopband/tmpl.go":          loopBandTmpl,
+	}
+	checked := 0
+	referenced := map[string]bool{}
+	for name, src := range srcs {
+		for _, m := range re.FindAllStringSubmatch(src, -1) {
+			key := m[1]
+			if strings.Contains(key, "{{") {
+				continue
+			}
+			checked++
+			referenced[key] = true
+			entry, ok := cat[key]
+			if !ok {
+				t.Errorf("%s: i18n 카탈로그에 키 없음: %s", name, key)
+				continue
+			}
+			if entry["ko"] == "" {
+				t.Errorf("%s: 키 %s 의 ko 값이 비어 있음", name, key)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("추출된 data-i18n 키가 하나도 없음")
+	}
+	appSrc, err := os.ReadFile("../../assets/app.js")
+	if err != nil {
+		t.Fatalf("app.js 읽기 실패: %v", err)
+	}
+	reJS := regexp.MustCompile(`'(tab\.knowledge\.[a-z_]+)'`)
+	for _, m := range reJS.FindAllStringSubmatch(string(appSrc), -1) {
+		key := m[1]
+		checked++
+		referenced[key] = true
+		entry, ok := cat[key]
+		if !ok {
+			t.Errorf("app.js: i18n 카탈로그에 키 없음: %s", key)
+			continue
+		}
+		if entry["en"] == "" {
+			t.Errorf("app.js: 키 %s 의 en 값이 비어 있음", key)
+		}
+	}
+	for key := range cat {
+		if !strings.HasPrefix(key, "tab.knowledge.") || referenced[key] {
+			continue
+		}
+		t.Errorf("카탈로그 키 %s 가 tmpl·app.js 어디에도 참조되지 않음 (고아 키)", key)
 	}
 }
 
