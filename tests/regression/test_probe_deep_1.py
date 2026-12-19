@@ -3,6 +3,7 @@ Minimal input shrunk from 100; probe deep/stdin_paren_nesting. Fix the code, kee
 import importlib.util
 import json
 import pathlib
+import pytest
 import socket
 import sys
 import threading
@@ -17,6 +18,8 @@ TRACE = "Traceback (most recent call last)"
 
 
 def _load():
+    if not ADAPTER.exists():
+        pytest.skip("probe adapter is local-harness only")
     for p in (ROOT / "src", ROOT, ADAPTER.parent):
         sys.path.insert(0, str(p))
     spec = importlib.util.spec_from_file_location("_probe_adapter", ADAPTER)
