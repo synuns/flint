@@ -45,9 +45,16 @@ func TestLegacyV3UpgradeColumnsBeforeViews(t *testing.T) {
 	}
 
 	topic := "reg-v3-upgrade"
-	cleanup := func() { pool.Exec(ctx, `DELETE FROM knowledge WHERE topic = $1`, topic) }
+	cleanup := func() { pool.Exec(ctx, `DELETE FROM knowledge WHERE topic = $1 OR topic LIKE '격차 후보:%'`, topic) }
 	cleanup()
 	defer cleanup()
+
+	if _, err := pool.Exec(ctx, `INSERT INTO knowledge
+		(topic, summary, tags, confidence, content_hash, status, claim)
+		VALUES ($1, '합성 데모 격차 후보 잔류', ':r:', 0.4, 'reg-v3-gap-residue', 'pending', 'fact')`,
+		"격차 후보: "+topic); err != nil {
+		t.Fatalf("격차 후보 잔류 시드: %v", err)
+	}
 
 	if out, code := runBin("read", topic); code != 0 {
 		t.Fatalf("준비 read exit=%d, want 0(제로히트 — v1.5.3): %s", code, out)
@@ -113,5 +120,15 @@ func TestLegacyV3UpgradeColumnsBeforeViews(t *testing.T) {
 		if !cols[c] {
 			t.Fatalf("active_knowledge에 %s 미노출: %v", c, cols)
 		}
+	}
+
+	cleanup()
+	var residue int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FROM knowledge WHERE topic LIKE '격차 후보:%'`).Scan(&residue); err != nil {
+		t.Fatalf("격차 후보 잔류 조회: %v", err)
+	}
+	if residue != 0 {
+		t.Fatalf("격차 후보 잔류 = %d행, want 0(연속 실행 잔류 차단)", residue)
 	}
 }

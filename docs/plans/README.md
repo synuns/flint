@@ -46,6 +46,7 @@
 | `2026-12-15-flint-effect-feedback.md` | active | 실효체감 프로그램 — used 계기 완성(report·SKILL·METRICS)·retrospect --recurrence(재발 코호트)·결정론 e2e 벤치마크(bench 명령·조건 3종·BENCHMARK.md) T1~T3 | taskgraph 편성 중 | 2026-12-15 |
 | `2026-12-18-flint-agentic-curation.md` | active | 에이전틱 큐레이션 기획 — 검수 행위자 에이전트 이전·4층 비용 위계·델타 D1~D8·마일스톤 M1~M4 | M1 빌드 진행 — D2~D8은 후속 마일스톤 | 2026-12-18 |
 | `2026-12-18-flint-agentic-curation-m1.md` | active | M1 실행 계획 — 쓰기 길이 하한 게이트(D1)·dup 상태 수반 수리(D2)·hot 가시성(최고령 pending·충돌 후보, D4) T1~T4 taskgraph | SDD 진행 | 2026-12-18 |
+| `2026-12-19-tech-debt.md` | active | 기술부채 4종(6차) — probe 어댑터 스킵 가드(14파일)·orphan daily:pattern:* 발행 중단·v06 cleanup 접두 매칭·state_echo_max int-neg 전환 T1~T4 taskgraph | SDD 진행 | 2026-12-19 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1410-quality.md` | done | v1.41.0 기획 — 감사 APPROVED | v1.41.x 발행·머지 PR #294(2026-11-27) | 2026-11-27 |

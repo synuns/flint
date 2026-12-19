@@ -231,7 +231,7 @@ var thresholdMetas = []ThresholdMeta{
 
 	{"StateStaleDays", "state_stale_days", 14, "days", false, false, "maintain --stale-state", ""},
 	{"StateSnapshotMax", "state_snapshot_max", 3, "count", false, false, "hot", ""},
-	{"StateEchoMax", "state_echo_max", 3, "count", false, false, "state open echo cap", ""},
+	{"StateEchoMax", "state_echo_max", 3, "int-neg", false, false, "state open echo cap (-1 off)", ""},
 	{"TaskRepeatMin", "task_repeat_min", 3, "int-neg", false, false, "state open task repeat threshold", ""},
 
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},

@@ -412,7 +412,7 @@ func LandPatternCandidate(ctx context.Context, st wire.Store, rec map[string]any
 	if err != nil {
 		return 0, err
 	}
-	RecordUsage(ctx, st, "write", "pattern")
+	RecordUsage(ctx, st, "write", "")
 	if _, err := st.Commit(ctx, "knowledge: pattern candidate (task recurrence)"); err != nil {
 		return ids[0], err
 	}
@@ -1128,6 +1128,13 @@ func RecordUsage(ctx context.Context, st wire.Store, kind, source string) {
 	}
 }
 
+func meteringWriteSource(source string) string {
+	if source == "pattern" {
+		return ""
+	}
+	return source
+}
+
 func recordUsageKind(ctx context.Context, st wire.Store, kind string, n int) {
 	if cs, ok := st.(UsageCountStore); ok {
 		_ = cs.RecordUsageCount(ctx, kind, "", n)
@@ -1698,7 +1705,7 @@ func (r *writeState) emitDuplicate() int {
 	if code := r.flushDupLinks(true); code != 0 {
 		return code
 	}
-	RecordUsage(r.ctx, r.st, "write", r.source)
+	RecordUsage(r.ctx, r.st, "write", meteringWriteSource(r.source))
 	RecordDups(r.ctx, r.st, r.source, r.dups)
 	out := store.DuplicateMetaJSON(r.dupID, r.dupTopic, r.dupState)
 	out = withRelations(out, r.dupLinkSpecs)
@@ -1873,7 +1880,7 @@ func (r *writeState) render(ids []int) int {
 	if len(r.dropped) > 0 || len(r.warnings) > 0 {
 		out = withWarnings(out, r.dropped, r.warnings)
 	}
-	RecordUsage(r.ctx, r.st, "write", r.source)
+	RecordUsage(r.ctx, r.st, "write", meteringWriteSource(r.source))
 	RecordDups(r.ctx, r.st, r.source, r.dups)
 	if r.source == "vault_digest" {
 		recordUsageKind(r.ctx, r.st, "vault_digest_write", len(r.recs))
