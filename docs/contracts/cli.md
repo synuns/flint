@@ -275,7 +275,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   work_state rows with the same normalized `state_hash`) and
   `procedures` (active knowledge rows with `claim='procedure'` and a
   matching `payload.task_hash`, `{"id":K,"topic":T}` objects, capped at
-  `state_echo_max`, default 3, ranked by recall score). Existing fields
+  `state_echo_max`, default 3, ranked by recall score; **-1 disables**
+  the echo, int-neg — 0 is not a meaningful cap, so the consumer falls
+  back to the default 3 on it). Existing fields
   and exit codes are unchanged; a lookup failure omits the affected
   field only (the state-open philosophy — echo never fails the open).
   When `instances` reaches `task_repeat_min` (default 3, **-1 disables**,
