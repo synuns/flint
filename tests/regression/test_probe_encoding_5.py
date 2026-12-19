@@ -3,6 +3,7 @@ Minimal input shrunk from None; probe encoding/stdin_bytes_invalid_utf8. Fix the
 import importlib.util
 import json
 import pathlib
+import pytest
 import socket
 import sys
 import threading
@@ -17,6 +18,8 @@ TRACE = "Traceback (most recent call last)"
 
 
 def _load():
+    if not ADAPTER.exists():
+        pytest.skip("probe adapter is local-harness only")
     for p in (ROOT / "src", ROOT, ADAPTER.parent):
         sys.path.insert(0, str(p))
     spec = importlib.util.spec_from_file_location("_probe_adapter", ADAPTER)
@@ -77,7 +80,7 @@ def test_probe_encoding_5():
     def go():
         try:
             box["p"] = _problem(ad)
-        except BaseException as e:  # noqa: BLE001
+        except BaseException as e:
             box["p"] = f"{type(e).__name__}: {e}"
 
     t = threading.Thread(target=go, daemon=True)
