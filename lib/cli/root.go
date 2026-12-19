@@ -297,6 +297,10 @@ func (s *realStore) GapQueryClusters(ctx context.Context, minGroup int) ([]db.Ga
 	return s.repo.GapQueryClusters(ctx, minGroup)
 }
 
+func (s *realStore) ReadTrailPairs(ctx context.Context, minSessions int) ([]db.ReadTrail, error) {
+	return s.repo.ReadTrailPairs(ctx, minSessions)
+}
+
 func (s *realStore) CurationClusters(ctx context.Context, minCount, minBad int) ([]db.CurationCluster, error) {
 	return s.repo.CurationClusters(ctx, minCount, minBad)
 }

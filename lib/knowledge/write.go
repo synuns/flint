@@ -724,6 +724,56 @@ func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string
 	return ids[0], nil
 }
 
+const readTrailTopicPrefix = "탐색 이정표: "
+
+const readTrailSummaryFmt = "동독 세션 %d회 — 탐색 이정표 후보"
+
+const readTrailProposal = "이 지식들은 함께 읽히는 흐름 — 이 과업군의 출발점 후보"
+
+func LandReadTrailCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	a := patternInt(rec["a"])
+	b := patternInt(rec["b"])
+	topicA, _ := rec["topic_a"].(string)
+	topicB, _ := rec["topic_b"].(string)
+	sessions := patternInt(rec["sessions"])
+	th := WriteThresholds(ctx, st)
+	topic := readTrailTopicPrefix + topicA + " · " + topicB
+	axes := map[string]any{"kind": "read-trail", "ids": []int{a, b}}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		return meta.ID, nil
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(readTrailSummaryFmt, sessions),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":    "decision",
+			"axes":     axes,
+			"sessions": sessions,
+			"proposal": readTrailProposal,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: read trail candidate (exploration landmark)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
