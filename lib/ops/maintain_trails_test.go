@@ -110,7 +110,7 @@ func TestMaintainReadTrails(t *testing.T) {
 		}
 	})
 
-	t.Run("임계 미달 쌍은 랜딩 미호출", func(t *testing.T) {
+	t.Run("조회 결과 쌍은 세션 수 무관 전부 랜딩", func(t *testing.T) {
 		f := newReadTrailFake(t, []db.ReadTrail{
 			{A: 51, B: 52, TopicA: "대시보드 검증", TopicB: "대시보드 스캔", Sessions: 2},
 		})
@@ -120,12 +120,12 @@ func TestMaintainReadTrails(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("exit = %d: %s", code, out)
 		}
-		if len(calls) != 0 {
-			t.Fatalf("미달 쌍 랜딩 = %d회, want 0", len(calls))
+		if len(calls) != 1 {
+			t.Fatalf("조회 결과 쌍 랜딩 = %d회, want 1(임계 선필터는 ReadTrailPairs HAVING 계약)", len(calls))
 		}
 		got := parseReadTrailsJSON(t, out)
 		if got.Pairs == nil || len(*got.Pairs) != 1 {
-			t.Fatalf("미달도 관측 출력은 유지: %s", out)
+			t.Fatalf("관측 출력 유지: %s", out)
 		}
 	})
 

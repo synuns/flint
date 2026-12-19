@@ -118,6 +118,9 @@ func TestReadTrailLoopEndToEnd(t *testing.T) {
 	topicA := fmt.Sprintf("릴리스 게이트 절차 데모 %d", uniq)
 	topicB := fmt.Sprintf("릴리스 서명 절차 데모 %d", uniq)
 	aID, bID := seedPair(topicA, topicB, []string{"s1", "s2", "s3"})
+	if err := repo.RecordKnowledgeReads(ctx, []int{aID, bID}, "demo-hots0", "hot"); err != nil {
+		t.Fatalf("hot 주입 시딩: %v", err)
+	}
 
 	first := runTrails()
 	if first.Status != "read-trails" || first.Min != 3 {
@@ -173,15 +176,20 @@ func TestReadTrailLoopEndToEnd(t *testing.T) {
 
 	topicC := fmt.Sprintf("대시보드 검증 절차 데모 %d", uniq)
 	topicD := fmt.Sprintf("대시보드 대비 절차 데모 %d", uniq)
-	seedPair(topicC, topicD, []string{"t1", "t2"})
+	cID, dID := seedPair(topicC, topicD, []string{"t1", "t2"})
+	for _, s := range []string{"demo-hots1", "demo-hots2", "demo-hots3"} {
+		if err := repo.RecordKnowledgeReads(ctx, []int{cID, dID}, s, "hot"); err != nil {
+			t.Fatalf("hot 주입 시딩 %s: %v", s, err)
+		}
+	}
 
 	third := runTrails()
 	if third.Count != 1 || third.Pairs == nil || len(*third.Pairs) != 1 {
-		t.Fatalf("2세션 쌍 추가 후 pairs = %d건, want 1(임계 미달 제외): %+v", third.Count, third.Pairs)
+		t.Fatalf("2세션 쌍·hot 주입 3세션 추가 후 pairs = %d건, want 1(임계 미달·hot 주입 제외): %+v", third.Count, third.Pairs)
 	}
 	afterRows := candidateRows()
 	if len(afterRows) != 1 {
-		t.Fatalf("2세션 쌍 추가 후 후보 = %d행, want 1(신규 후보 없음)", len(afterRows))
+		t.Fatalf("2세션 쌍·hot 주입 3세션 추가 후 후보 = %d행, want 1(신규 후보 없음)", len(afterRows))
 	}
 	if fmt.Sprint(afterRows[0][0]) != fmt.Sprint(cand[0][0]) || afterRows[0][1] != cand[0][1] {
 		t.Fatalf("기존 후보 불변 위반: %+v vs %+v", afterRows[0], cand[0])

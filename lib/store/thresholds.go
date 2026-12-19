@@ -245,7 +245,7 @@ var thresholdMetas = []ThresholdMeta{
 	{"RetrospectRecurrenceMinDice", "retrospect_recurrence_min_dice", 0.45, "ratio", true, false, "retrospect --recurrence subject match floor", ""},
 	{"RetrospectRecurrenceMinDays", "retrospect_recurrence_min_days", 30, "int", true, false, "retrospect --recurrence verdict window days", ""},
 
-	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit curation cluster candidate accrual floor", ""},
+	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit/--gap-audit/--read-trails cluster accrual floor", ""},
 	{"CurationSplitMin", "curation_split_min", 3, "int-neg", false, false, "maintain --recall-audit curation split subgroup row floor (-1 off)", ""},
 
 	{"CurationConfidence", "curation_confidence", 0.6, "ratio", true, false, "write curation source default confidence", ""},

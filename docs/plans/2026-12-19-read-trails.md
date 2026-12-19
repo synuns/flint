@@ -152,7 +152,7 @@ critical path: T1 → T4 (3.4 min) · peak width 5 · predicted build 3.4 min ·
 
 ### T5 문서·등록 파생 편입 · Complexity 2 (O-1) · Est. context 28k
 
-**Owns:** flint-plugin/skills/flint/SKILL.md, docs/contracts/cli.md, lib/ops/maintain.go, lib/ops/maintain_modes_test.go, lib/ops/fake_parity_test.go, lib/i18n/i18n.go, lib/wire/run.go, docs/plans/README.md, docs/plans/2026-12-19-read-trails.md
+**Owns:** flint-plugin/skills/flint/SKILL.md, docs/contracts/cli.md, lib/ops/maintain.go, lib/ops/maintain_modes_test.go, lib/ops/fake_parity_test.go, lib/i18n/i18n.go, lib/wire/run.go, docs/plans/README.md, docs/plans/2026-12-19-read-trails.md, lib/store/thresholds.go, docs/TUNING.md
 **Components:** 1 · **LOC owned:** 90 · **Tests:** fast
 **Model:** sonnet
 **Est. time:** 2.5 min

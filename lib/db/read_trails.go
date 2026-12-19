@@ -21,9 +21,10 @@ func (r *Repo) ReadTrailPairs(ctx context.Context, minSessions int) ([]ReadTrail
 		       count(DISTINCT r1.session) AS sessions
 		 FROM knowledge_reads r1
 		 JOIN knowledge_reads r2
-		   ON r2.session = r1.session AND r2.knowledge_id > r1.knowledge_id
+		   ON r2.session = r1.session AND r2.knowledge_id > r1.knowledge_id AND r2.kind = 'read'
 		 JOIN knowledge ka ON ka.id = r1.knowledge_id AND ka.invalid_at IS NULL
 		 JOIN knowledge kb ON kb.id = r2.knowledge_id AND kb.invalid_at IS NULL
+		 WHERE r1.kind = 'read'
 		 GROUP BY r1.knowledge_id, r2.knowledge_id, ka.topic, kb.topic
 		 HAVING count(DISTINCT r1.session) >= $1
 		 ORDER BY sessions DESC, r1.knowledge_id ASC, r2.knowledge_id ASC

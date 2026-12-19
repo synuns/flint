@@ -42,16 +42,14 @@ func maintainRunReadTrails(ctx context.Context, r *maintainRequest, stdout io.Wr
 				pairs = make([]readTrailPair, 0, len(tp))
 				for _, p := range tp {
 					pairs = append(pairs, readTrailPair{A: p.A, B: p.B, TopicA: p.TopicA, TopicB: p.TopicB, Sessions: p.Sessions})
-					if p.Sessions >= clusterMin {
-						if _, lerr := landReadTrailCandidate(ctx, r.ms, map[string]any{
-							"a":        p.A,
-							"b":        p.B,
-							"topic_a":  p.TopicA,
-							"topic_b":  p.TopicB,
-							"sessions": p.Sessions,
-						}); lerr != nil {
-							fmt.Fprintf(os.Stderr, "[flint] read trail candidate: %v\n", lerr)
-						}
+					if _, lerr := landReadTrailCandidate(ctx, r.ms, map[string]any{
+						"a":        p.A,
+						"b":        p.B,
+						"topic_a":  p.TopicA,
+						"topic_b":  p.TopicB,
+						"sessions": p.Sessions,
+					}); lerr != nil {
+						fmt.Fprintf(os.Stderr, "[flint] read trail candidate: %v\n", lerr)
 					}
 				}
 			}

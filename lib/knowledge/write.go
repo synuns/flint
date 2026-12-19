@@ -745,7 +745,18 @@ func LandReadTrailCandidate(ctx context.Context, st wire.Store, rec map[string]a
 		"confidence": th.CurationConfidence,
 	}))
 	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
-		return meta.ID, nil
+		if meta.State == "" || meta.State == store.StatusPending {
+			return meta.ID, nil
+		}
+		h = store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+			"observed":   time.Now().UTC().Format("2006-01-02"),
+		}))
+		if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+			return reobs.ID, nil
+		}
 	}
 	n := store.Normalize("knowledge", map[string]any{
 		"topic":      topic,
