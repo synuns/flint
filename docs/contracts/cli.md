@@ -396,6 +396,28 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   split circuit does not apply to gap queries, and candidates are
   first-snapshot (the per-query rows already accumulate failure
   counts in their summaries).
+- Read-trails (exploration landmark instance, `flint maintain
+  --read-trails`): a separate maintain flag — the recall-audit
+  response contract and all existing maintain flags are unchanged
+  (usage errors stay exit 3). The response is
+  `{"status":"read-trails","min":M,"count":N,"pairs":[{"a":I,"b":J,
+  "topic_a":T,"topic_b":U,"sessions":N}],"summary":"…"}` —
+  knowledge co-read pairs aggregated per session from the existing
+  `knowledge_reads` table (no schema change; read-kind rows only —
+  hot auto-injection reads never count; a<b id normalization,
+  invalid rows excluded, deterministic order; pairs below the floor
+  are filtered out by the query and never listed). When a pair's
+  co-read session count reaches `curation_cluster_min` (reused — no
+  new threshold key; **-1 disables** accrual, consumer fallback 0→3),
+  one pending meta candidate accrues — `source=curation` (reused
+  channel), topic `탐색 이정표: <topicA> · <topicB>`, payload
+  {axes{kind:"read-trail", ids:[a,b]}, sessions, proposal "이
+  지식들은 함께 읽히는 흐름 — 이 과업군의 출발점 후보"} —
+  idempotent by lookupHash (hash input topic+axes+confidence; a
+  hit on an expired·promoted row re-accrues through an
+  observation-day hash, at most once per day). A lookup failure
+  omits the `pairs` field only (exit 0); an accrual failure is
+  ignored with a stderr warning.
 - Read recall signal (v1.39.0): the `read` fallback re-ranking fuses
   each row's recall count as one additive RRF signal (the fifth, after
   match · read_count · jamo · topic — recall-proven rows rank higher on

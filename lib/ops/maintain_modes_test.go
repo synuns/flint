@@ -20,6 +20,7 @@ var maintainModeFlagContract = map[string][]string{
 	"--merge-audit":       {"--limit"},
 	"--recall-audit":      {"--limit"},
 	"--gap-audit":         {},
+	"--read-trails":       {},
 	"--recall-starved":    {"--days", "--limit"},
 	"--reaffirm":          {"--id", "--ids"},
 	"--recheck":           {"--conditions"},
