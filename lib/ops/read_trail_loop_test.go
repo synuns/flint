@@ -27,10 +27,10 @@ func (s *readTrailLoopStore) DupRowByHash(ctx context.Context, hash string) (kno
 }
 
 type readTrailAuditJSON struct {
-	Status  string `json:"status"`
-	Min     int    `json:"min"`
-	Count   int    `json:"count"`
-	Pairs   *[]struct {
+	Status string `json:"status"`
+	Min    int    `json:"min"`
+	Count  int    `json:"count"`
+	Pairs  *[]struct {
 		A        int    `json:"a"`
 		B        int    `json:"b"`
 		TopicA   string `json:"topic_a"`
