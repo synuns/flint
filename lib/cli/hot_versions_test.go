@@ -12,13 +12,13 @@ import (
 )
 
 func TestHotHeadline(t *testing.T) {
-	if got := hotHeadline("normal", 20, 7, 3, nil, 0, 0); got != "[flint] active 20 · pending 7 · recent decisions 3 — expand: flint hot --full" {
+	if got := hotHeadline("normal", 20, 3, nil, 0); got != "[flint] active 20 · recent decisions 3 — expand: flint hot --full" {
 		t.Errorf("normal 헤드라인 = %q", got)
 	}
-	if got := hotHeadline("minimal", 20, 7, 3, []string{"x"}, 0, 0); got != "[flint] active 20 · pending 7" {
+	if got := hotHeadline("minimal", 20, 3, []string{"x"}, 0); got != "[flint] active 20" {
 		t.Errorf("minimal 헤드라인 = %q", got)
 	}
-	if got := hotHeadline("other", 1, 2, 3, nil, 0, 0); !strings.Contains(got, "expand") {
+	if got := hotHeadline("other", 1, 3, nil, 0); !strings.Contains(got, "expand") {
 		t.Errorf("미확인 프로파일 = normal 취급 아님: %q", got)
 	}
 }
@@ -47,8 +47,8 @@ func TestHotSummaryHeadlineByProfile(t *testing.T) {
 		{"decision", "토픽3", "요약3", "2026-10-20"},
 	}
 	cases := []struct{ name, profile, want string }{
-		{"미설정 normal", "", "[flint] active 1 · pending 2 · recent decisions: 토픽3 — recall: flint read <query>"},
-		{"minimal", "minimal", "[flint] active 1 · pending 2"},
+		{"미설정 normal", "", "[flint] active 1 · recent decisions: 토픽3 — recall: flint read <query>"},
+		{"minimal", "minimal", "[flint] active 1"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -258,17 +258,21 @@ func TestHotFullSuffixSurvivorMatchesOutput(t *testing.T) {
 
 func TestHotHeadlineTopics(t *testing.T) {
 	withT := []string{"doltgres 포트 충돌", "CI 멱등 가드", "seed DSN 가드"}
-	got := hotHeadline("normal", 5, 2, 3, withT, 0, 0)
-	want := "[flint] active 5 · pending 2 · recent decisions: doltgres 포트 충돌 · CI 멱등 가드 · seed DSN 가드 — recall: flint read <query>"
+	got := hotHeadline("normal", 5, 3, withT, 0)
+	want := "[flint] active 5 · recent decisions: doltgres 포트 충돌 · CI 멱등 가드 · seed DSN 가드 — recall: flint read <query>"
 	if got != want {
 		t.Fatalf("헤드라인=%q\nwant=%q", got, want)
 	}
 
-	if got := hotHeadline("normal", 5, 2, 0, nil, 0, 0); got != "[flint] active 5 · pending 2 · recent decisions 0 — expand: flint hot --full" {
+	if got := hotHeadline("normal", 5, 0, nil, 0); got != "[flint] active 5 · recent decisions 0 — expand: flint hot --full" {
 		t.Fatalf("빈 주제 폴백=%q", got)
 	}
 
-	if got := hotHeadline("minimal", 5, 2, 3, withT, 0, 0); got != "[flint] active 5 · pending 2" {
+	if got := hotHeadline("normal", 5, 3, nil, 2); got != "[flint] active 5 · conflict 2 · recent decisions 3 — expand: flint hot --full" {
+		t.Fatalf("conflict 병행=%q", got)
+	}
+
+	if got := hotHeadline("minimal", 5, 3, withT, 2); got != "[flint] active 5" {
 		t.Fatalf("minimal=%q", got)
 	}
 }
@@ -308,7 +312,7 @@ func TestHotHeadlineRunPath(t *testing.T) {
 	if code := runHot(context.Background(), f, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("runHot exit=%d", code)
 	}
-	want := "[flint] active 1 · pending 0 · recent decisions: 검색 품질 트리거 — recall: flint read <query>"
+	want := "[flint] active 1 · recent decisions: 검색 품질 트리거 — recall: flint read <query>"
 	if got := strings.TrimSpace(out.String()); got != want {
 		t.Fatalf("헤드라인=%q\nwant=%q", got, want)
 	}

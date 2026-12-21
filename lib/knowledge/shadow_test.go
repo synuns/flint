@@ -45,6 +45,30 @@ func TestShadowPromoteBoundary(t *testing.T) {
 	}
 }
 
+func TestShadowPromoteExcludesPreference(t *testing.T) {
+	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	body := strings.Repeat("합", 40)
+	rows := [][]any{
+		{int32(401), "선호 경계 승격 행(합성 데모)", body, "agent", now.Add(-72 * time.Hour), "preference"},
+		{int32(402), "일반 경계 승격 행(합성 데모)", body, "agent", now.Add(-72 * time.Hour), "main"},
+		{int32(403), "선호 보류 행(합성 데모)", "짧다", "agent", now.Add(-24 * time.Hour), "preference"},
+	}
+	st := &fakeStore{queryFn: shadowQueryFn(rows)}
+	rep, err := ShadowPromote(context.Background(), st, shadowTH(), now)
+	if err != nil {
+		t.Fatalf("ShadowPromote: %v", err)
+	}
+	if rep.WouldPromote != 1 || len(rep.IDs) != 1 || rep.IDs[0] != 402 {
+		t.Errorf("preference 제외 후 would-promote 불일치: %+v IDs=%v", rep, rep.IDs)
+	}
+	if rep.ExcludedPreference != 1 {
+		t.Errorf("ExcludedPreference=%d, want 1: %+v", rep.ExcludedPreference, rep)
+	}
+	if rep.Hold != 1 {
+		t.Errorf("비승격 선호 행 hold=%d, want 1: %+v", rep.Hold, rep)
+	}
+}
+
 func TestShadowPromoteCounts(t *testing.T) {
 	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
 	rows := [][]any{
@@ -85,7 +109,7 @@ func TestPendingShadowFlagJSON(t *testing.T) {
 	if code := RunPending(context.Background(), st, []string{"--shadow-promote"}, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("exit=%d: %s", code, out.String())
 	}
-	want := "{\"status\":\"shadow\",\"would_promote\":1,\"expire\":0,\"merge\":0,\"hold\":0,\"ids\":\"911\"}\n"
+	want := "{\"status\":\"shadow\",\"would_promote\":1,\"expire\":0,\"merge\":0,\"hold\":0,\"excluded_preference\":0,\"ids\":\"911\"}\n"
 	if out.String() != want {
 		t.Errorf("출력 불일치:\n got=%s\nwant=%s", out.String(), want)
 	}
@@ -107,9 +131,14 @@ func TestPendingOutputGoldenWithoutFlag(t *testing.T) {
 	if code := RunPending(context.Background(), st, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("exit=%d: %s", code, out.String())
 	}
-	want := "911|promote|1d|40r|agent|훅 깨짐(합성 데모)\n" +
-		"  ↳ recent write with sufficient body — approve --id 911 --claim lesson\n" +
-		"{\"status\":\"ok\",\"pending\":1,\"promote\":1,\"merge\":0,\"expire\":0,\"hold\":0}\n"
+	want := "{\"counts\":{\"expire\":0,\"hold\":0,\"merge\":0,\"pending\":1,\"promote\":1}," +
+		"\"items\":[{\"id\":911,\"verdict\":\"promote\",\"age_days\":1,\"summary_runes\":40," +
+		"\"origin\":\"agent\",\"topic\":\"훅 깨짐(합성 데모)\"," +
+		"\"claim\":\"lesson\"," +
+		"\"why\":\"recent write with sufficient body — approve --id 911 --claim lesson\"," +
+		"\"next\":\"approve --id 911 --claim lesson\"}]," +
+		"\"next\":\"approve --id N --claim decision|procedure|lesson [--supersede OLD] · maintain --invalidate --id N --reason ...\"," +
+		"\"status\":\"ok\"}\n"
 	if out.String() != want {
 		t.Errorf("골든 이탈:\n got=%q\nwant=%q", out.String(), want)
 	}

@@ -586,6 +586,27 @@ contract is by design unmeasured here: its observable is the next
 cycle's cluster count, not a conversion ratio (§5.1 — no
 counterfactual).
 
+## 4.14 Pending surface removal — ranking demotion · shadow exclusion (agentic-curation M2·M3)
+
+Pending leaves the human surface (spec D3 — an internal state; review
+is a Tier 1 agent duty). The measurable companions are query-side and
+report-side only, with **no new metering kind or metric registered**:
+
+- **Recall ranking demotion** — the query-side `rankPendingPenalty`
+  code constant (TUNING §2 note) demotes `status=pending` rows below
+  active rows within the same recall query; the active-relative order
+  is untouched and the view · bytes-cap are unchanged. The regression
+  gate is the existing mrr baseline over the recall-ground corpus: a
+  mixed active/pending corpus must rank every active row above the
+  pending rows.
+- **Shadow-promote preference exclusion** — `flint pending
+  --shadow-promote` excludes `domain=preference` rows from the
+  would-promote set and reports an `excluded_preference` count in its
+  observation JSON (observation-only, never a promotion — the v1.50
+  contract unchanged). The count is a point-in-time report field, not
+  a counter family: it joins no §4.9 dead-wiring check and registers
+  no derived ratio.
+
 Sharpening (re-observation) adds **no new metering kind**: the L1
 summary accrual (count · latest observation encoded in the pending
 candidate's summary, the gap `UpdatePendingSummary` convention) and

@@ -113,7 +113,7 @@ line through the existing set/reset standard path above.
 | `invalidated_prune_days` | 90 | invalidated pruning criterion days — `maintain --prune-invalidated N [--commit]` (dry-run by default) | maintain knowledge hygiene |
 | `recall_event_retention_days` | 90 | retention days for `recall_events` (schema v12 append-only recall source) — `maintain --prune-invalidated [--commit]` deletes expired events alongside knowledge hygiene; this prune is the structural growth cap for the derived ranking (v1.9.1 R42-D). Ranking note: at the default `decay_rate` 1.0, only rows whose count is at most the days since their last recall drop to an effective score of 0 — high-frequency rows (count above elapsed days) retain a positive effective score even past the window, so pruning those rows can move ranking (windowed-count bound applies to rows with recent recalls, intended). The same run also removes orphaned recall events of pruned knowledge | maintain knowledge hygiene · ranking growth cap |
 | `secrets_scan_row_limit` | 10000 | per-scan row cap for doctor secrets (resource defense on large DBs — partial scan is stated explicitly when reached, v0.26.1) | doctor secrets |
-| `rrf_k` | 60 | RRF rank-softening coefficient for search fallback — lower gives top signals more dominance (v0.25.0) | read fallback re-ranking |
+| `rrf_k` | 60 | RRF rank-softening coefficient for search fallback — lower gives top signals more dominance (v0.25.0). Boundary note (agentic-curation M2·M3): below 4, summed signal terms can exceed the pending demotion penalty (`RankPendingPenalty` 1.0) and an active-over-pending guarantee is lost — keep ≥4 | read fallback re-ranking |
 | `daily_retention_days` | 14 | retention · windowing cap for daily:* counters — single source for report/status windows and PruneDaily (v0.24.0 — consolidates 3 hardcodes) | retention · window |
 | `drill_max_days` | 30 | backup-drill age reporting criterion — beyond it, `,"drill":"stale"` | maintain --check |
 | `diag_hot_budget_high` | 0.8 | diagnostics (v1.2.0) layer-A self-reference — 'chronic clipping' trigger when average hot injection / `hot_budget` is at or above this (0–1) | report diagnosis |
@@ -166,6 +166,12 @@ line through the existing set/reset standard path above.
 | `retrospect_recurrence_min_days` | 30 | verdict-window days of `flint retrospect --recurrence` — the after-window that separates `recurred` from `blocked`; a window shorter than this yields `insufficient` instead of a verdict | retrospect --recurrence verdict window |
 | `write_min_topic_runes` | 2 | write-gate minimum topic runes (v1.53.0, agentic-curation M1) — a topic below the floor is a validation failure exit 3 with field `topic`; length counts runes, not bytes, and a batch containing one violating payload is rejected whole (nothing staged) | write length gate |
 | `write_min_summary_runes` | 8 | write-gate minimum summary runes — a summary below the floor is exit 3 with field `summary` (the `write_min_topic_runes` contract) | write length gate |
+
+Agentic-curation M2·M3 registers **no new threshold keys** — the
+pending recall-ranking penalty (`rankPendingPenalty`, a query-side
+code constant that demotes `status=pending` rows below active rows in
+the same query) is deliberately not a meta key: the view stays
+unfiltered and the penalty is ranking-only (METRICS §4.14).
 
 Diagnostics layer-B rules inherit reads from existing doctor keys (avoiding
 duplicate keys — see the `zero_near_warn_pct` · `pending_age_days` rows).

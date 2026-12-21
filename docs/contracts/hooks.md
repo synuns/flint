@@ -32,6 +32,12 @@ Sources: `flint-plugin/hooks/hooks.json` · `flint-plugin/hooks/correction_filte
   `TestCorrectionPatternInSyncWithScript` — editing one side without
   the other turns the suite red.
 
+- Pending review exhortations are gone from nudge output
+  (agentic-curation M2·M3): pending leaves the human surface and
+  review is a Tier 1 agent duty, so nudge no longer emits
+  pending-review guidance lines. The other marker circuits (recall
+  wait · preference conflict) keep their behavior; pending visibility
+  stays on machine paths only (`--json` · MCP).
 - **Non-interference principle**: a hook failure never blocks the session.
   hooks.json wraps commands with `2>/dev/null || true`, and the command
   implementations also end quietly — `compact` is a no-op exit 0 when the

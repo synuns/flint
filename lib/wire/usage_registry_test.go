@@ -43,9 +43,6 @@ func TestUsageLineListsAllRegistered(t *testing.T) {
 			t.Fatalf("usage missing registered command %q", name)
 		}
 	}
-	if !strings.Contains(line, "pending") {
-		t.Fatal("pending missing — R2")
-	}
 }
 
 func TestUsageOrderMatchesRegistry(t *testing.T) {

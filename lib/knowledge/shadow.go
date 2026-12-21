@@ -12,13 +12,13 @@ import (
 )
 
 type ShadowPromoteReport struct {
-	WouldPromote, Expire, Merge, Hold int
-	IDs                               []int
+	WouldPromote, Expire, Merge, Hold, ExcludedPreference int
+	IDs                                                   []int
 }
 
 func ShadowPromote(ctx context.Context, st wire.Store, th store.Thresholds, now time.Time) (ShadowPromoteReport, error) {
 	rows, err := wire.QueryOnce(ctx, st, `
-		SELECT id, topic, summary, origin, valid_at
+		SELECT id, topic, summary, origin, valid_at, COALESCE(domain, '')
 		FROM knowledge WHERE status = 'pending' AND invalid_at IS NULL
 		ORDER BY valid_at, id`, nil)
 	if err != nil {
@@ -43,8 +43,16 @@ func ShadowPromote(ctx context.Context, st wire.Store, th store.Thresholds, now 
 		if it.ValidAt.IsZero() {
 			v = pendingVerdict{"hold", "valid_at unparsable — data check required"}
 		}
+		domain := ""
+		if len(r) > 5 {
+			domain = strings.ToLower(strings.TrimSpace(fmt.Sprint(r[5])))
+		}
 		switch v.Kind {
 		case "promote":
+			if domain == "preference" {
+				rep.ExcludedPreference++
+				continue
+			}
 			rep.WouldPromote++
 			rep.IDs = append(rep.IDs, it.ID)
 		case "expire":

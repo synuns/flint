@@ -42,11 +42,9 @@ func CountPending(ctx context.Context, st wire.Store) (int, error) {
 }
 
 func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Reader, stdout io.Writer) int {
-	jsonMode := false
 	shadowMode := false
 	for _, a := range args {
 		if a == "--json" {
-			jsonMode = true
 			continue
 		}
 		if a == "--shadow-promote" {
@@ -67,8 +65,8 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 			fmt.Fprintln(stdout, wire.ErrLine(err))
 			return store.MapExit(err)
 		}
-		fmt.Fprintf(stdout, "{\"status\":\"shadow\",\"would_promote\":%d,\"expire\":%d,\"merge\":%d,\"hold\":%d,\"ids\":%q}\n",
-			rep.WouldPromote, rep.Expire, rep.Merge, rep.Hold, shadowReportIDs(rep.IDs))
+		fmt.Fprintf(stdout, "{\"status\":\"shadow\",\"would_promote\":%d,\"expire\":%d,\"merge\":%d,\"hold\":%d,\"excluded_preference\":%d,\"ids\":%q}\n",
+			rep.WouldPromote, rep.Expire, rep.Merge, rep.Hold, rep.ExcludedPreference, shadowReportIDs(rep.IDs))
 		return 0
 	}
 	rows, err := wire.QueryOnce(ctx, st, `
@@ -122,51 +120,33 @@ func RunPending(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		if !it.ValidAt.IsZero() {
 			age = ageDays(now, it.ValidAt)
 		}
-		if jsonMode {
-			item := jsonItem{
-				ID: it.ID, Verdict: v.Kind, AgeDays: age,
-				SummaryRunes: summaryLen(it.Summary), Origin: originLabel(it.Origin),
-				Topic: OneLine(it.Topic, 80), Why: OneLine(v.Why, 120),
-			}
-			if len(r) > 5 {
-				item.Claim = normalizeClaim(claimString(r[5]))
-			}
-			if v.Kind == "promote" {
-				item.Next = OneLine(suggestCommand(it), 120)
-			}
-			jsonItems = append(jsonItems, item)
-		} else {
-			fmt.Fprintf(stdout, "%d|%s|%dd|%dr|%s|%s\n",
-				it.ID, verdictLabel(v.Kind), age, summaryLen(it.Summary), originLabel(it.Origin), OneLine(it.Topic, 48))
-			if v.Why != "" {
-				fmt.Fprintf(stdout, "  ↳ %s\n", OneLine(v.Why, 70))
-			}
+		item := jsonItem{
+			ID: it.ID, Verdict: v.Kind, AgeDays: age,
+			SummaryRunes: summaryLen(it.Summary), Origin: originLabel(it.Origin),
+			Topic: OneLine(it.Topic, 80), Why: OneLine(v.Why, 120),
 		}
-	}
-	if jsonMode {
-		b, err := json.Marshal(map[string]any{
-			"status": "ok",
-			"items":  jsonItems,
-			"counts": map[string]int{
-				"pending": len(jsonItems), "promote": counts["promote"],
-				"merge": counts["merge"], "expire": counts["expire"], "hold": counts["hold"],
-			},
-			"next": "approve --id N --claim decision|procedure|lesson [--supersede OLD] · maintain --invalidate --id N --reason ...",
-		})
-		if err != nil {
-			fmt.Fprintln(stdout, wire.ErrLine(err))
-			return 1
+		if len(r) > 5 {
+			item.Claim = normalizeClaim(claimString(r[5]))
 		}
-		fmt.Fprintln(stdout, string(b))
-		return 0
+		if v.Kind == "promote" {
+			item.Next = OneLine(suggestCommand(it), 120)
+		}
+		jsonItems = append(jsonItems, item)
 	}
-	total := counts["promote"] + counts["merge"] + counts["expire"] + counts["hold"]
-	if total == 0 {
-		fmt.Fprintln(stdout, `{"status":"ok","pending":0,"next":"repopulated by session-end knowledge capture and import"}`)
-		return 0
+	b, err := json.Marshal(map[string]any{
+		"status": "ok",
+		"items":  jsonItems,
+		"counts": map[string]int{
+			"pending": len(jsonItems), "promote": counts["promote"],
+			"merge": counts["merge"], "expire": counts["expire"], "hold": counts["hold"],
+		},
+		"next": "approve --id N --claim decision|procedure|lesson [--supersede OLD] · maintain --invalidate --id N --reason ...",
+	})
+	if err != nil {
+		fmt.Fprintln(stdout, wire.ErrLine(err))
+		return 1
 	}
-	fmt.Fprintf(stdout, "{\"status\":\"ok\",\"pending\":%d,\"promote\":%d,\"merge\":%d,\"expire\":%d,\"hold\":%d}\n",
-		total, counts["promote"], counts["merge"], counts["expire"], counts["hold"])
+	fmt.Fprintln(stdout, string(b))
 	return 0
 }
 
@@ -249,19 +229,6 @@ func originLabel(origin string) string {
 		return "import"
 	}
 	return origin
-}
-
-func verdictLabel(kind string) string {
-	switch kind {
-	case "promote":
-		return "promote"
-	case "merge":
-		return "merge"
-	case "expire":
-		return "expire"
-	default:
-		return "hold"
-	}
 }
 
 func ageDays(now, t time.Time) int {

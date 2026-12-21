@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -49,6 +50,7 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 	id := -1
 	supersede := -1
 	claimFlag := ""
+	basisFlag := ""
 	var bulkIDs []int
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -60,6 +62,14 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 				return 3
 			}
 			claimFlag = args[i]
+		case "--basis":
+			flag := args[i]
+			i++
+			if i >= len(args) {
+				fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("%s requires a value", flag)))
+				return 3
+			}
+			basisFlag = args[i]
 		case "--ids":
 			flag := args[i]
 			i++
@@ -94,6 +104,21 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 			}
 		default:
 			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("unknown flag: %s", wire.MaskToken(args[i]))))
+			return 3
+		}
+	}
+	basis := sanitizeBasis(basisFlag)
+	if basisFlag != "" {
+		if basis == "" {
+			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("--basis requires a value")))
+			return 3
+		}
+		if len(bulkIDs) > 0 {
+			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("--basis cannot combine with --ids")))
+			return 3
+		}
+		if normalizeClaim(claimFlag) == "" {
+			fmt.Fprintln(stdout, wire.ErrLine(approveUsageErr("--basis requires --claim")))
 			return 3
 		}
 	}
@@ -134,6 +159,7 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 	}
 	if preFound && pre.status == store.StatusActive {
 		if c := normalizeClaim(claimFlag); c != "" && c != normalizeClaim(pre.claim) {
+			commitApproveBasis(ctx, st, id, normalizeClaim(pre.claim), c, basis)
 			fmt.Fprintln(stdout, `{"status":"reclassified","id":`+strconv.Itoa(id)+
 				`,"claim":`+quoteJSON(c)+`}`)
 			return 0
@@ -142,6 +168,7 @@ func RunApprove(ctx context.Context, st wire.Store, args []string, stdin io.Read
 		return 0
 	}
 	BumpCurationCounter(ctx, st, "approve_done", 1)
+	commitApproveBasis(ctx, st, id, normalizeClaim(pre.claim), normalizeClaim(claimFlag), basis)
 
 	bumpApproveOriginCounter(ctx, st, id)
 
@@ -213,6 +240,38 @@ func approveRowStatus(ctx context.Context, st wire.Store, id int) (approveRowSta
 	return approveRowState{status: fmt.Sprint(rows[0][0]), claim: claimString(rows[0][1])}, true
 }
 
+func approveRowDomain(ctx context.Context, st wire.Store, id int) string {
+	if st == nil {
+		return ""
+	}
+	rows, err := wire.QueryOnce(ctx, st,
+		`SELECT COALESCE(domain, '') FROM knowledge WHERE id = $1`, []any{id})
+	if err != nil || len(rows) == 0 || len(rows[0]) == 0 || rows[0][0] == nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(claimString(rows[0][0])))
+}
+
+func sanitizeBasis(s string) string {
+	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
+		s = s[:i]
+	}
+	return strings.TrimSpace(s)
+}
+
+func commitApproveBasis(ctx context.Context, st wire.Store, id int, from, to, basis string) {
+	if st == nil || basis == "" || to == "" {
+		return
+	}
+	if from == "" {
+		from = "none"
+	}
+	if _, err := st.Commit(ctx, fmt.Sprintf(
+		"approve: id=%d claim %s→%s basis=%s", id, from, to, basis)); err != nil {
+		fmt.Fprintf(os.Stderr, "[flint] approve basis commit: %v\n", err)
+	}
+}
+
 func resolveBulkClaim(ctx context.Context, st wire.Store, id int, claimFlag string) string {
 	if claimFlag == "" {
 		return ""
@@ -234,8 +293,12 @@ func joinIDs(ids []int) string {
 }
 
 func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag string, stdout io.Writer) int {
-	var promoted, reclassified, noop, failedIDs []int
+	var promoted, reclassified, noop, failedIDs, skippedPref []int
 	for _, id := range ids {
+		if approveRowDomain(ctx, st, id) == "preference" {
+			skippedPref = append(skippedPref, id)
+			continue
+		}
 		pre, preFound := approveRowStatus(ctx, st, id)
 		claim := claimFlag
 		if !(preFound && pre.status == store.StatusActive) {
@@ -268,23 +331,29 @@ func runApproveBulk(ctx context.Context, st wire.Store, ids []int, claimFlag str
 	if len(noop) > 0 {
 		extra += `,"noop":[` + joinIDs(noop) + `]`
 	}
+	skippedExtra := ""
+	if len(skippedPref) > 0 {
+		skippedExtra = `,"skipped_preference":[` + joinIDs(skippedPref) + `]`
+	}
 	if len(failedIDs) == 0 {
 		switch {
 		case len(promoted) > 0:
-			fmt.Fprintln(stdout, `{"status":"approved","ids":[`+joinIDs(promoted)+`]`+extra+`}`)
+			fmt.Fprintln(stdout, `{"status":"approved","ids":[`+joinIDs(promoted)+`]`+skippedExtra+extra+`}`)
 		case len(reclassified) > 0:
 			fmt.Fprintln(stdout, `{"status":"reclassified","ids":[`+joinIDs(reclassified)+
-				`],"claim":`+quoteJSON(normalizeClaim(claimFlag))+extraNoop(noop)+`}`)
+				`],"claim":`+quoteJSON(normalizeClaim(claimFlag))+extraNoop(noop)+skippedExtra+`}`)
+		case len(noop) > 0:
+			fmt.Fprintln(stdout, `{"status":"noop","ids":[`+joinIDs(noop)+`]`+skippedExtra+`}`)
 		default:
-			fmt.Fprintln(stdout, `{"status":"noop","ids":[`+joinIDs(noop)+`]}`)
+			fmt.Fprintln(stdout, `{"status":"skipped_preference","skipped_preference":[`+joinIDs(skippedPref)+`]}`)
 		}
 		return 0
 	}
 	if len(promoted) == 0 && len(reclassified) == 0 && len(noop) == 0 {
-		fmt.Fprintln(stdout, `{"status":"failed","failed":[`+joinIDs(failedIDs)+`]}`)
+		fmt.Fprintln(stdout, `{"status":"failed","failed":[`+joinIDs(failedIDs)+`]`+skippedExtra+`}`)
 		return 1
 	}
-	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(promoted)+`]`+extra+
+	fmt.Fprintln(stdout, `{"status":"partial","ids":[`+joinIDs(promoted)+`]`+extra+skippedExtra+
 		`,"failed":[`+joinIDs(failedIDs)+`]}`)
 	return 1
 }

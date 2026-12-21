@@ -45,7 +45,7 @@ func Unregister(name string) {
 var usageOrder = []string{
 	"write", "read", "hot", "brief", "status", "profile", "backup", "restore",
 	"sync",
-	"approve", "pending", "state", "maintain", "doctor", "report", "export",
+	"approve", "state", "maintain", "doctor", "report", "export",
 	"distill",
 	"done", "compact", "nudge", "seed", "engine", "setup", "teardown", "version", "mcp",
 	"index",
@@ -53,7 +53,7 @@ var usageOrder = []string{
 }
 
 func hiddenFromUsage(name string) bool {
-	return name == "session-start" || name == "session-end"
+	return name == "session-start" || name == "session-end" || name == "pending"
 }
 
 func UsageLine() string {

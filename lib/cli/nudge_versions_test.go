@@ -104,8 +104,8 @@ func TestNudgeCompactMarkerUnchanged(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit=%d", code)
 	}
-	if !strings.Contains(out.String(), nudgePendingLine) {
-		t.Fatalf("out=%q, want 기존 증류 안내", out.String())
+	if out.String() != "" {
+		t.Fatalf("out=%q, want 무출력(pending 독려 폐지)", out.String())
 	}
 	if _, err := os.Stat(MarkerFile()); err != nil {
 		t.Fatalf("compact 마커가 소진됨(불변 계약 위반): %v", err)
@@ -159,14 +159,11 @@ func TestNudgeSessionStartBothMarkers(t *testing.T) {
 		t.Fatalf("exit=%d", code)
 	}
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
-	if len(lines) != 2 {
-		t.Fatalf("출력 %d줄, want 2: %q", len(lines), out)
+	if len(lines) != 1 {
+		t.Fatalf("출력 %d줄, want 1: %q", len(lines), out)
 	}
 	if lines[0] != nudgeRecallStartLine {
 		t.Fatalf("첫 줄=%q, want recall 문구", lines[0])
-	}
-	if !strings.Contains(lines[1], nudgePendingLine) {
-		t.Fatalf("둘째 줄=%q, want 증류 안내", lines[1])
 	}
 	if _, err := os.Stat(RecallMarkerFile()); !os.IsNotExist(err) {
 		t.Fatalf("recall 마커 미소진")

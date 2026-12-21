@@ -170,7 +170,7 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   not a second format; it diverges only under `--fix`, where it emits
   the `doctorOutput` JSON structure in place of the text fix report.
 - TUI screens (v1.5.0, `lib/tui`; adaptive default since v1.5.2; flag
-  paths fully preserved): `pending` · `export` · `report` are
+  paths fully preserved): `export` · `report` are
   adaptive — a bare invocation in a terminal opens the TUI, while a
   piped/redirected run (a redirect such as to `/dev/null` is no longer
   mistaken for a TTY — v1.5.5 terminal detection fix) or any flag
@@ -179,9 +179,10 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   `--tui` invocations print one error line and exit 3 ("TUI requires a
   terminal — use flag-mode instead") — reported as `"error":"usage"`
   (v1.5.5 review: an invalid-argument class, closing the last gap in
-  the usage-type sweep). `pending --tui` must stand alone
-  and `report --tui` cannot combine with the view flags (`--html` ·
-  `--text` · `--out`) — exit 3. `setup` behaves the same (unchanged):
+  the usage-type sweep). `report --tui` cannot combine with the view
+  flags (`--html` · `--text` · `--out`) — exit 3. The `pending` TUI
+  was removed (agentic-curation M2·M3 — see the pending machine
+  surface below). `setup` behaves the same (unchanged):
   no args in a terminal starts the wizard, non-terminal runs the
   existing no-arg path. Escape hatch: setting `FLINT_NO_TUI` to a
   non-empty value blocks the adaptive TUI entry even in a terminal
@@ -326,6 +327,27 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   in bulk (`{"status":"reclassified","ids":[…],"claim":C}`;
   mixed runs append `reclassified`/`noop` arrays to the existing
   aggregate shapes). The pending promotion path output is byte-identical.
+- Approve provenance basis (agentic-curation M2·M3): `flint approve
+  --id N [--claim C] [--basis <one line>]` — a specified basis extends
+  the dolt commit contract to `approve: id=N claim X→Y basis=<one
+  line>` (the promotion's provenance rationale stays queryable in
+  `dolt_log`); omitted, the commit format is unchanged (backward
+  compatible). A promoted row whose prior claim is empty commits
+  `claim none→Y` (the `none` placeholder, not a blank). In `--ids`
+  bulk runs, `domain=preference` rows are
+  excluded from promotion and reported as a `skipped_preference` id
+  array in the result JSON — never a silent skip. Automatic promotion
+  of preferences is forbidden (the preference-pollution defense); a
+  single explicit `approve` remains the owner's manual right,
+  preference included.
+- Pending machine surface (agentic-curation M2·M3): `flint pending`
+  defaults to the machine-readable JSONL output — the TUI review
+  screen is removed and pending leaves the human surface (review is a
+  Tier 1 agent duty, spec D3). `--json` remains accepted as a no-op
+  (compatibility), and flags are otherwise unchanged, including
+  `--shadow-promote` (observation-only; its report gains an
+  `excluded_preference` count — preference rows never enter the
+  would-promote set). MCP `flint_pending` is unchanged.
 - Session-summary copy rejection (v1.38.0): a knowledge payload whose
   summary is identical to (or a prefix match of) the session summary is
   rejected with exit 3 — the mechanical refusal of raw session-dump
@@ -544,18 +566,18 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   (`utf8.RuneCountInString`), not bytes. The gate runs before hashing and
   batch staging: a multi-payload write with one violating payload rejects
   the whole batch — nothing is staged (no partial apply).
-- Hot headline visibility (v1.53.0, agentic-curation M1 D4): the `flint
-  hot` headline gains two derived segments after `pending` — `· oldest
-  pending +Nd` (whole days since the oldest `pending` row among the
-  headline query's own rows — the headline query returns `ts`, not
-  `valid_at`, so the age is measured on `ts` (`ingested_at` for pending
-  rows): a display approximation that can understate an imported row's
-  `valid_at` age) and
-  `· conflict N` (conflict-candidate pairs, the `--conflict-suspects`
-  judgment recomputed at query time — nothing stored). Each segment prints
-  only when its value is above 0 — a 0-value headline stays byte-identical
-  to the previous output — and neither prints in the minimal exposure
-  profile. Existing segments and exit codes are unchanged.
+- Hot headline visibility (v1.53.0, agentic-curation M1 D4; segments
+  pruned in M2·M3): the `flint hot` headline carries `· conflict N`
+  (conflict-candidate pairs, the `--conflict-suspects` judgment
+  recomputed at query time — nothing stored), printing only when the
+  value is above 0 and never in the minimal exposure profile. The
+  `pending N` and `oldest pending +Nd` segments (M1 D4) were removed
+  by agentic-curation M2·M3 — pending leaves the human surface: the
+  headline is now `[flint] active N [· conflict N] · recent decisions
+  …`, and the minimal profile closes at `active N`. Pending
+  visibility stays on the machine path — `hot --json` still returns
+  the pending count and oldest-pending-days fields. Exit codes are
+  unchanged.
 
 ## Boundaries
 

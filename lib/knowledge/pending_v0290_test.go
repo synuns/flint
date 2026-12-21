@@ -33,7 +33,7 @@ func TestRunPendingVerdicts(t *testing.T) {
 	}
 	s := out.String()
 	for _, want := range []string{
-		"1|expire|", "2|promote|", "3|hold|",
+		`"verdict":"expire"`, `"verdict":"promote"`, `"verdict":"hold"`,
 		`"expire":1`, `"promote":1`, `"hold":1`,
 	} {
 		if !strings.Contains(s, want) {
@@ -59,7 +59,7 @@ func TestRunPendingMergeHint(t *testing.T) {
 	if code := RunPending(context.Background(), st, nil, strings.NewReader(""), &out); code != 0 {
 		t.Fatalf("exit=%d: %s", code, out.String())
 	}
-	if !strings.Contains(out.String(), "9|merge|") || !strings.Contains(out.String(), `"merge":1`) {
+	if !strings.Contains(out.String(), `"verdict":"merge"`) || !strings.Contains(out.String(), `"merge":1`) {
 		t.Errorf("병합 추천 미출력:\n%s", out.String())
 	}
 }
