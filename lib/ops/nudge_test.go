@@ -3,13 +3,14 @@ package ops
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
 )
 
 func TestNudgeNoPendingExhortation(t *testing.T) {
-	t.Run("Stop 무발화", func(t *testing.T) {
+	t.Run("Stop JSON 지시문", func(t *testing.T) {
 		t.Setenv("FLINT_CONFIG_DIR", t.TempDir())
 		if err := WriteTypedMarker(MarkerKindDistill, "s-1", "compact"); err != nil {
 			t.Fatalf("distill 마커 오류: %v", err)
@@ -21,11 +22,23 @@ func TestNudgeNoPendingExhortation(t *testing.T) {
 		if code := RunNudge(context.Background(), f, nil, strings.NewReader(stdin), &out); code != 0 {
 			t.Fatalf("exit=%d, want 0", code)
 		}
-		if out.String() != "" {
-			t.Fatalf("out=%q, want 무출력", out.String())
+		var got struct {
+			HookSpecificOutput struct {
+				HookEventName     string `json:"hookEventName"`
+				AdditionalContext string `json:"additionalContext"`
+			} `json:"hookSpecificOutput"`
 		}
-		if got := cap.sum("fired_nudge_distill"); got != 0 {
-			t.Errorf("fired_nudge_distill 증분=%d, want 0", got)
+		if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+			t.Fatalf("유효 JSON 아님 %q: %v", out.String(), err)
+		}
+		if got.HookSpecificOutput.HookEventName != "Stop" {
+			t.Errorf("hookEventName=%q, want Stop", got.HookSpecificOutput.HookEventName)
+		}
+		if !strings.Contains(got.HookSpecificOutput.AdditionalContext, "flint nudge") {
+			t.Errorf("additionalContext=%q, 지시문 누락", got.HookSpecificOutput.AdditionalContext)
+		}
+		if got := cap.sum("fired_nudge_distill"); got != 1 {
+			t.Errorf("fired_nudge_distill 증분=%d, want 1", got)
 		}
 	})
 	t.Run("SessionStart 무발화", func(t *testing.T) {

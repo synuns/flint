@@ -83,6 +83,27 @@ func RunNudge(ctx context.Context, st wire.Store, args []string, stdin io.Reader
 	}
 
 	switch in.HookEventName {
+	case "Stop":
+
+		if distill == nil {
+			return 0
+		}
+
+		if in.StopHookActive {
+			return 0
+		}
+		b, jerr := json.Marshal(map[string]any{
+			"hookSpecificOutput": map[string]any{
+				"hookEventName":     "Stop",
+				"additionalContext": NudgePendingLine,
+			},
+		})
+		if jerr != nil {
+			return 0
+		}
+		fmt.Fprintln(stdout, string(b))
+
+		knowledge.BumpMetaCounter(ctx, st, "fired_nudge_distill")
 	case "SessionStart":
 		if recall != nil {
 			fmt.Fprintln(stdout, NudgeRecallStartLine)

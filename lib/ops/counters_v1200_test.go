@@ -139,7 +139,7 @@ func TestCurationCounters(t *testing.T) {
 }
 
 func TestFiredCounters(t *testing.T) {
-	t.Run("nudge distill 무발화", func(t *testing.T) {
+	t.Run("nudge distill 발화", func(t *testing.T) {
 		dir := t.TempDir()
 		t.Setenv("FLINT_CONFIG_DIR", dir)
 		if err := WriteTypedMarker(MarkerKindDistill, "s-1", "compact"); err != nil {
@@ -152,11 +152,11 @@ func TestFiredCounters(t *testing.T) {
 		if code := RunNudge(context.Background(), f, nil, strings.NewReader(stdin), &out); code != 0 {
 			t.Fatalf("exit=%d, want 0; out=%s", code, out.String())
 		}
-		if out.String() != "" {
-			t.Fatalf("out=%q, want 무출력(pending 독려 폐지)", out.String())
+		if !strings.Contains(out.String(), NudgePendingLine) {
+			t.Fatalf("out=%q, want distill 넛지", out.String())
 		}
-		if got := cap.sum("fired_nudge_distill"); got != 0 {
-			t.Errorf("fired_nudge_distill 증분=%d, want 0", got)
+		if got := cap.sum("fired_nudge_distill"); got != 1 {
+			t.Errorf("fired_nudge_distill 증분=%d, want 1", got)
 		}
 		if got := cap.sum("fired_nudge_recall"); got != 0 {
 			t.Errorf("fired_nudge_recall 증분=%d, want 0", got)
