@@ -870,3 +870,208 @@ func TestServeCustomTooltipsRemoved(t *testing.T) {
 		}
 	}
 }
+
+func knowledgeFakeList(t *testing.T, out ops.KnowledgeListData, listErr error, captured *int) {
+	t.Helper()
+	old := buildKnowledgeListFn
+	buildKnowledgeListFn = func(ctx context.Context, st wire.Store, limit int) (ops.KnowledgeListData, error) {
+		if captured != nil {
+			*captured = limit
+		}
+		return out, listErr
+	}
+	t.Cleanup(func() { buildKnowledgeListFn = old })
+}
+
+func knowledgeFakeDetail(t *testing.T, out ops.KnowledgeDetailData, found bool) {
+	t.Helper()
+	old := buildKnowledgeDetailFn
+	buildKnowledgeDetailFn = func(ctx context.Context, st wire.Store, id int) (ops.KnowledgeDetailData, bool) {
+		return out, found
+	}
+	t.Cleanup(func() { buildKnowledgeDetailFn = old })
+}
+
+func TestHandleKnowledgeList(t *testing.T) {
+	var captured int
+	knowledgeFakeList(t, ops.KnowledgeListData{
+		Items: []ops.KnowledgeCard{{
+			ID: 3, Topic: "api gateway", Claim: "decision", Origin: "hook",
+			Confidence: 0.8, Tags: "adr", RecallScore: 1.2, ReadCount: 5, LastRecalledAt: "12-15",
+		}},
+		Total:     1,
+		Truncated: false,
+	}, nil, &captured)
+	s := newDashboardTestServer(t, 7, 17640)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/api/knowledge.json")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("body not JSON: %v", err)
+	}
+	items, ok := payload["items"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("items = %v, want 1 card", payload["items"])
+	}
+	card, ok := items[0].(map[string]any)
+	if !ok {
+		t.Fatalf("items[0] not object: %v", items[0])
+	}
+	if card["id"] != float64(3) || card["topic"] != "api gateway" {
+		t.Fatalf("card = %v", card)
+	}
+	if payload["total"] != float64(1) {
+		t.Fatalf("total = %v, want 1", payload["total"])
+	}
+	truncated, ok := payload["truncated"].(bool)
+	if !ok || truncated {
+		t.Fatalf("truncated = %v, want false", payload["truncated"])
+	}
+	if payload["limit"] != float64(50) {
+		t.Fatalf("limit = %v, want 50", payload["limit"])
+	}
+	if captured != 50 {
+		t.Fatalf("builder limit = %d, want 50", captured)
+	}
+}
+
+func TestHandleKnowledgeLimitClamp(t *testing.T) {
+	var captured int
+	knowledgeFakeList(t, ops.KnowledgeListData{}, nil, &captured)
+	s := newDashboardTestServer(t, 7, 17641)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/api/knowledge.json?limit=9999")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("body not JSON: %v", err)
+	}
+	if payload["limit"] != float64(200) {
+		t.Fatalf("limit = %v, want 200", payload["limit"])
+	}
+	if captured != 200 {
+		t.Fatalf("builder limit = %d, want 200", captured)
+	}
+}
+
+func TestHandleKnowledgeDetail(t *testing.T) {
+	knowledgeFakeDetail(t, ops.KnowledgeDetailData{
+		Card: ops.KnowledgeCard{
+			ID: 3, Topic: "api gateway", Claim: "decision", Origin: "hook",
+			Confidence: 0.8, Tags: "adr", RecallScore: 1.2, ReadCount: 5, LastRecalledAt: "12-15",
+		},
+		Content:      "The gateway retries idempotent POSTs twice.",
+		Links:        []ops.KnowledgeLink{{Rel: "related", ID: 7, Topic: "gateway"}},
+		SupersededBy: 0,
+	}, true)
+	s := newDashboardTestServer(t, 7, 17642)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/api/knowledge.json?id=3")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("body not JSON: %v", err)
+	}
+	if payload["id"] != float64(3) || payload["topic"] != "api gateway" {
+		t.Fatalf("payload id/topic = %v/%v", payload["id"], payload["topic"])
+	}
+	if payload["content"] != "The gateway retries idempotent POSTs twice." {
+		t.Fatalf("content = %v", payload["content"])
+	}
+	links, ok := payload["links"].([]any)
+	if !ok || len(links) != 1 {
+		t.Fatalf("links = %v, want 1", payload["links"])
+	}
+	link, ok := links[0].(map[string]any)
+	if !ok {
+		t.Fatalf("links[0] not object: %v", links[0])
+	}
+	if link["rel"] != "related" || link["id"] != float64(7) || link["topic"] != "gateway" {
+		t.Fatalf("link = %v", link)
+	}
+	if payload["superseded_by"] != float64(0) {
+		t.Fatalf("superseded_by = %v, want 0", payload["superseded_by"])
+	}
+}
+
+func TestHandleKnowledgeNotFound(t *testing.T) {
+	knowledgeFakeDetail(t, ops.KnowledgeDetailData{}, false)
+	s := newDashboardTestServer(t, 7, 17643)
+	h := s.Handler()
+
+	rec := dashboardGet(t, h, "/api/knowledge.json?id=999")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("body not JSON: %v", err)
+	}
+	if payload["error"] != "not_found" {
+		t.Fatalf("error = %v, want not_found", payload["error"])
+	}
+	if payload["id"] != float64(999) {
+		t.Fatalf("id = %v, want 999", payload["id"])
+	}
+}
+
+func TestHandleKnowledgeInvalidID(t *testing.T) {
+	s := newDashboardTestServer(t, 7, 17644)
+	h := s.Handler()
+
+	for _, path := range []string{
+		"/api/knowledge.json?id=abc",
+		"/api/knowledge.json?limit=abc",
+		"/api/knowledge.json?id=0",
+	} {
+		rec := dashboardGet(t, h, path)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s status = %d, want 400", path, rec.Code)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("%s body not JSON: %v", path, err)
+		}
+		if payload["error"] != "invalid id" {
+			t.Fatalf("%s error = %v, want invalid id", path, payload["error"])
+		}
+	}
+}
+
+func TestHandleKnowledgeStoreDown(t *testing.T) {
+	s := NewServeServer(func(ctx context.Context) (wire.Store, error) {
+		return nil, errors.New("store down")
+	}, 7, 17645)
+	if s.err != nil {
+		t.Fatalf("NewServeServer: %v", s.err)
+	}
+	h := s.Handler()
+
+	for _, path := range []string{
+		"/api/knowledge.json",
+		"/api/knowledge.json?id=3",
+		"/api/knowledge.json?limit=abc",
+	} {
+		rec := dashboardGet(t, h, path)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("%s status = %d, want 503", path, rec.Code)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("%s body not JSON: %v", path, err)
+		}
+		if payload["error"] != "knowledge unavailable" {
+			t.Fatalf("%s error = %v, want knowledge unavailable", path, payload["error"])
+		}
+	}
+}

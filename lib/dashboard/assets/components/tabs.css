@@ -40,12 +40,115 @@ section.tabs #flint-tabs > input#flint-tab-health:checked ~ .tab-bar label[for=f
 section.tabs #flint-tabs > input#flint-tab-pending:checked ~ .tab-bar label[for=flint-tab-pending],
 section.tabs #flint-tabs > input#flint-tab-maintain:checked ~ .tab-bar label[for=flint-tab-maintain],
 section.tabs #flint-tabs > input#flint-tab-tuning:checked ~ .tab-bar label[for=flint-tab-tuning],
-section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops] {
+section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flint-tab-ops],
+section.tabs #flint-tabs > input#flint-tab-knowledge:checked ~ .tab-bar label[for=flint-tab-knowledge] {
   background: var(--card);
   border: 1px solid transparent;
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
+}
+
+#flint-tabs .knowledge-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+#flint-tabs .knowledge-claim-select {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+#flint-tabs .knowledge-search {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+#flint-tabs .knowledge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#flint-tabs .knowledge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface-sunken);
+  outline: 1px solid var(--line);
+  outline-offset: -0.5px;
+  cursor: pointer;
+}
+
+#flint-tabs .knowledge-card:hover {
+  outline-color: var(--accent);
+}
+
+#flint-tabs .knowledge-card-topic {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#flint-tabs .knowledge-card-meta,
+#flint-tabs .knowledge-card-stats {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+#flint-tabs .knowledge-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#flint-tabs .knowledge-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--surface-sunken);
+  outline: 1px solid var(--line);
+  outline-offset: -0.5px;
+}
+
+#flint-tabs .knowledge-detail-content {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+#flint-tabs .knowledge-detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-width: 768px) {
@@ -57,5 +160,9 @@ section.tabs #flint-tabs > input#flint-tab-ops:checked ~ .tab-bar label[for=flin
   section.tabs[data-slot] #flint-tabs > .tab-bar label {
     padding: 5px 10px;
     font-size: 11px;
+  }
+
+  #flint-tabs .knowledge-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

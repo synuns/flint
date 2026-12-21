@@ -30,7 +30,7 @@ const loopBandTmpl = `
 </button>
 </li>
 {{if $s.Out}}
-<li class="loop-trans" aria-label="{{$s.Out.Label}}">
+<li class="loop-trans" aria-label="{{$s.Out.Label}}" data-i18n-aria-label="{{$s.Out.RateKey}}">
 <button type="button" class="loop-trans-btn" data-metric="{{$s.Out.Metric}}">
 {{if $s.Out.NA}}<span class="loop-na" data-i18n="loop.na">해당 없음</span>{{else}}<span class="num loop-trans-pct">{{$s.Out.Pct}}%</span>{{end}}
 <span class="loop-rate-label" data-i18n="{{$s.Out.RateKey}}">{{$s.Out.Label}}</span>
