@@ -293,6 +293,22 @@ func (s *realStore) ExistsProject(ctx context.Context, name string) (bool, error
 	return s.repo.ExistsProject(ctx, name)
 }
 
+func (s *realStore) GapQueryClusters(ctx context.Context, minGroup int) ([]db.GapCluster, error) {
+	return s.repo.GapQueryClusters(ctx, minGroup)
+}
+
+func (s *realStore) ReadTrailPairs(ctx context.Context, minSessions int) ([]db.ReadTrail, error) {
+	return s.repo.ReadTrailPairs(ctx, minSessions)
+}
+
+func (s *realStore) CurationClusters(ctx context.Context, minCount, minBad int) ([]db.CurationCluster, error) {
+	return s.repo.CurationClusters(ctx, minCount, minBad)
+}
+
+func (s *realStore) ClusterSubgroups(ctx context.Context, source, claim string, minBad, minGroup int) ([]db.Subgroup, error) {
+	return s.repo.ClusterSubgroups(ctx, source, claim, minBad, minGroup)
+}
+
 func (s *realStore) Commit(ctx context.Context, msg string) (string, error) {
 	return s.repo.Commit(ctx, msg)
 }

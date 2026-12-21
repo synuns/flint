@@ -3,6 +3,7 @@ Minimal input shrunk from None; probe file/call_traversal_dotdot_unix. Fix the c
 import importlib.util
 import json
 import pathlib
+import pytest
 import socket
 import sys
 import threading
@@ -17,6 +18,8 @@ TRACE = "Traceback (most recent call last)"
 
 
 def _load():
+    if not ADAPTER.exists():
+        pytest.skip("probe adapter is local-harness only")
     for p in (ROOT / "src", ROOT, ADAPTER.parent):
         sys.path.insert(0, str(p))
     spec = importlib.util.spec_from_file_location("_probe_adapter", ADAPTER)

@@ -16,6 +16,12 @@ var (
 		"contract":   true,
 		"playbook":   true,
 
+		"hook":         true,
+		"mcp":          true,
+		"pattern":      true,
+		"curation":     true,
+		"vault_digest": true,
+
 		"vol:immutable":   true,
 		"vol:conditional": true,
 		"vol:volatile":    true,

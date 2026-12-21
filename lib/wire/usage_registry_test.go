@@ -92,6 +92,15 @@ func TestHelpSummaryDocumentsReaffirm(t *testing.T) {
 	}
 }
 
+func TestHelpSummaryDocumentsGapAudit(t *testing.T) {
+	s := HelpSummary()
+	for _, want := range []string{"--gap-audit", "recall-gap"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("helpSummary에 %q 누락: %s", want, s)
+		}
+	}
+}
+
 func TestHelpSummaryEnglish(t *testing.T) {
 	for _, r := range HelpSummary() {
 		if r >= '가' && r <= '힣' {

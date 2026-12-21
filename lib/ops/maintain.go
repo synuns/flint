@@ -87,6 +87,10 @@ func maintainModes() []maintainMode {
 
 		{name: "--recall-audit", flags: []string{"--limit"}, run: maintainRunRecallAudit},
 
+		{name: "--gap-audit", run: maintainRunGapAudit},
+
+		{name: "--read-trails", run: maintainRunReadTrails},
+
 		{name: "--recall-starved", flags: []string{"--days", "--limit"}, run: maintainRunRecallStarved},
 
 		{name: "--reaffirm", flags: []string{"--id", "--ids"}, yes: true, run: maintainRunReaffirm},

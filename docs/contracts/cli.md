@@ -276,7 +276,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   work_state rows with the same normalized `state_hash`) and
   `procedures` (active knowledge rows with `claim='procedure'` and a
   matching `payload.task_hash`, `{"id":K,"topic":T}` objects, capped at
-  `state_echo_max`, default 3, ranked by recall score). Existing fields
+  `state_echo_max`, default 3, ranked by recall score; **-1 disables**
+  the echo, int-neg — 0 is not a meaningful cap, so the consumer falls
+  back to the default 3 on it). Existing fields
   and exit codes are unchanged; a lookup failure omits the affected
   field only (the state-open philosophy — echo never fails the open).
   When `instances` reaches `task_repeat_min` (default 3, **-1 disables**,
@@ -361,8 +363,9 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
 - Recall-audit clusters (curation meta loop): the recall-audit response
   gains an **optional additive `clusters` field** — useless-row
   aggregation by (source × claim), each
-  `{"source":S,"claim":C,"count":N,"bad_recall":N,"evidence":[ids]}`
-  (evidence capped at 5 ids, ascending). Existing fields (status ·
+  `{"source":S,"claim":C,"count":N}` (the DB-side
+  `bad_recall`·`evidence` columns feed candidate accrual but are not
+  part of the response serialization). Existing fields (status ·
   min_bad · count · items · summary) and exit codes are unchanged; an
   aggregation failure omits the field only. When a cluster's count
   reaches `curation_cluster_min` (default 3, **-1 disables**, int-neg),
@@ -379,6 +382,66 @@ Sources: `lib/wire/registry.go` · `lib/wire/run.go` · `lib/store/pipeline.go` 
   counter `recurrence_recurred` (the JSONL output is unchanged) —
   recurrence evidence joins the same curation account without a new
   command surface.
+- Curation sharpening (re-observation): re-running the audit now feeds
+  existing candidates instead of re-snapshotting. ① **L1 accrual** —
+  a pending curation candidate gets its summary refreshed with the new
+  count and latest observation date (the gap `UpdatePendingSummary`
+  convention; the payload stays the first snapshot; an active row is
+  never directly updated — its fresh accruals land as new candidates
+  and chain via the existing `maintain --supersede`). ② **L2
+  split** — when a cluster's evidence topics divide by most-frequent
+  content-word anchoring into ≥ 2 groups of `curation_split_min`
+  (default 3, **-1 disables**, int-neg) rows each, sub-candidates
+  accrue: topic `캡처 정책: <source> <claim> — <subpattern>`, payload
+  carrying `subpattern` and `parent_id` (the owning L1 candidate) —
+  idempotent (hash input adds subpattern). A `refines` relation is
+  **never auto-inserted**: the reviewing agent attaches it via write
+  `relations` (the v1.47 no-machine-insertion norm). The audit
+  response and exit codes are unchanged — refreshes and splits are
+  observed through the candidate rows themselves.
+- Gap-audit (recall-gap instance, `flint maintain --gap-audit`): a
+  separate maintain flag — the recall-audit response contract and all
+  existing maintain flags are unchanged (usage errors stay exit 3).
+  The response is `{"status":"gap-audit","min":M,"count":N,
+  "clusters":[{"anchor":A,"queries":[…],"count":N}],"summary":"…"}`
+  — pending gap-candidate rows (the read zero-hit accrual channel)
+  aggregated by most-frequent content-word anchor (the sharpening
+  split algorithm reused: strict-majority > 50% dominating words
+  excluded, top 3 anchors, deterministic). When an anchor's cover
+  count reaches `curation_cluster_min` (reused — no new threshold
+  key; **-1 disables** accrual, consumer fallback 0→3), one pending
+  meta candidate accrues — `source=curation` (reused channel), topic
+  `회상 격차: <anchor>`, payload {axes{kind:"recall-gap", anchor},
+  queries (capped 5), count, evidence (query-candidate ids, capped 5),
+  proposal "이 주제는 반복 회상 실패 — 문서화·적립 검토"} —
+  idempotent by lookupHash (hash input topic+axes+confidence). A
+  lookup failure omits the `clusters` field only (exit 0); an accrual
+  failure is ignored with a stderr warning. L1 only — the curation L2
+  split circuit does not apply to gap queries, and candidates are
+  first-snapshot (the per-query rows already accumulate failure
+  counts in their summaries).
+- Read-trails (exploration landmark instance, `flint maintain
+  --read-trails`): a separate maintain flag — the recall-audit
+  response contract and all existing maintain flags are unchanged
+  (usage errors stay exit 3). The response is
+  `{"status":"read-trails","min":M,"count":N,"pairs":[{"a":I,"b":J,
+  "topic_a":T,"topic_b":U,"sessions":N}],"summary":"…"}` —
+  knowledge co-read pairs aggregated per session from the existing
+  `knowledge_reads` table (no schema change; read-kind rows only —
+  hot auto-injection reads never count; a<b id normalization,
+  invalid rows excluded, deterministic order; pairs below the floor
+  are filtered out by the query and never listed). When a pair's
+  co-read session count reaches `curation_cluster_min` (reused — no
+  new threshold key; **-1 disables** accrual, consumer fallback 0→3),
+  one pending meta candidate accrues — `source=curation` (reused
+  channel), topic `탐색 이정표: <topicA> · <topicB>`, payload
+  {axes{kind:"read-trail", ids:[a,b]}, sessions, proposal "이
+  지식들은 함께 읽히는 흐름 — 이 과업군의 출발점 후보"} —
+  idempotent by lookupHash (hash input topic+axes+confidence; a
+  hit on an expired·promoted row re-accrues through an
+  observation-day hash, at most once per day). A lookup failure
+  omits the `pairs` field only (exit 0); an accrual failure is
+  ignored with a stderr warning.
 - Read recall signal (v1.39.0): the `read` fallback re-ranking fuses
   each row's recall count as one additive RRF signal (the fifth, after
   match · read_count · jamo · topic — recall-proven rows rank higher on

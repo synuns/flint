@@ -122,6 +122,8 @@ type Thresholds struct {
 
 	CurationClusterMin int
 
+	CurationSplitMin int
+
 	CurationConfidence float64
 
 	WriteMinTopicRunes   int
@@ -229,7 +231,7 @@ var thresholdMetas = []ThresholdMeta{
 
 	{"StateStaleDays", "state_stale_days", 14, "days", false, false, "maintain --stale-state", ""},
 	{"StateSnapshotMax", "state_snapshot_max", 3, "count", false, false, "hot", ""},
-	{"StateEchoMax", "state_echo_max", 3, "count", false, false, "state open echo cap", ""},
+	{"StateEchoMax", "state_echo_max", 3, "int-neg", false, false, "state open echo cap (-1 off)", ""},
 	{"TaskRepeatMin", "task_repeat_min", 3, "int-neg", false, false, "state open task repeat threshold", ""},
 
 	{"WorkStateResolvedRetentionD", "work_state_resolved_retention_days", 90, "days", false, false, "maintain --stale-state resolved cleanup", ""},
@@ -243,7 +245,8 @@ var thresholdMetas = []ThresholdMeta{
 	{"RetrospectRecurrenceMinDice", "retrospect_recurrence_min_dice", 0.45, "ratio", true, false, "retrospect --recurrence subject match floor", ""},
 	{"RetrospectRecurrenceMinDays", "retrospect_recurrence_min_days", 30, "int", true, false, "retrospect --recurrence verdict window days", ""},
 
-	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit curation cluster candidate accrual floor", ""},
+	{"CurationClusterMin", "curation_cluster_min", 3, "int-neg", false, false, "maintain --recall-audit/--gap-audit/--read-trails cluster accrual floor", ""},
+	{"CurationSplitMin", "curation_split_min", 3, "int-neg", false, false, "maintain --recall-audit curation split subgroup row floor (-1 off)", ""},
 
 	{"CurationConfidence", "curation_confidence", 0.6, "ratio", true, false, "write curation source default confidence", ""},
 

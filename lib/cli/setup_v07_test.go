@@ -54,11 +54,36 @@ func TestSetupDockerMissingHint(t *testing.T) {
 	msg := fmt.Sprint(w[0])
 	if !strings.Contains(msg, "docker not installed") ||
 		!strings.Contains(msg, "https://docs.docker.com/get-docker/") ||
+		!strings.Contains(msg, "flint setup --engine native") ||
 		!strings.Contains(msg, "re-run") {
 		t.Fatalf("docker-missing hint mismatch: %q", msg)
 	}
 	if rec.upErr == nil {
 		t.Fatal("테스트 설정 오류 — upErr 미주입")
+	}
+}
+
+func TestSetupDockerComposeFailSuggestsNative(t *testing.T) {
+	withFakeCompose(t)
+	prevUp := composeUpFn
+	composeUpFn = func(ctx context.Context) error { return fmt.Errorf("daemon not running") }
+	t.Cleanup(func() { composeUpFn = prevUp })
+
+	line, code := RunSetup(context.Background(),
+		func() error { return nil },
+		func() error { return nil })
+	if code != 0 {
+		t.Fatalf("exit=%d, want 0; out=%s", code, line)
+	}
+	m := decode(t, line)
+	w, _ := m["warnings"].([]any)
+	if len(w) != 1 {
+		t.Fatalf("warnings=%v, want 1건", m["warnings"])
+	}
+	msg := fmt.Sprint(w[0])
+	if !strings.Contains(msg, "docker compose up failed") ||
+		!strings.Contains(msg, "flint setup --engine native") {
+		t.Fatalf("docker-compose-fail hint mismatch: %q", msg)
 	}
 }
 

@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/synuns/flint/lib/db"
 	"github.com/synuns/flint/lib/wire"
@@ -183,5 +186,52 @@ func TestUsageIncludesState(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("usageOrder에 state 미포함")
+	}
+}
+
+func TestStateOpenSkipsTTYStdin(t *testing.T) {
+	orig := stateStdinIsTTY
+	stateStdinIsTTY = func(io.Reader) bool { return true }
+	t.Cleanup(func() { stateStdinIsTTY = orig })
+
+	pr, pw := io.Pipe()
+	t.Cleanup(func() { _ = pw.Close(); _ = pr.Close() })
+
+	f := &stateStoreFake{openStates: []string{"open"}}
+	var out bytes.Buffer
+	done := make(chan int, 1)
+	go func() {
+		done <- RunState(context.Background(), f, []string{"open", "--task", "demo task"}, pr, &out)
+	}()
+
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatalf("open exit=%d, want 0; out=%s", code, out.String())
+		}
+	case <-time.After(time.Second):
+		t.Fatal("RunState open blocked on TTY stdin")
+	}
+
+	if _, hasAgent := f.openCalls[0]["agent"]; hasAgent {
+		t.Errorf("agent=%v, want omitted when stdin is TTY", f.openCalls[0]["agent"])
+	}
+
+	devNull, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatalf("open %s: %v", os.DevNull, err)
+	}
+	t.Cleanup(func() { _ = devNull.Close() })
+	if !defaultStateStdinIsTTY(devNull) {
+		t.Error("defaultStateStdinIsTTY(os.DevNull) = false, want true")
+	}
+
+	rPipe, wPipe, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("os.Pipe: %v", err)
+	}
+	t.Cleanup(func() { _ = rPipe.Close(); _ = wPipe.Close() })
+	if defaultStateStdinIsTTY(rPipe) {
+		t.Error("defaultStateStdinIsTTY(os.Pipe) = true, want false")
 	}
 }

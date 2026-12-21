@@ -156,9 +156,9 @@ func runSetupSteps(ctx context.Context, ping, migrate func() error, ux *setupUX)
 	if err := composeUpFn(ctx); err != nil {
 
 		if errors.Is(err, exec.ErrNotFound) {
-			warns = append(warns, "docker not installed — install from https://docs.docker.com/get-docker/ and re-run")
+			warns = append(warns, "docker not installed — run `flint setup --engine native` (no Docker needed), or install Docker from https://docs.docker.com/get-docker/ and re-run")
 		} else {
-			warns = append(warns, "docker compose up failed — start docker and re-run: "+err.Error())
+			warns = append(warns, "docker compose up failed — start docker and re-run, or run `flint setup --engine native` (no Docker needed): "+err.Error())
 		}
 		if ux != nil {
 			ux.Fail(err)

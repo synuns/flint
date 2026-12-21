@@ -456,8 +456,35 @@ func TestTaskLearnThresholdsMeta(t *testing.T) {
 	if m, ok := ThresholdMetaByKey("pattern_confidence"); !ok || m.Default != 0.6 || m.Type != "ratio" {
 		t.Errorf("pattern_confidence 메타=%+v ok=%v, want 기본 0.6·ratio", m, ok)
 	}
-	if m, ok := ThresholdMetaByKey("state_echo_max"); !ok || m.Default != 3 || m.Type != "count" {
-		t.Errorf("state_echo_max 메타=%+v ok=%v, want 기본 3·count", m, ok)
+	if m, ok := ThresholdMetaByKey("state_echo_max"); !ok || m.Default != 3 || m.Type != "int-neg" {
+		t.Errorf("state_echo_max 메타=%+v ok=%v, want 기본 3·int-neg", m, ok)
+	}
+}
+
+func TestStateEchoMaxNegativeOverride(t *testing.T) {
+	off, err := ParseThresholds([][2]any{{"state_echo_max", "-1"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if off.StateEchoMax != -1 {
+		t.Fatalf("state_echo_max=-1 수용=%d, want -1(메타 끔)", off.StateEchoMax)
+	}
+	zero, err := ParseThresholds([][2]any{{"state_echo_max", "0"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if zero.StateEchoMax != 0 {
+		t.Fatalf("state_echo_max=0 수용=%d, want 0(소비자 폴백 대상)", zero.StateEchoMax)
+	}
+	bad, err := ParseThresholds([][2]any{{"state_echo_max", "-2"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.StateEchoMax != 3 {
+		t.Fatalf("state_echo_max=-2 폴백=%d, want 3(fresh DB 기본)", bad.StateEchoMax)
+	}
+	if fresh := DefaultThresholds(); fresh.StateEchoMax != 3 {
+		t.Fatalf("fresh DB 기본=%d, want 3", fresh.StateEchoMax)
 	}
 }
 
@@ -483,13 +510,37 @@ func TestTaskLearnThresholdsOverride(t *testing.T) {
 	bad, err := ParseThresholds([][2]any{
 		{"task_repeat_min", "-2"},
 		{"pattern_confidence", "1.5"},
-		{"state_echo_max", "-1"},
+		{"state_echo_max", "-2"},
 	})
 	if err != nil {
 		t.Fatalf("ParseThresholds err: %v", err)
 	}
 	if bad.TaskRepeatMin != 3 || bad.PatternConfidence != 0.6 || bad.StateEchoMax != 3 {
 		t.Errorf("불량값 폴백=%d/%v/%d, want 3/0.6/3", bad.TaskRepeatMin, bad.PatternConfidence, bad.StateEchoMax)
+	}
+}
+
+func TestCurationSplitThreshold(t *testing.T) {
+	th := DefaultThresholds()
+	if th.CurationSplitMin != 3 {
+		t.Fatalf("curation_split_min 기본값: %d", th.CurationSplitMin)
+	}
+	if m, ok := ThresholdMetaByKey("curation_split_min"); !ok || m.Default != 3 || m.Type != "int-neg" {
+		t.Errorf("curation_split_min 메타=%+v ok=%v, want 기본 3·int-neg", m, ok)
+	}
+	enable, err := ParseThresholds([][2]any{{"curation_split_min", "-1"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if enable.CurationSplitMin != -1 {
+		t.Errorf("curation_split_min=-1 허용=%d, want -1", enable.CurationSplitMin)
+	}
+	bad, err := ParseThresholds([][2]any{{"curation_split_min", "-2"}})
+	if err != nil {
+		t.Fatalf("ParseThresholds err: %v", err)
+	}
+	if bad.CurationSplitMin != 3 {
+		t.Errorf("curation_split_min=-2 폴백=%d, want 3", bad.CurationSplitMin)
 	}
 }
 

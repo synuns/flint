@@ -607,6 +607,16 @@ report-side only, with **no new metering kind or metric registered**:
   a counter family: it joins no §4.9 dead-wiring check and registers
   no derived ratio.
 
+Sharpening (re-observation) adds **no new metering kind**: the L1
+summary accrual (count · latest observation encoded in the pending
+candidate's summary, the gap `UpdatePendingSummary` convention) and
+L2 sub-candidate derivations accumulate in the candidate rows
+themselves — the evidence is read from the review queue (summary
+growth trend, sub-candidate count under a parent), not from a
+counter. Split and refresh volumes deliberately stay out of the
+metering registry (the 3-point registration accident pattern is not
+reproduced); the §4.9 dead-wiring inventory is unchanged.
+
 ## 5. Prohibitions
 
 1. Never report read/write volumes as effect (principle 2).

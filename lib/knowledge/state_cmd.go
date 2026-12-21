@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 
@@ -142,9 +143,14 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 	var b strings.Builder
 	fmt.Fprintf(&b, "{\"id\":%d,\"status\":%s", id, wire.QuoteJSON(status))
 	if ts, ok := st.(taskEchoStore); ok {
+		th := loadThresholdsOnce(ctx, st)
+		if th.TaskRepeatMin < 0 || th.StateEchoMax == -1 {
+			b.WriteString("}\n")
+			fmt.Fprint(stdout, b.String())
+			return 0
+		}
 		task, _ := rec["task"].(string)
 		hash := db.WorkStateHash(db.NormalizeWorkTask(task))
-		th := loadThresholdsOnce(ctx, st)
 		echoMax := th.StateEchoMax
 		if echoMax <= 0 {
 			echoMax = store.DefaultThresholds().StateEchoMax
@@ -185,8 +191,19 @@ func stateOpen(ctx context.Context, st wire.Store, args []string, stdin io.Reade
 	return 0
 }
 
+var stateStdinIsTTY = defaultStateStdinIsTTY
+
+func defaultStateStdinIsTTY(r io.Reader) bool {
+	f, ok := r.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
 func stateAgentFromStdin(stdin io.Reader) string {
-	if stdin == nil {
+	if stdin == nil || stateStdinIsTTY(stdin) {
 		return ""
 	}
 	var payload map[string]any

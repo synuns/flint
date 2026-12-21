@@ -1288,7 +1288,7 @@ func TestGapCandidateAccrualAtThreshold(t *testing.T) {
 			t.Fatalf("삽입=%d건, want 1", len(f.inserted))
 		}
 		rec := f.inserted[0]
-		if want := "격차 후보: 데모 쿼리"; rec["topic"] != want {
+		if want := db.GapCandidateTopicPrefix + "데모 쿼리"; rec["topic"] != want {
 			t.Fatalf("topic=%v, want %q", rec["topic"], want)
 		}
 		if want := "회상 실패 3회 — 지식 격차 후보"; rec["summary"] != want {
@@ -2253,5 +2253,45 @@ func TestWriteKindSourcePathRealSlow(t *testing.T) {
 		`SELECT value FROM meta WHERE key = $1`, "daily:correction_fact:"+day)
 	if err != nil || len(meta) != 1 || fmt.Sprint(meta[0][0]) != "1" {
 		t.Fatalf("daily:correction_fact 계수: %v %v (want 1)", meta, err)
+	}
+}
+
+type usageKeyFake struct {
+	*fakeStore
+	kinds []string
+}
+
+func (f *usageKeyFake) RecordUsage(ctx context.Context, kind, source string) error {
+	f.kinds = append(f.kinds, kind)
+	if kind == "write" && source != "" {
+		f.kinds = append(f.kinds, source)
+	}
+	return nil
+}
+
+func TestPatternUsageKeys(t *testing.T) {
+	allowed := map[string]bool{}
+	for _, k := range db.MeteringKinds("usage") {
+		allowed[k] = true
+	}
+	if allowed["pattern"] {
+		t.Fatal("전제 위반 — pattern이 usage 등록 종류로 바뀌었다면 진단 재검토 필요")
+	}
+	f := &usageKeyFake{fakeStore: &fakeStore{}}
+	in := `{"topic":"데모 릴리스 절차","summary":"릴리스 전 게이트 확인","claim":"procedure",` +
+		`"trigger":"릴리스 전","steps":"게이트 확인","guards":"서명 누락 주의"}`
+	out, code := run(t, f, []string{"knowledge", "--source", "pattern"}, in)
+	if code != 0 {
+		t.Fatalf("pattern write exit=%d out=%s", code, out)
+	}
+	if _, err := LandPatternCandidate(context.Background(), f, map[string]any{
+		"task": "릴리스 게이트 확인", "task_hash": "e3b0", "instances": 3, "evidence": nil,
+	}); err != nil {
+		t.Fatalf("랜딩 적립 실패: %v", err)
+	}
+	for _, k := range f.kinds {
+		if !allowed[k] {
+			t.Fatalf("등록 밖 계량 키 발행: %q (전체 %v)", k, f.kinds)
+		}
 	}
 }

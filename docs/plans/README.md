@@ -40,10 +40,14 @@
 | `2026-12-15-recall-m5m6-shadow.md` | active | 회상 효용 2차·1차 편성 실행 계획 — M5 1단계(retrospect 어댑터·파이프라인·CLI)·M6(work_state·bridge 계약)·M2 shadow 1차 분·hooks.md 교정 단일 소스 T1~T10 taskgraph | SDD 진행 | 2026-12-15 |
 | `2026-12-16-task-procedure-learning.md` | active | 반복 과업 절차 학습 — state open 인스턴스 감지→pattern stub 적립→절차 계약(trigger/steps/guards)→echo 재사용·회상 계상 루프 T1~T8 taskgraph | SDD 진행 | 2026-12-16 |
 | `2026-12-17-curation-meta-loop.md` | active | 무용 지식 큐레이션 메타 루프 — recall-audit (source×claim) 클러스터 집계→curation 메타 후보(payload.proposal) 적립→검수·캡처 계약 반영 루프 T1~T7 taskgraph | SDD 진행 | 2026-12-17 |
+| `2026-12-18-curation-sharpening.md` | active | 지식 범주 점진 정밀화 — 식별도 4층위(L1 summary 갱신·L2 단어 결집 세분화 curation_split_min)·active supersede 체인·범주화 5종 로드맵 T1~T6 taskgraph | SDD 진행 | 2026-12-18 |
+| `2026-12-18-gap-sharpening.md` | active | 회상 격차 쿼리 인스턴스(4차 회기) — 격차 후보 질의 앵커 결집→"회상 격차" 메타 후보(maintain --gap-audit)·문서화·적립 검토 절차 T1~T5 taskgraph | SDD 진행 | 2026-12-18 |
+| `2026-12-19-read-trails.md` | active | 탐색 이정표·리다이렉트 계약(Track B 5차) — knowledge_reads 동독 쌍 집계→"탐색 이정표" 후보(maintain --read-trails)·리다이렉트 correction 계약 확대·Track B 완결 T1~T5 taskgraph | SDD 진행 | 2026-12-19 |
 | `2026-12-15-flint-effect-feedback.md` | active | 실효체감 프로그램 — used 계기 완성(report·SKILL·METRICS)·retrospect --recurrence(재발 코호트)·결정론 e2e 벤치마크(bench 명령·조건 3종·BENCHMARK.md) T1~T3 | taskgraph 편성 중 | 2026-12-15 |
 | `2026-12-18-flint-agentic-curation.md` | active | 에이전틱 큐레이션 기획 — 검수 행위자 에이전트 이전·4층 비용 위계·델타 D1~D8·마일스톤 M1~M4 | M1 빌드 진행 — D2~D8은 후속 마일스톤 | 2026-12-18 |
 | `2026-12-18-flint-agentic-curation-m1.md` | active | M1 실행 계획 — 쓰기 길이 하한 게이트(D1)·dup 상태 수반 수리(D2)·hot 가시성(최고령 pending·충돌 후보, D4) T1~T4 taskgraph | SDD 진행 | 2026-12-18 |
 | `2026-12-18-flint-agentic-curation-m23.md` | active | M2·M3 실행 계획 — pending 인간 표면 전면 폐기(hot 세그먼트·TUI·안내 문구)·회상 랭킹 열위·approve basis 근거·선호 자동 승격 제외·ADR-0013/0015 속성화 T1~T8 taskgraph | SDD 진행 | 2026-12-18 |
+| `2026-12-19-tech-debt.md` | active | 기술부채 4종(6차) — probe 어댑터 스킵 가드(14파일)·orphan daily:pattern:* 발행 중단·v06 cleanup 접두 매칭·state_echo_max int-neg 전환 T1~T4 taskgraph | SDD 진행 | 2026-12-19 |
 | `archive/2026-11/2026-11-28-flint-v1400-staleness.md` | done | v1.40.0 기획 — 감사 3건 반영(자동 면제 철회·ForSource 분리) | v1.40.0 발행·머지 PR #293(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1400.md` | done | v1.40.0 플랜 — 5태스크·4각도 감사 APPROVED | v1.40.x done·머지·정리 완료(2026-11-27) | 2026-11-27 |
 | `archive/2026-11/2026-11-28-flint-v1410-quality.md` | done | v1.41.0 기획 — 감사 APPROVED | v1.41.x 발행·머지 PR #294(2026-11-27) | 2026-11-27 |

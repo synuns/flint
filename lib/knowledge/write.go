@@ -412,7 +412,7 @@ func LandPatternCandidate(ctx context.Context, st wire.Store, rec map[string]any
 	if err != nil {
 		return 0, err
 	}
-	RecordUsage(ctx, st, "write", "pattern")
+	RecordUsage(ctx, st, "write", "")
 	if _, err := st.Commit(ctx, "knowledge: pattern candidate (task recurrence)"); err != nil {
 		return ids[0], err
 	}
@@ -518,8 +518,20 @@ func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[strin
 			"confidence": th.CurationConfidence,
 		}))
 		if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
-			ids[i] = meta.ID
-			continue
+			if meta.State == "" || meta.State == store.StatusPending {
+				ids[i] = meta.ID
+				continue
+			}
+			h = store.ContentHash(store.HashCanonical(map[string]any{
+				"topic":      topic,
+				"axes":       axes,
+				"confidence": th.CurationConfidence,
+				"observed":   time.Now().UTC().Format("2006-01-02"),
+			}))
+			if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+				ids[i] = reobs.ID
+				continue
+			}
 		}
 		n := store.Normalize("knowledge", map[string]any{
 			"topic":      topic,
@@ -569,11 +581,213 @@ func LandCurationCandidates(ctx context.Context, st wire.Store, recs []map[strin
 	return ids, nil
 }
 
+const curationRefreshSummaryFmt = "무용 클러스터 %d행 — 캡처 정책 후보(최신 관측 %s)"
+
+func RefreshCurationCandidate(ctx context.Context, st wire.Store, id int, count int, lastObserved string) (int64, error) {
+	if id <= 0 {
+		return 0, nil
+	}
+	ps, ok := st.(pendingSummaryStore)
+	if !ok {
+		return 0, nil
+	}
+	n, err := ps.UpdatePendingSummary(ctx, id, fmt.Sprintf(curationRefreshSummaryFmt, count, lastObserved))
+	if err != nil || n == 0 {
+		return n, err
+	}
+	if _, cerr := st.Commit(ctx, "knowledge: curation candidate refresh"); cerr != nil {
+		return n, cerr
+	}
+	return n, nil
+}
+
+func LandCurationSubCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	source, _ := rec["source"].(string)
+	claim, _ := rec["claim"].(string)
+	subpattern, _ := rec["subpattern"].(string)
+	count := patternInt(rec["count"])
+	parentID := patternInt(rec["parent_id"])
+	topics := patternStrings(rec["topics"])
+	evidence := curationInts(rec["evidence"])
+	if len(evidence) > curationEvidenceCap {
+		evidence = evidence[:curationEvidenceCap]
+	}
+	th := WriteThresholds(ctx, st)
+	topic := curationTopicPrefix + source + " " + claim + " — " + subpattern
+	axes := map[string]any{"source": source, "claim": claim}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"subpattern": subpattern,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		return meta.ID, nil
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(curationSummaryFmt, count),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":      "decision",
+			"axes":       axes,
+			"subpattern": subpattern,
+			"topics":     topics,
+			"count":      count,
+			"evidence":   evidence,
+			"parent_id":  parentID,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: curation sub candidate (capture policy)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
+const gapCategoryTopicPrefix = "회상 격차: "
+
+const gapCategorySummaryFmt = "회상 격차 질의 %d행 — 문서화·적립 검토 후보"
+
+const GapCategoryQueriesCap = 5
+
+const gapCategoryProposal = "이 주제는 반복 회상 실패 — 문서화·적립 검토"
+
+func LandGapCategoryCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	anchor, _ := rec["anchor"].(string)
+	count := patternInt(rec["count"])
+	queries := patternStrings(rec["queries"])
+	if len(queries) > GapCategoryQueriesCap {
+		queries = queries[:GapCategoryQueriesCap]
+	}
+	evidence := curationInts(rec["evidence"])
+	if len(evidence) > curationEvidenceCap {
+		evidence = evidence[:curationEvidenceCap]
+	}
+	th := WriteThresholds(ctx, st)
+	topic := gapCategoryTopicPrefix + anchor
+	axes := map[string]any{"kind": "recall-gap", "anchor": anchor}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		if meta.State == "" || meta.State == store.StatusPending {
+			return meta.ID, nil
+		}
+		h = store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+			"observed":   time.Now().UTC().Format("2006-01-02"),
+		}))
+		if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+			return reobs.ID, nil
+		}
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(gapCategorySummaryFmt, count),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":    "decision",
+			"axes":     axes,
+			"queries":  queries,
+			"count":    count,
+			"evidence": evidence,
+			"proposal": gapCategoryProposal,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: gap category candidate (recall gap)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
+const readTrailTopicPrefix = "탐색 이정표: "
+
+const readTrailSummaryFmt = "동독 세션 %d회 — 탐색 이정표 후보"
+
+const readTrailProposal = "이 지식들은 함께 읽히는 흐름 — 이 과업군의 출발점 후보"
+
+func LandReadTrailCandidate(ctx context.Context, st wire.Store, rec map[string]any) (int, error) {
+	a := patternInt(rec["a"])
+	b := patternInt(rec["b"])
+	topicA, _ := rec["topic_a"].(string)
+	topicB, _ := rec["topic_b"].(string)
+	sessions := patternInt(rec["sessions"])
+	th := WriteThresholds(ctx, st)
+	topic := readTrailTopicPrefix + topicA + " · " + topicB
+	axes := map[string]any{"kind": "read-trail", "ids": []int{a, b}}
+	h := store.ContentHash(store.HashCanonical(map[string]any{
+		"topic":      topic,
+		"axes":       axes,
+		"confidence": th.CurationConfidence,
+	}))
+	if meta, exists, err := lookupHash(ctx, st, h); err == nil && exists {
+		if meta.State == "" || meta.State == store.StatusPending {
+			return meta.ID, nil
+		}
+		h = store.ContentHash(store.HashCanonical(map[string]any{
+			"topic":      topic,
+			"axes":       axes,
+			"confidence": th.CurationConfidence,
+			"observed":   time.Now().UTC().Format("2006-01-02"),
+		}))
+		if reobs, ex2, e2 := lookupHash(ctx, st, h); e2 == nil && ex2 {
+			return reobs.ID, nil
+		}
+	}
+	n := store.Normalize("knowledge", map[string]any{
+		"topic":      topic,
+		"summary":    fmt.Sprintf(readTrailSummaryFmt, sessions),
+		"tags":       []any{curationTag},
+		"confidence": th.CurationConfidence,
+		"claim":      "decision",
+		"payload": map[string]any{
+			"claim":    "decision",
+			"axes":     axes,
+			"sessions": sessions,
+			"proposal": readTrailProposal,
+		},
+	})
+	n["kind"] = "knowledge"
+	n["content_hash"] = h
+	n["status"] = store.StatusPending
+	ids, err := st.InsertBatch(ctx, []map[string]any{n})
+	if err != nil {
+		return 0, err
+	}
+	RecordUsage(ctx, st, "write", "curation")
+	if _, err := st.Commit(ctx, "knowledge: read trail candidate (exploration landmark)"); err != nil {
+		return ids[0], err
+	}
+	return ids[0], nil
+}
+
 const gapCandidateConfidence = 0.4
 
 const gapCandidateTag = "gap-candidate"
-
-const gapCandidateTopicPrefix = "격차 후보: "
 
 const gapCandidateTopicRunes = 60
 
@@ -586,7 +800,7 @@ type pendingSummaryStore interface {
 }
 
 func gapCandidateHash(normalized string) string {
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	n := store.Normalize("knowledge", map[string]any{
 		"topic":      topic,
 		"tags":       []any{gapCandidateTag},
@@ -619,7 +833,7 @@ func maybeAccrueGapCandidate(ctx context.Context, st wire.Store, sanitizedQuery 
 		return
 	}
 	normalized := NormalizeGapQuery(sanitizedQuery)
-	topic := gapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
+	topic := db.GapCandidateTopicPrefix + render.TruncateRunes(normalized, gapCandidateTopicRunes)
 	summary := fmt.Sprintf(gapCandidateSummaryFmt, count)
 	hash := gapCandidateHash(normalized)
 	meta, exists, err := lookupHash(ctx, st, hash)
@@ -912,6 +1126,13 @@ func RecordUsage(ctx context.Context, st wire.Store, kind, source string) {
 	if us, ok := st.(UsageStore); ok {
 		_ = us.RecordUsage(ctx, kind, source)
 	}
+}
+
+func meteringWriteSource(source string) string {
+	if source == "pattern" {
+		return ""
+	}
+	return source
 }
 
 func recordUsageKind(ctx context.Context, st wire.Store, kind string, n int) {
@@ -1484,7 +1705,7 @@ func (r *writeState) emitDuplicate() int {
 	if code := r.flushDupLinks(true); code != 0 {
 		return code
 	}
-	RecordUsage(r.ctx, r.st, "write", r.source)
+	RecordUsage(r.ctx, r.st, "write", meteringWriteSource(r.source))
 	RecordDups(r.ctx, r.st, r.source, r.dups)
 	out := store.DuplicateMetaJSON(r.dupID, r.dupTopic, r.dupState)
 	out = withRelations(out, r.dupLinkSpecs)
@@ -1659,7 +1880,7 @@ func (r *writeState) render(ids []int) int {
 	if len(r.dropped) > 0 || len(r.warnings) > 0 {
 		out = withWarnings(out, r.dropped, r.warnings)
 	}
-	RecordUsage(r.ctx, r.st, "write", r.source)
+	RecordUsage(r.ctx, r.st, "write", meteringWriteSource(r.source))
 	RecordDups(r.ctx, r.st, r.source, r.dups)
 	if r.source == "vault_digest" {
 		recordUsageKind(r.ctx, r.st, "vault_digest_write", len(r.recs))

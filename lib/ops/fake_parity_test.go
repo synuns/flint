@@ -10,6 +10,9 @@ import (
 
 var _ dumpStore = (*dumpDelegFake)(nil)
 var _ curationClusterStore = (*curationClusterFake)(nil)
+var _ curationSubgroupStore = (*sharpenFake)(nil)
+var _ gapClusterStore = (*gapClusterFake)(nil)
+var _ readTrailStore = (*readTrailFake)(nil)
 var _ MaintStore = (*fakeMaintStore)(nil)
 var _ workStateStore = (*fakeMaintStore)(nil)
 var _ ConflictStore = (*fakeMaintStore)(nil)
