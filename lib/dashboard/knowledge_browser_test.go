@@ -21,7 +21,7 @@ func knowledgeFakeRows(sql string, args ...any) ([][]any, error) {
 	switch {
 	case strings.Contains(sql, "knowledge_links"):
 		return [][]any{{"related", int64(7), "gateway"}}, nil
-	case strings.Contains(sql, "count(*)"):
+	case strings.Contains(sql, "count(*) FROM active_knowledge"):
 		return [][]any{{int64(1)}}, nil
 	case strings.Contains(sql, "WHERE ak.id = $1"):
 		if len(args) == 1 {
@@ -170,7 +170,7 @@ func TestKnowledgeLoopbandAriaHook(t *testing.T) {
 func TestKnowledgeBuilderLastRecalledFallback(t *testing.T) {
 	raw := "raw fallback note"
 	st := &fakeStore{queryFn: func(sql string, args ...any) ([][]any, error) {
-		if strings.Contains(sql, "count(*)") {
+		if strings.Contains(sql, "count(*) FROM active_knowledge") {
 			return [][]any{{int64(1)}}, nil
 		}
 		return [][]any{{int64(3), "api gateway", "decision", "hook", 0.8, "adr",
