@@ -1,8 +1,8 @@
 class Flint < Formula
   desc "Version-controlled memory for AI agents (Doltgres-backed, MCP-native)"
   homepage "https://github.com/synuns/flint"
-  url "https://github.com/synuns/flint/archive/refs/tags/v1.52.0.tar.gz"
-  sha256 "9a3f8ca66ea13d3441f41f3a4d61bad76c23762297095c3460ece08e0db3341b"
+  url "https://github.com/synuns/flint/archive/refs/tags/v1.53.0.tar.gz"
+  sha256 "e43daf8ff92520a2e48a2eeb14aff1e949465c5b1dcccf4feabaf698afdbfb4a"
   license "MIT"
 
   depends_on "go" => :build
